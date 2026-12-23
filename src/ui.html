@@ -35,10 +35,12 @@ button:disabled{opacity:.35;cursor:default}button.ghost{background:#fff;color:va
   h1{font-size:19px}
   header{align-items:flex-start}
   .actions{width:100%;justify-content:flex-start}.actions .muted{text-align:left;width:100%}
-  .tabs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:6px;padding:8px 0;margin-top:12px;scrollbar-width:none}
-  .tabs::-webkit-scrollbar{display:none}
-  .tab{flex:0 0 auto;width:max-content;scroll-snap-align:start;padding:8px 10px}
-  .tab .t{white-space:nowrap}
+  .tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+  .tab{flex-direction:column;align-items:center;gap:4px;padding:8px 4px;text-align:center}
+  .tab .t{align-items:center}.tab .t small{display:none}
+  .tab .full{display:none!important}.tab .short{display:inline!important;font-size:13px}
+  .tab .tctl{display:none!important}
+  .tabline{display:flex!important}
   section{padding:14px 12px;border-radius:12px}
   .controls{gap:10px 14px;padding:10px}
   .ctl{flex-wrap:wrap}
@@ -89,6 +91,11 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 @keyframes slide{0%{left:-30%}100%{left:100%}}
 @media (prefers-reduced-motion:reduce){.tbar.indet{animation:none;width:100%;opacity:.35}}
 .tab .t small{font-variant-numeric:tabular-nums}
+.tab .short{display:none}
+.tabline{display:none;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--sub);padding:0 4px 6px;min-height:22px}
+.tabline.busy #tabLineText{color:var(--accent);font-weight:600}.tabline.failed #tabLineText{color:#b3261e}
+.tl-ctl{display:flex;gap:6px;align-items:center}.tl-ctl[hidden]{display:none}
+@media (min-width:641px) and (max-width:900px){.tab{padding:8px 10px}.tab .t small{font-size:11px}}
 .tctl{margin-left:auto;display:none;gap:6px;align-items:center}.tab.busy .tctl,.tab.haslog .tctl{display:flex}
 .tlink{font-size:12px;font-weight:500;color:var(--sub);padding:2px 6px;border-radius:6px;cursor:pointer}.tlink:hover{background:var(--bg);color:var(--ink)}
 .tstop{display:none;font-size:12px;font-weight:600;color:#b3261e;border:1px solid #f3c7c2;background:#fff;padding:2px 8px;border-radius:6px;cursor:pointer}.tab.busy .tstop{display:inline-block}.tstop:hover{background:#fdecea}
@@ -146,11 +153,12 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 </header>
 <p class="warn" id="keywarn" hidden>ANTHROPIC_API_KEY isn't set in the terminal that started this page. Steps 2 and 3 need it.</p>
 <nav class="tabs" id="tabs">
-  <button class="tab" data-tab="filter"><span class="n-badge">1</span><span class="t">Filter<small id="st-filter"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
-  <button class="tab" data-tab="jobs"><span class="n-badge">2</span><span class="t">Sort into jobs<small id="st-jobs"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
-  <button class="tab" data-tab="reviews"><span class="n-badge">3</span><span class="t">Read reviews<small id="st-reviews"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
-  <button class="tab" data-tab="results"><span class="n-badge">4</span><span class="t">Results<small id="st-results"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
+  <button class="tab" data-tab="filter"><span class="n-badge">1</span><span class="t"><span class="full">Filter</span><span class="short">Filter</span><small id="st-filter"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
+  <button class="tab" data-tab="jobs"><span class="n-badge">2</span><span class="t"><span class="full">Sort into jobs</span><span class="short">Jobs</span><small id="st-jobs"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
+  <button class="tab" data-tab="reviews"><span class="n-badge">3</span><span class="t"><span class="full">Read reviews</span><span class="short">Reviews</span><small id="st-reviews"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
+  <button class="tab" data-tab="results"><span class="n-badge">4</span><span class="t"><span class="full">Results</span><span class="short">Results</span><small id="st-results"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
 </nav>
+<div class="tabline" id="tabLine"><span id="tabLineText"></span><span class="tl-ctl" id="tabLineCtl" hidden><span class="tlink" data-log>log</span><span class="tstop" data-stop style="display:inline-block">■ Stop</span></span></div>
 <div class="logpop" id="logpop" hidden><div class="lp-head"><b id="jobName">Log</b><span class="x2" id="closeLog" title="Close">×</span></div><pre id="log"></pre></div>
 
 <section class="panel" data-panel="filter">
@@ -226,6 +234,7 @@ function show(name) {
   if (name === "filter" && chart) chart.resize();
   document.querySelector(`.tab[data-tab="${name}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   window.scrollTo({ top: 0 });
+  if (S) tabStatus();
 }
 function tabStatus() {
   const r = (S.results || [])[0];
@@ -236,6 +245,12 @@ function tabStatus() {
   set("reviews", busy === "reviews" ? prog : chosen ? `"${chosen}" · ${picked.size} apps` : "Pick a job first", !!r);
   set("results", r ? `${r.themes.length} problems · ${r.job}` : "Nothing yet", !!r);
   if ($("dataPill")) renderRecentInfo();
+  // Small screens: one status line for the active (or running) step.
+  const lineStep = busy || tab;
+  $("tabLineText").textContent = $("st-" + lineStep).textContent;
+  $("tabLine").className = "tabline" + (busy ? " busy" : "") + (failedStep === lineStep ? " failed" : "");
+  $("tabLineCtl").hidden = !(busy || failedStep === lineStep);
+  $("tabLineCtl").querySelector("[data-stop]").style.display = busy ? "inline-block" : "none";
   document.querySelectorAll(".tab").forEach((t) => {
     t.classList.toggle("busy", busy === t.dataset.tab);
     t.classList.toggle("failed", failedStep === t.dataset.tab);
@@ -489,6 +504,10 @@ $("tabs").onclick = (e) => {
   const t = e.target.closest(".tab"); if (t) show(t.dataset.tab);
 };
 $("closeLog").onclick = () => ($("logpop").hidden = true);
+$("tabLine").onclick = (e) => {
+  if (e.target.closest("[data-stop]")) { fetch("/api/stop", { method: "POST" }); progressText = "Stopping…"; tabStatus(); }
+  if (e.target.closest("[data-log]")) { $("logpop").hidden = !$("logpop").hidden; $("log").scrollTop = 1e9; }
+};
 show(["filter", "jobs", "reviews", "results"].includes(tab) ? tab : "filter");
 load();
 </script>

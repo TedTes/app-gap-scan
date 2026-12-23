@@ -146,24 +146,35 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .abar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent);transition:width .5s ease}
 .abar.indet{width:30%;animation:slide 1.2s ease-in-out infinite}
 .actctl{display:flex;gap:6px;align-items:center}.actctl[hidden]{display:none}.actctl .tstop{display:inline-block}
-#popSteps{min-width:280px;padding:6px}
-.step{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;color:var(--ink);font-weight:400;padding:8px 10px;border-radius:8px}
-.step:hover{background:var(--bg)}.step.on{background:var(--accent-soft)}
-.step b{display:block;font-weight:600;font-size:13px}.step small{display:block;color:var(--sub);font-size:12px}
-.step .sn{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#d4d4d8;color:#fff;font-size:12px;font-weight:600;flex:none}
-.step.done .sn{background:var(--accent)}.step.stale small{color:#b45309}
 section.panel{margin-top:12px}
+/* stepper + next button */
+.stepper{display:flex;align-items:center;gap:2px}
+.sp{display:flex;align-items:center;gap:6px;background:none;color:var(--sub);font-weight:500;font-size:13px;padding:6px 8px;border-radius:8px;position:relative}
+.sp:hover{background:var(--bg);color:var(--ink)}
+.sp i{font-style:normal;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e4e4e7;color:#71717a;font-size:11px;font-weight:700}
+.sp.done i{background:var(--accent);color:#fff}.sp.on{color:var(--ink);background:var(--bg)}.sp.on i{background:var(--ink);color:#fff}
+.sp.stale i{background:#fef3c7;color:#b45309;box-shadow:inset 0 0 0 1.5px #f59e0b}
+.sp.busy i{animation:pulse 1s ease-in-out infinite;background:var(--accent);color:#fff}
+.sp+.sp:before{content:"";width:10px;height:1px;background:var(--line);position:absolute;left:-6px;top:50%}
+.nextbtn{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;border-radius:9px;padding:7px 14px;min-width:190px}
+.nextbtn small{font-weight:400;font-size:11px;opacity:.75;margin-top:2px}.nextbtn small:empty{display:none}
+.starpick{display:inline-flex;gap:4px}.starpick button{background:#fff;color:var(--ink);border:1px solid var(--line);padding:3px 8px;font-weight:600;font-size:12px}
+.starpick button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.presets button{background:var(--bg);color:var(--ink);font-weight:500;font-size:12px;padding:4px 8px}
+#thrRecentBox[hidden],.warn-note[hidden]{display:none}.warn-note{color:#b45309}
+.kind{display:inline-block;font-size:10px;font-weight:700;padding:0 5px;border-radius:4px;margin-right:6px;vertical-align:1px}
+.kind.problem{background:#fee2e2;color:#991b1b}.kind.praise{background:#dcfce7;color:#166534}
 /* model chip + form */
 .mchip{font:inherit;font-size:13px;background:none;border:0;color:var(--ink);padding:0;font-weight:500;cursor:pointer;border-bottom:1px dashed var(--sub);border-radius:0}
 .mchip.warn{color:#b3261e;border-bottom-color:#b3261e}
 .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);margin-top:10px}
 .field input,.field select{font:inherit;font-size:13px;color:var(--ink);padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
 #popModel{width:min(360px,calc(100vw - 48px))}
-@media (max-width:640px){.actionbar{position:static;padding:10px 12px}.act{width:100%;margin-left:0}.split-btn{flex:1}.nextbtn{flex:1}}
+@media (max-width:640px){.actionbar{position:static;padding:10px 12px}.act{width:100%;margin-left:0;flex-wrap:wrap}.nextbtn{flex:1}.sp span{display:none}.stepper{width:100%;justify-content:space-between}.sp+.sp:before{width:24px;left:-26px}}
 </style></head>
 <body><main>
 <header>
-  <div class="titlebox"><h1>Where are many users unhappy?</h1>
+  <div class="titlebox"><h1 id="title">Where are many users unhappy?</h1>
     <div class="sub"><span id="summary">Loading…</span> ·
       <span class="dd"><button class="mchip keep" data-pop="popModel" id="modelChip">Model</button>
         <div class="pop" id="popModel" hidden>
@@ -193,13 +204,9 @@ section.panel{margin-top:12px}
 
 <div class="actionbar">
   <div class="sentence" id="sentence">
-    Show
+    Show <span id="scopeAI">AI apps</span><span id="scopeAll">apps in
     <span class="dd"><button class="tok" data-pop="popScope" id="tokScope"></button>
-      <div class="pop" id="popScope" hidden>
-        <div id="scopeAll"><div class="ptitle">Categories</div><div class="chips" id="catChips"></div></div>
-        <div id="scopeAI" class="muted">AI apps across all categories, found from App Store charts and searches.
-          Switch back with <b>All apps</b> at the top.</div>
-      </div></span>
+      <div class="pop" id="popScope" hidden><div class="ptitle">Categories</div><div class="chips" id="catChips"></div></div></span></span>
     with
     <span class="dd"><button class="tok" data-pop="popRatings" id="tokRatings"></button>
       <div class="pop" id="popRatings" hidden><div class="ptitle">At least this many ratings</div><div class="opts" id="ratingOpts"></div>
@@ -207,25 +214,28 @@ section.panel{margin-top:12px}
     where
     <span class="dd"><button class="tok" data-pop="popSignal" id="tokSignal"></button>
       <div class="pop" id="popSignal" hidden>
-        <div class="ptitle">Measure unhappiness by</div>
-        <span class="seg" id="signal"><button data-v="recent">Recent 1–2★ share</button><button data-v="stars">Average stars</button></span>
-        <div class="prow" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.8" step="0.05"> <b id="minLowV"></b> of latest reviews are 1–2★</div>
+        <div class="ptitle">Measure by</div>
+        <span class="seg" id="signal"><button data-v="recent">Recent reviews</button><button data-v="stars">Average stars</button></span>
+        <div id="thrRecentBox">
+          <div class="prow"><span>Stars that count</span><span class="starpick" id="starPick"></span></div>
+          <div class="prow presets" id="presets"><button data-p="1,2">Unhappy 1–2★</button><button data-p="3">Lukewarm 3★</button><button data-p="4,5">Loved 4–5★</button></div>
+          <div class="prow" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.95" step="0.05"> <b id="minLowV"></b> of latest reviews are <b id="starsV">1–2★</b></div>
+          <p class="note warn-note" id="histNote" hidden>Other star ranges need the full breakdown of recent reviews. Open the data menu (top right) and click Re-check: free, about 9 min.</p>
+        </div>
         <div class="prow" id="thrStars">At most <input type="range" id="maxStars" min="2.5" max="4.8" step="0.05"> <b id="maxStarsV"></b> stars on average</div>
         <p class="note" id="signalNote"></p>
       </div></span>
     <input type="checkbox" id="aiOnly" hidden>
   </div>
   <div class="act">
+    <nav class="stepper" id="stepper" aria-label="Steps">
+      <button class="sp keep" data-go="filter" data-k="filter"><i>1</i><span>Filter</span></button>
+      <button class="sp keep" data-go="jobs" data-k="jobs"><i>2</i><span>Group</span></button>
+      <button class="sp keep" data-go="jobs" data-k="reviews"><i>3</i><span>Analyze</span></button>
+      <button class="sp keep" data-go="results" data-k="results"><i>4</i><span>Results</span></button>
+    </nav>
     <span class="actctl" id="actCtl" hidden><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span>
-    <span class="dd split-btn">
-      <button class="nextbtn" id="nextBtn"><span id="nextText">…</span><i class="abar" id="actBar"></i></button><button class="stepsbtn keep" data-pop="popSteps" id="stepsBtn" aria-label="All steps">▾</button>
-      <div class="pop right" id="popSteps" hidden>
-        <button class="step keep" data-go="filter"><span class="sn">1</span><span><b>Filter</b><small id="st-filter"></small></span></button>
-        <button class="step keep" data-go="jobs"><span class="sn">2</span><span><b>Sort into jobs</b><small id="st-jobs"></small></span></button>
-        <button class="step keep" data-go="jobs" data-step="reviews"><span class="sn">3</span><span><b>Read reviews</b><small id="st-reviews"></small></span></button>
-        <button class="step keep" data-go="results"><span class="sn">4</span><span><b>Results</b><small id="st-results"></small></span></button>
-      </div>
-    </span>
+    <button class="nextbtn" id="nextBtn"><span id="nextText">…</span><small id="nextCap"></small><i class="abar" id="actBar"></i></button>
   </div>
 </div>
 
@@ -234,14 +244,14 @@ section.panel{margin-top:12px}
     <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
     <div>
       <div class="head" style="margin-bottom:8px"><b id="passCount"></b></div>
-      <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n">Ratings</th><th class="n" id="sigHead"></th><th class="n hide-sm">Gap score</th></tr></thead><tbody id="ranked"></tbody></table></div>
-      <p class="note">Gap score = ratings × how unhappy. Hover a row to find the app on the chart.</p>
+      <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n">Ratings</th><th class="n" id="sigHead"></th><th class="n hide-sm">Score</th></tr></thead><tbody id="ranked"></tbody></table></div>
+      <p class="note">Score = ratings × share of recent reviews with the chosen stars. Hover a row to find the app on the chart.</p>
     </div>
   </div>
 </section>
 
 <section class="panel" data-panel="jobs">
-  <div class="head"><div><h2>Pick a job, then analyze its apps</h2>
+  <div class="head"><div><h2>Pick a group, then analyze its apps</h2>
     <p class="sub" id="jobsSub">The model removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div></div>
   <div id="groups" class="groups"></div>
   <p class="note" id="companions"></p>
@@ -249,9 +259,9 @@ section.panel{margin-top:12px}
 </section>
 
 <section class="panel" data-panel="results" id="resultsBox">
-  <div class="head"><div><h2>Problems, ranked</h2><p class="sub" id="resultsSub"></p></div></div>
-  <p class="muted" id="noResults">No results yet. Sort into jobs, pick a job, then analyze it.</p>
-  <div class="tablewrap"><table id="resultsTable"><thead><tr><th>Problem</th><th style="width:20%" class="hide-sm"></th><th class="n">Reviews</th><th class="n">1–2★</th><th class="n">Apps</th><th class="hide-sm">Example</th></tr></thead><tbody id="results"></tbody></table></div>
+  <div class="head"><div><h2 id="resultsTitle">Problems, ranked</h2><p class="sub" id="resultsSub"></p></div></div>
+  <p class="muted" id="noResults">No results yet. Group similar apps, pick a group, then analyze it.</p>
+  <div class="tablewrap"><table id="resultsTable"><thead><tr><th>Theme</th><th style="width:20%" class="hide-sm"></th><th class="n">Reviews</th><th class="n" id="resStarsHead">1–2★</th><th class="n">Apps</th><th class="hide-sm">Example</th></tr></thead><tbody id="results"></tbody></table></div>
 </section>
 </main>
 <script>
@@ -259,7 +269,7 @@ const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString();
 const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), busy = null;
+let stars = [1, 2], progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), busy = null;
 let tab = { filter: "filter", jobs: "jobs", reviews: "jobs", results: "results" }[(location.hash || "#filter").slice(1)] || "filter";
 const closePops = () => document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
 
@@ -273,28 +283,43 @@ function show(name) {
 // The filter that produced the current jobs, compared with today's filter.
 function filterKey(o) {
   return JSON.stringify({ signal: o.signal, minRatings: +o.minRatings, aiOnly: !!o.aiOnly,
-    threshold: o.signal === "recent" ? +o.minLowShare : +o.maxStars, categories: o.aiOnly ? [] : [...(o.categories || [])].sort() });
+    threshold: o.signal === "recent" ? +o.minLowShare : +o.maxStars, stars: o.signal === "recent" ? [...(o.stars || [1, 2])].sort() : [],
+    categories: o.aiOnly ? [] : [...(o.categories || [])].sort() });
 }
 const jobsOutdated = () => !!(S.groups.length && S.groupsMeta && filterKey(S.groupsMeta.filter) !== filterKey(opts()));
 
-// Step statuses, the steps menu, and the next-action button.
-function tabStatus() {
-  try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, minRatings: o.minRatings, maxStars: o.maxStars, minLowShare: o.minLowShare, aiOnly: o.aiOnly })); } catch {}
-  const r = (S.results || [])[0], stale = jobsOutdated(), prog = progressText || "Running…";
-  const pass = ($("passCount").textContent.split(" · ")[0] || "").replace(" apps pass", " pass");
-  const set = (id, text, done, extra = "") => {
-    $("st-" + id).textContent = text;
-    document.querySelectorAll(`.step small#st-${id}`).forEach((sm) => sm.closest(".step").className = "step" + (done ? " done" : "") + extra);
-  };
-  set("filter", busy === "filter" ? prog : pass, true);
-  set("jobs", busy === "jobs" ? prog : !S.groups.length ? "Not sorted yet" : stale ? `${S.groups.length} jobs · outdated, filter changed` : `${S.groups.length} jobs`, S.groups.length && !stale, stale ? " stale" : "");
-  set("reviews", busy === "reviews" ? prog : chosen ? `"${chosen}" · ${picked.size} apps picked` : "Pick a job first", !!r);
-  set("results", r ? `${r.themes.length} problems · ${r.job}` : "Nothing yet", !!r);
-  document.querySelectorAll(".step").forEach((b) => b.classList.toggle("on", b.dataset.go === tab && !b.dataset.step));
+// Stars → labels and direction
+const starLabel = (st = stars) => { const v = [...st].sort(); return v.length > 1 && v.at(-1) - v[0] === v.length - 1 ? `${v[0]}–${v.at(-1)}★` : v.map((x) => x + "★").join(","); };
+const moodOf = (st = stars) => (st.every((x) => x <= 2) ? "unhappy" : st.every((x) => x >= 4) ? "loved" : "mixed");
+const isLowOnly = (st = stars) => st.length === 2 && st.includes(1) && st.includes(2);
+// Share of an app's latest reviews with the chosen stars (null when unknown)
+function share(a, st = stars) {
+  if (a.low == null) return null;
+  if (a.hist && a.n) return st.reduce((s, x) => s + (a.hist[x - 1] || 0), 0) / a.n;
+  return isLowOnly(st) ? a.low : null;
+}
 
-  // Next action
+// Stepper, step statuses (as tooltips) and the next-action button.
+function tabStatus() {
+  try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, minRatings: o.minRatings, maxStars: o.maxStars, minLowShare: o.minLowShare, aiOnly: o.aiOnly, stars: o.stars })); } catch {}
+  const r = (S.results || [])[0], stale = jobsOutdated(), prog = progressText || "Running…";
+  const pass = ($("passCount").textContent.split(" · ")[0] || "");
+  const st = {
+    filter: { text: pass, done: true },
+    jobs: { text: !S.groups.length ? "Not grouped yet" : stale ? `${S.groups.length} groups · outdated, the filter changed` : `${S.groups.length} groups`, done: S.groups.length && !stale, stale },
+    reviews: { text: chosen ? `"${chosen}" · ${picked.size} apps picked` : "Pick a group first", done: !!r },
+    results: { text: r ? `${r.themes.length} themes · ${r.job}` : "Nothing yet", done: !!r },
+  };
+  const here = tab === "jobs" ? (chosen ? "reviews" : "jobs") : tab;
+  document.querySelectorAll(".sp").forEach((b) => {
+    const k = b.dataset.k, s2 = st[k];
+    b.className = "sp keep" + (s2.done ? " done" : "") + (s2.stale ? " stale" : "") + (k === here ? " on" : "") + (busy === k ? " busy" : "");
+    b.title = (busy === k ? prog : s2.text) || "";
+  });
+
   const btn = $("nextBtn"), next = nextAction();
   $("nextText").textContent = busy ? prog : next.label;
+  $("nextCap").textContent = busy ? "" : next.cap || "";
   btn.className = "nextbtn" + (busy ? " running" : "") + (next.setup && !busy ? " setup" : "");
   btn.disabled = !busy && !!next.disabled;
   btn.title = next.title || "";
@@ -304,20 +329,23 @@ function tabStatus() {
 }
 
 function nextAction() {
-  const ready = S.llm.ready, stale = jobsOutdated();
-  const needModel = { label: "Set up a model →", setup: true, title: "Sorting and analysis need an LLM", run: () => openModel() };
-  if (tab === "results") return (S.results || []).length ? { label: "Open report ↗", run: () => window.open("/report", "_blank") } : { label: "Pick a job →", run: () => show("jobs") };
+  const ready = S.llm.ready, stale = jobsOutdated(), m = moodOf();
+  const needModel = { label: "Set up a model →", cap: "grouping and analysis need an LLM", setup: true, run: () => openModel() };
+  if (tab === "results") return (S.results || []).length ? { label: "Open report ↗", cap: "everything on one page", run: () => window.open("/report", "_blank") } : { label: "Pick a group →", run: () => show("jobs") };
   if (!S.groups.length || stale) {
     if (!ready) return needModel;
-    return { label: stale ? "Re-sort into jobs →" : "Sort into jobs →", title: `One ${S.llm.label} call on the top ${S.defaults.limit} apps`, run: sortJobs };
+    return { label: stale ? "Re-group (filter changed) →" : "Group similar apps →", cap: "drops bank & carrier apps, groups the rest",
+      title: `One ${S.llm.label} call on the top ${S.defaults.limit} apps`, run: sortJobs };
   }
-  if (tab === "filter") return { label: "Pick a job →", run: () => show("jobs") };
-  if (!chosen || !picked.size) return { label: "Pick a job ↓", disabled: true };
+  if (tab === "filter") return { label: "Pick a group →", cap: `${S.groups.length} groups ready`, run: () => show("jobs") };
+  if (!chosen || !picked.size) return { label: "Pick a group ↓", cap: "click a group below", disabled: true };
   if (!ready) return needModel;
-  return { label: `Analyze ${picked.size} app${picked.size === 1 ? "" : "s"} →`, title: `Reads recent reviews; ${S.llm.label} labels them; code counts`, run: analyze };
+  return { label: `Analyze ${picked.size} app${picked.size === 1 ? "" : "s"} →`,
+    cap: m === "loved" ? "finds what users love" : m === "mixed" ? "finds what users love and hate" : "finds what users complain about",
+    title: `Reads recent reviews; ${S.llm.label} labels them; code counts`, run: analyze };
 }
 function sortJobs() { chosen = null; picked = new Set(); show("jobs"); run("/api/classify", opts(), { step: "jobs" }); }
-function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked] }, { step: "reviews", then: "results" }); }
+function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked], stars: signal === "recent" ? stars : [1, 2] }, { step: "reviews", then: "results" }); }
 function openModel() { closePops(); $("popModel").hidden = false; renderModel(); }
 
 function renderModel() {
@@ -359,6 +387,7 @@ async function load() {
         if (saved.maxStars) $("maxStars").value = saved.maxStars;
         if (saved.minLowShare) $("minLow").value = saved.minLowShare;
         $("aiOnly").checked = !!saved.aiOnly;
+        if (Array.isArray(saved.stars) && saved.stars.length) stars = saved.stars;
       }
     } catch {}
   }
@@ -373,34 +402,39 @@ function renderControls() {
     b.disabled = b.dataset.v === "recent" && !S.recent.checked;
     b.title = b.disabled ? "Click 'Check recent reviews' first" : "";
   });
-  $("thrRecent").hidden = signal !== "recent"; $("thrStars").hidden = signal !== "stars";
+  $("thrRecentBox").hidden = signal !== "recent"; $("thrStars").hidden = signal !== "stars";
+  $("starPick").innerHTML = [1, 2, 3, 4, 5].map((v) => `<button data-s="${v}" class="${stars.includes(v) ? "on" : ""}">${v}★</button>`).join("");
+  $("starsV").textContent = starLabel();
+  $("histNote").hidden = signal !== "recent" || isLowOnly() || S.recent.withHist > 0;
+  const m = signal === "recent" ? moodOf() : "unhappy";
+  $("title").textContent = m === "loved" ? "What do users love?" : m === "mixed" ? "What do users say?" : "Where are many users unhappy?";
   const others = S.allCategories.filter((c) => !cats.has(c));
   $("catChips").innerHTML = S.categories.map((c) => `<span class="chip">${esc(c)}<button class="x" data-rm="${esc(c)}" title="Remove ${esc(c)}" aria-label="Remove ${esc(c)}">×</button></span>`).join("")
     + `<span class="chip add" id="addCat">+ Add category</span>`
     + `<div class="menu" id="catMenu" hidden><div class="hint">Fetches its top apps and checks their recent reviews (free, ~2–3 min)</div>`
     + others.map((c) => `<button data-add="${esc(c)}">${esc(c)}</button>`).join("") + `</div>`;
-  $("sigHead").textContent = signal === "recent" ? "Recent 1–2★" : "Stars";
+  $("sigHead").textContent = signal === "recent" ? `Recent ${starLabel()}` : "Stars";
   const ai = $("aiOnly").checked;
   document.querySelectorAll("#scope button").forEach((b) => b.classList.toggle("on", (b.dataset.scope === "ai") === ai));
   $("scopeAll").hidden = ai; $("scopeAI").hidden = !ai;
   $("signalNote").textContent = signal === "recent"
-    ? "Share of 1–2★ in each app's latest ~50 written reviews. Typical for popular apps: ~40%."
+    ? (isLowOnly() ? "Share of 1–2★ in each app's latest ~50 written reviews. Typical for popular apps: ~40%." : `Share of ${starLabel()} in each app's latest ~50 written reviews.`)
     : "Lifetime App Store average. Inflated: the median popular app has ~4.75★.";
   renderRecentInfo(); renderSentence();
 }
 
 function renderSentence() {
   const o = opts(), n = cats.size;
-  $("tokScope").textContent = o.aiOnly ? "AI apps" : `apps in ${n} categor${n === 1 ? "y" : "ies"}`;
+  $("tokScope").textContent = `${n} categor${n === 1 ? "y" : "ies"}`;
   $("tokRatings").textContent = `${fmt(o.minRatings)}+ ratings`;
-  $("tokSignal").textContent = signal === "recent" ? `${pct(o.minLowShare)}+ of recent reviews are 1–2★` : `the average is ≤ ${o.maxStars.toFixed(2)}★`;
+  $("tokSignal").textContent = signal === "recent" ? `${pct(o.minLowShare)}+ of recent reviews are ${starLabel()}` : `the average is ≤ ${o.maxStars.toFixed(2)}★`;
   document.querySelectorAll("#ratingOpts button").forEach((b) => b.classList.toggle("on", +b.dataset.r === o.minRatings));
 }
 
 function opts() {
-  return { signal, minRatings: +$("minRatings").value, maxStars: +$("maxStars").value, minLowShare: +$("minLow").value, categories: [...cats], aiOnly: $("aiOnly").checked, limit: S.defaults.limit };
+  return { signal, minRatings: +$("minRatings").value, maxStars: +$("maxStars").value, minLowShare: +$("minLow").value, categories: [...cats], aiOnly: $("aiOnly").checked, stars: [...stars], limit: S.defaults.limit };
 }
-const unhappy = (a) => signal === "recent" ? a.low : (5 - a.rating) / 4;
+const unhappy = (a) => signal === "recent" ? share(a) : (5 - a.rating) / 4;
 const gap = (a) => Math.round(a.ratingCount * unhappy(a));
 
 function filter() {
@@ -409,36 +443,36 @@ function filter() {
   if ($("tokScope")) renderSentence();
   const inScope = (a) => (o.aiOnly ? a.ai : cats.has(a.category));
   const ok = (a) => a.ratingCount >= o.minRatings && a.rating > 0 && inScope(a) &&
-    (signal === "recent" ? a.low != null && a.low >= o.minLowShare : a.rating <= o.maxStars);
+    (signal === "recent" ? (share(a) ?? -1) >= o.minLowShare : a.rating <= o.maxStars);
   const pass = S.apps.filter(ok).map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => b.gap - a.gap);
   const ids = new Set(pass.map((a) => a.id));
   const inCats = S.apps.filter(inScope).length;
-  $("passCount").textContent = `${pass.length} of ${fmt(inCats)} apps pass · top ${Math.min(S.defaults.limit, pass.length)} go to step 2`;
+  $("passCount").textContent = `${pass.length} of ${fmt(inCats)} apps pass · top ${Math.min(S.defaults.limit, pass.length)} get grouped`;
   $("ranked").innerHTML = pass.slice(0, 60).map((a, i) => `<tr data-id="${a.id}"><td class="muted">${i + 1}</td>
     <td>${esc(a.name)}${a.ai && !o.aiOnly ? '<span class="tag">AI</span>' : ""}${a.search ? '<span class="tag s">search</span>' : ""}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
-    <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(a.low) : a.rating.toFixed(2)}</span></td><td class="n hide-sm">${fmt(a.gap)}</td></tr>`).join("")
+    <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(share(a)) : a.rating.toFixed(2)}</span></td><td class="n hide-sm">${fmt(a.gap)}</td></tr>`).join("")
     || `<tr><td colspan="5" class="muted">No apps pass. Loosen the filter.</td></tr>`;
   document.querySelectorAll("#ranked tr[data-id]").forEach((tr) => { tr.onmouseenter = () => highlight(tr.dataset.id); tr.onmouseleave = () => highlight(null); });
 
-  const yv = (a) => signal === "recent" ? Math.round(a.low * 100) : +a.rating.toFixed(2);
-  const base = S.apps.filter((a) => a.ratingCount > 0 && a.rating > 0 && inScope(a) && (signal !== "recent" || a.low != null));
+  const yv = (a) => signal === "recent" ? Math.round(share(a) * 100) : +a.rating.toFixed(2);
+  const base = S.apps.filter((a) => a.ratingCount > 0 && a.rating > 0 && inScope(a) && (signal !== "recent" || share(a) != null));
   const pt = (a) => ({ x: a.ratingCount, y: yv(a), name: a.name, id: a.id });
   const data = { datasets: [
     { label: "Highlighted", data: [], backgroundColor: "#18181b", pointRadius: 8, order: 0 },
     { label: "Pass the filter", data: base.filter((a) => ids.has(a.id)).map(pt), backgroundColor: "#e8743b", pointRadius: 5, order: 1 },
     { label: "Other apps", data: base.filter((a) => !ids.has(a.id)).map(pt), backgroundColor: "rgba(113,113,122,.25)", pointRadius: 3, order: 2 } ] };
   const yScale = signal === "recent"
-    ? { min: 0, max: 100, title: { display: true, text: "Latest reviews that are 1–2★" }, ticks: { callback: (v) => v + "%" } }
+    ? { min: 0, max: 100, title: { display: true, text: `Latest reviews that are ${starLabel()}` }, ticks: { callback: (v) => v + "%" } }
     : { min: Math.max(1, Math.floor(Math.min(...base.map((a) => a.rating), 5))), max: 5, title: { display: true, text: "Average stars" } };
   $("chartNote").textContent = signal === "recent"
-    ? "Each dot is an app. Right = more ratings. Up = more 1–2★ in its latest reviews. Top-right is the target."
+    ? `Each dot is an app. Right = more ratings. Up = more ${starLabel()} in its latest reviews. Top-right is the target.`
     : "Each dot is an app. Right = more ratings. Down = lower average. Star averages are inflated, so 'Recent 1–2★ share' is the sharper signal.";
   if (chart) { chart.data = data; chart.options.scales.y = yScale; chart.update("none"); return; }
   const small = matchMedia("(max-width:640px)").matches;
   Chart.defaults.font.size = small ? 10 : 12;
   chart = new Chart($("chart"), { type: "scatter", data, options: { maintainAspectRatio: false, animation: false,
     plugins: { legend: { position: "bottom", labels: { filter: (l) => l.text !== "Highlighted", boxWidth: 10 } },
-      tooltip: { callbacks: { label: (c) => `${c.raw.name} · ${fmt(c.raw.x)} ratings · ${signal === "recent" ? c.raw.y + "% 1–2★" : c.raw.y + "★"}` } } },
+      tooltip: { callbacks: { label: (c) => `${c.raw.name} · ${fmt(c.raw.x)} ratings · ${signal === "recent" ? c.raw.y + "% " + starLabel() : c.raw.y + "★"}` } } },
     scales: { x: { type: "logarithmic", grid: { display: false }, title: { display: true, text: "Number of ratings (log scale)" },
       ticks: { autoSkip: false, callback: (v) => [1e2, 1e3, 1e4, 1e5, 1e6, 1e7].includes(v) ? fmt(v) : "" } }, y: yScale } } });
 }
@@ -454,10 +488,10 @@ function highlight(id) {
 function renderGroups() {
   const gs = S.groups || [];
   $("groups").innerHTML = gs.slice(0, 12).map((g) => `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
-    <h3>${esc(g.job)}</h3><div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} · gap score ${fmt(g.gapScore)}</div>
+    <h3>${esc(g.job.charAt(0).toUpperCase() + g.job.slice(1))}</h3><div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} · score ${fmt(g.gapScore)}</div>
     ${g.apps.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> ${esc(a.name)}
-      <span class="m">${a.low != null ? pct(a.low) + " 1–2★" : a.rating.toFixed(1) + "★"}</span></label>`).join("")}</div>`).join("")
-    || `<p class="muted">Not sorted yet.</p>`;
+      <span class="m">${share(a) != null ? pct(share(a)) + " " + starLabel() : a.rating.toFixed(1) + "★"}</span></label>`).join("")}</div>`).join("")
+    || `<p class="muted">Not grouped yet.</p>`;
   $("companions").textContent = S.companions?.length ? `Removed as companion apps: ${S.companions.join(", ")}` : "";
   document.querySelectorAll(".g").forEach((el) => el.onclick = (e) => {
     const job = el.dataset.job, g = gs.find((x) => x.job === job);
@@ -466,21 +500,23 @@ function renderGroups() {
     renderGroups();
   });
   const g = gs.find((x) => x.job === chosen);
-  $("chosenApps").textContent = g ? `Will analyze: ${g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ")}` : gs.length ? "Click a job to pick it. Its top apps are pre-selected." : "";
-  $("jobsSub").textContent = !gs.length ? "Not sorted yet. Click “Sort into jobs” at the top right."
-    : jobsOutdated() ? "These jobs came from a different filter. Re-sort to match the current one."
-    : "The model removed companion apps (banks, gyms, visa apps…) and grouped real products by the job they do.";
-  if (S && $("st-reviews")) tabStatus();
+  $("chosenApps").textContent = g ? `Will analyze: ${g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ")}` : gs.length ? "Click a group to pick it. Its top apps are pre-selected." : "";
+  $("jobsSub").textContent = !gs.length ? "Not grouped yet. Click “Group similar apps” at the top right."
+    : jobsOutdated() ? "These groups came from a different filter. Re-group to match the current one."
+    : "The model removed companion apps (banks, carriers, gyms, visa apps…) and grouped real products by what they do.";
+  if (S && $("nextBtn")) tabStatus();
 }
 
 function renderResults() {
   const r = (S.results || [])[0];
   $("noResults").hidden = !!r; $("resultsTable").hidden = !r;
   if (!r) { $("resultsSub").textContent = ""; return; }
+  $("resultsTitle").textContent = r.mood === "loved" ? "What users love, ranked" : r.mood === "mixed" ? "What users love and hate, ranked" : "Problems, ranked";
   $("resultsSub").textContent = `"${r.job}" · ${fmt(r.reviews)} recent reviews from ${r.apps} apps`;
+  $("resStarsHead").textContent = starLabel(r.stars);
   const max = Math.max(...r.themes.map((t) => t.reviews), 1);
-  $("results").innerHTML = r.themes.map((t) => `<tr><td>${esc(t.label)}</td><td class="hide-sm"><div class="bar" style="width:${(100 * t.reviews / max).toFixed(0)}%"></div></td>
-    <td class="n">${fmt(t.reviews)}</td><td class="n">${fmt(t.lowStar)}</td><td class="n">${t.apps} / ${r.apps}</td><td class="ex hide-sm">${esc((t.example || "").slice(0, 90))}</td></tr>`).join("");
+  $("results").innerHTML = r.themes.map((t) => `<tr><td>${r.mood === "mixed" ? `<span class="kind ${t.kind}">${t.kind === "praise" ? "LOVE" : "HATE"}</span>` : ""}${esc(t.label)}</td><td class="hide-sm"><div class="bar" style="width:${(100 * t.reviews / max).toFixed(0)}%"></div></td>
+    <td class="n">${fmt(t.reviews)}</td><td class="n">${fmt(t.inStars)}</td><td class="n">${t.apps} / ${r.apps}</td><td class="ex hide-sm">${esc((t.example || "").slice(0, 90))}</td></tr>`).join("");
 }
 
 async function run(path, payload, { step = tab, then = null } = {}) {
@@ -585,7 +621,14 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.q
 $("aiDataBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/ai", { recheck: S.ai.tagged }, { step: "filter" }); };
 $("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted > 0 }, { step: "filter" }); };
 $("nextBtn").onclick = () => { if (!busy) nextAction().run?.(); };
-$("popSteps").onclick = (e) => { const b = e.target.closest(".step"); if (b) { closePops(); show(b.dataset.go); } };
+$("stepper").onclick = (e) => { const b = e.target.closest(".sp"); if (b) show(b.dataset.go); };
+$("starPick").onclick = (e) => {
+  const v = +e.target.dataset.s; if (!v) return;
+  const next = stars.includes(v) ? stars.filter((x) => x !== v) : [...stars, v].sort();
+  if (!next.length) return;
+  stars = next; renderControls(); filter(); tabStatus();
+};
+$("presets").onclick = (e) => { const p = e.target.dataset.p; if (!p) return; stars = p.split(",").map(Number); renderControls(); filter(); tabStatus(); };
 $("actCtl").onclick = (e) => {
   if (e.target.closest("[data-stop]")) { fetch("/api/stop", { method: "POST" }); progressText = "Stopping…"; tabStatus(); }
   if (e.target.closest("[data-log]")) { $("logpop").hidden = !$("logpop").hidden; $("log").scrollTop = 1e9; }

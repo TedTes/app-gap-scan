@@ -1,19 +1,20 @@
 // Counting happens here, in code. Then everything goes into one HTML page.
 import type { App, LabelledGroup, RankedApp } from "./types.ts";
 
-export interface ThemeCount { id: string; label: string; reviews: number; lowStar: number; apps: number; example: string | null }
+export interface ThemeCount { id: string; label: string; kind: "problem" | "praise"; reviews: number; inStars: number; apps: number; example: string | null }
 
 export function countThemes(group: LabelledGroup): ThemeCount[] {
-  const byTheme: Record<string, { id: string; label: string; reviews: number; lowStar: number; apps: Set<string>; example: string | null }> = {};
-  for (const t of group.themes) byTheme[t.id] = { ...t, reviews: 0, lowStar: 0, apps: new Set(), example: null };
+  const stars = group.stars?.length ? group.stars : [1, 2];
+  const byTheme: Record<string, { id: string; label: string; kind: "problem" | "praise"; reviews: number; inStars: number; apps: Set<string>; example: string | null }> = {};
+  for (const t of group.themes) byTheme[t.id] = { id: t.id, label: t.label, kind: t.kind ?? "problem", reviews: 0, inStars: 0, apps: new Set(), example: null };
   for (const r of group.reviews) {
     for (const t of r.themes) {
       const b = byTheme[t];
       if (!b) continue;
       b.reviews++;
       b.apps.add(r.appId);
-      if (r.rating <= 2) {
-        b.lowStar++;
+      if (stars.includes(r.rating)) {
+        b.inStars++;
         if (r.text && (!b.example || r.text.length < b.example.length)) b.example = r.text.slice(0, 140);
       }
     }
@@ -24,6 +25,10 @@ export function countThemes(group: LabelledGroup): ThemeCount[] {
     .sort((a, b) => b.reviews - a.reviews);
 }
 
+export const starLabel = (stars?: number[]) => {
+  const s = [...(stars?.length ? stars : [1, 2])].sort();
+  return s.length > 1 && s[s.length - 1] - s[0] === s.length - 1 ? `${s[0]}–${s[s.length - 1]}★` : s.map((x) => x + "★").join(",");
+};
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const pct = (x?: number) => (x === undefined ? "–" : Math.round(x * 100) + "%");
 
@@ -43,11 +48,12 @@ export function renderHTML({ apps, candidates, labelled, generated }: {
 
   const blocks = labelled.map((g) => {
     const n = new Set(g.reviews.map((r) => r.appId)).size;
-    const rows = countThemes(g).map((t) => `<tr><td>${esc(t.label)}</td><td class="n">${t.reviews}</td>
-      <td class="n">${t.lowStar}</td><td class="n">${t.apps} / ${n}</td><td class="ex">${esc(t.example || "")}</td></tr>`).join("");
-    return `<h2>${esc(g.category)}: what users complain about</h2>
-      <p class="sub">${g.reviews.length} recent reviews from ${n} apps. "Apps" = how many of them share the complaint.</p>
-      <table><thead><tr><th>Problem</th><th class="n">Reviews</th><th class="n">1–2★</th><th class="n">Apps</th><th>Shortest 1–2★ example</th></tr></thead>
+    const st = starLabel(g.stars), what = g.mood === "loved" ? "what users love" : g.mood === "mixed" ? "what users love and hate" : "what users complain about";
+    const rows = countThemes(g).map((t) => `<tr><td>${t.kind === "praise" ? "👍 " : g.mood === "mixed" ? "👎 " : ""}${esc(t.label)}</td><td class="n">${t.reviews}</td>
+      <td class="n">${t.inStars}</td><td class="n">${t.apps} / ${n}</td><td class="ex">${esc(t.example || "")}</td></tr>`).join("");
+    return `<h2>${esc(g.category)}: ${what}</h2>
+      <p class="sub">${g.reviews.length} recent reviews from ${n} apps. "Apps" = how many of them share the theme.</p>
+      <table><thead><tr><th>Theme</th><th class="n">Reviews</th><th class="n">${st}</th><th class="n">Apps</th><th>Shortest ${st} example</th></tr></thead>
       <tbody>${rows}</tbody></table>`;
   }).join("");
 

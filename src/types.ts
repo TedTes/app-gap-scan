@@ -26,8 +26,13 @@ export interface RecentSignal {
   count: number;     // reviews looked at
   low: number;       // how many were 1–2★
   share: number;     // low / count
+  /** How many of the latest reviews had 1★, 2★, 3★, 4★, 5★ (index 0 = 1★). Missing in data from older versions. */
+  hist?: [number, number, number, number, number];
   checkedAt: string;
 }
+
+/** Which stars the filter looks at, e.g. [1, 2] = unhappy, [4, 5] = loved. */
+export type Mood = "unhappy" | "loved" | "mixed";
 
 export type Signal = "recent" | "stars";
 
@@ -35,7 +40,8 @@ export interface FilterOptions {
   minRatings?: number;
   signal?: Signal;
   maxStars?: number;      // used when signal = "stars"
-  minLowShare?: number;   // used when signal = "recent", 0–1
+  minLowShare?: number;   // used when signal = "recent", 0–1: minimum share of reviews with the chosen stars
+  stars?: number[];       // used when signal = "recent": which star ratings count (default [1, 2])
   categories?: string[] | null;
   aiOnly?: boolean;        // only AI apps, across all categories
   limit?: number;
@@ -67,12 +73,14 @@ export interface Review {
   date: string | null;
 }
 
-export interface Theme { id: string; label: string }
+export interface Theme { id: string; label: string; kind?: "problem" | "praise" }
 
 export interface LabelledReview extends Review { appId: string; themes: string[] }
 
 export interface LabelledGroup {
   category: string;
+  stars?: number[];
+  mood?: Mood;
   themes: Theme[];
   tokens: { input: number; output: number };
   reviews: LabelledReview[];

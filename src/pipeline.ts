@@ -128,7 +128,8 @@ export async function recent({ force = false, aiOnly = false } = {}, log: Log = 
     }
     const r = await apple.reviews(a.id, 1);
     const low = r.filter((x) => x.rating <= 2).length;
-    a.recent = { count: r.length, low, share: r.length ? low / r.length : 0, checkedAt: new Date().toISOString() };
+    const hist = [1, 2, 3, 4, 5].map((s) => r.filter((x) => x.rating === s).length) as [number, number, number, number, number];
+    a.recent = { count: r.length, low, share: r.length ? low / r.length : 0, hist, checkedAt: new Date().toISOString() };
     done++;
     // Save before logging, so the UI's live refresh always sees what the counter says.
     if (done % 10 === 0 || done === todo.length) { save("apps.json", apps); log(`checked ${done}/${todo.length}`); }
@@ -164,7 +165,7 @@ export async function classifyTop(opts: FilterOptions = {}, log: Log = console.l
 }
 
 // 5. Reviews for the chosen apps; Claude labels them with one shared problem list; code counts.
-export async function analyze({ job, appIds }: { job?: string; appIds?: string[] } = {}, log: Log = console.log) {
+export async function analyze({ job, appIds, stars }: { job?: string; appIds?: string[]; stars?: number[] } = {}, log: Log = console.log) {
   const groups = load<JobGroup[]>("groups.json");
   const group = job ? groups.find((g) => g.job === job) : groups[0];
   if (!group) throw new Error(`No job group "${job}". Run classify first.`);
@@ -180,7 +181,7 @@ export async function analyze({ job, appIds }: { job?: string; appIds?: string[]
   }
   if (!withReviews.length) throw new Error("None of the selected apps returned reviews.");
   save("candidates.json", withReviews.map(({ reviews, ...a }) => a));
-  const result = await labelGroup(group.job, withReviews, log);
+  const result = await labelGroup(group.job, withReviews, log, stars?.length ? stars : [1, 2]);
   log(`tokens used: ${result.tokens.input.toLocaleString()} in, ${result.tokens.output.toLocaleString()} out`);
   save("labelled.json", [result]);
   report(log);

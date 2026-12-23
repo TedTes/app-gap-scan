@@ -56,11 +56,11 @@ npm run collect   # ~1,000 apps from the App Store charts (free, ~3 min)
 npm run ui        # opens http://localhost:4321
 ```
 
-Start `npm run ui` in the same terminal where you set the key. The page is one bar: the filter sentence on the left, and on the right a button that always shows the **next step** (Sort into jobs → Analyze → Open report), with **▾** listing all steps and their status. Then:
+Start `npm run ui` in the same terminal where you set the key. The page is one bar: the filter sentence on the left, and on the right the four steps (Filter › Group › Analyze › Results) plus a button that always shows the **next step**. **All apps | AI apps** at the top sets the scope. Then:
 
 1. **Filter.** The filter reads as a sentence: *Show **apps in 5 categories** with **20,000+ ratings** where **60%+ of recent reviews are 1–2★***. Click any highlighted part to change it (categories, including adding new ones, live in the first one). **All apps | AI apps** at the top switches the scope. The **data pill** (top right) refreshes data: open it and click **Check** for recent reviews (free, ~8 min): for every app with 5K+ ratings it reads the latest ~50 reviews and measures the share that are 1–2★. Then set the minimum ratings and the 1–2★ threshold. The chart and list update instantly.
    **AI apps:** in the data pill, click **Find** next to AI apps (free, ~10–15 min the first time). It fetches the charts where AI apps cluster (Photo & Video, Education, Graphics & Design…), tags every app as AI from its name and description, and searches the App Store for ~20 AI terms ("ai notes", "ai tutor", "ai headshot"…) to find AI apps outside the top charts. Then switch the top to **AI apps**: the chart, list and next steps cover AI apps across all categories.
-2. **Sort into jobs.** One model call removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do, e.g. "ai chat assistant".
+2. **Group similar apps.** One model call removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do, e.g. "ai chat assistant".
 3. **Read the reviews.** Pick a job and its apps (top 5 are pre-selected). Reviews are fetched, the model tags each one, code counts.
 4. **Results.** Problems ranked by how many reviews mention them, and how many of the apps share each one.
 
@@ -84,7 +84,9 @@ Start `npm run ui` in the same terminal where you set the key. The page is one b
 
 Search terms and AI categories are in `src/config.ts` (`AI_SEARCH_TERMS`, `AI_CATEGORIES`).
 
-**Gap score** = number of ratings × share of recent reviews that are 1–2★. Lots of users and lots of recent complaints both push it up.
+**Score** = number of ratings × share of recent reviews with the chosen stars.
+
+**Any star range.** In the "where …" part of the filter, pick which stars count: **Unhappy 1–2★**, **Lukewarm 3★**, **Loved 4–5★**, or any mix. The analysis follows: low stars → problems users have, high stars → what users love, mixed → both side by side. `npm run score -- --stars=4,5` does the same in the terminal. (Data from before this version only knows 1–2★; one Re-check of recent reviews stores the full breakdown.)
 
 ## Settings
 

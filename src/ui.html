@@ -583,7 +583,8 @@ function renderGroups() {
   $("groups").innerHTML = top.map(card).join("") || `<p class="muted">Not grouped yet.</p>`;
   const unfilled = top.filter((g) => !g.market).slice(0, 10);
   $("fillAll").hidden = !unfilled.length || busy;
-  $("fillAll").textContent = `Fill ${unfilled.length === 1 ? "this market" : `all ${unfilled.length} markets`} (~${unfilled.length} min)`;
+  $("fillAll").textContent = `Fill ${unfilled.length === 1 ? "this market" : `all ${unfilled.length} markets`}`;
+  $("fillAll").title = `About ${unfilled.length} min. Searches the App Store for each group and checks the competitors' reviews.`;
   $("fillAll").onclick = () => run("/api/market/all", { jobs: unfilled.map((g) => g.job) }, { step: "jobs" });
   $("companions").textContent = S.companions?.length ? `Removed as companion apps: ${S.companions.join(", ")}` : "";
   document.querySelectorAll(".g").forEach((el) => el.onclick = (e) => {

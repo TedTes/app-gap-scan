@@ -80,7 +80,7 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 
 <section class="panel" data-panel="filter">
   <div class="head">
-    <div><h2><span class="n-badge">1</span>Filter: lots of users, clearly unhappy</h2><p class="sub">Plain code, instant, free.</p></div>
+    <div><h2>Lots of users, clearly unhappy</h2><p class="sub">Plain code, instant, free.</p></div>
   </div>
   <div class="controls">
     <div class="ctl">Unhappy by <span class="seg" id="signal"><button data-v="recent">Recent 1–2★ share</button><button data-v="stars">Average stars</button></span></div>
@@ -105,7 +105,7 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 
 <section class="panel" data-panel="jobs">
   <div class="head">
-    <div><h2><span class="n-badge">2</span>Sort the top apps into jobs</h2><p class="sub">One Claude call removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div>
+    <div><h2>Group the top apps by the job they do</h2><p class="sub">One Claude call removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div>
     <button id="classifyBtn">Sort top <span id="limitV"></span> with Claude</button>
   </div>
   <div id="groups" class="groups"></div>
@@ -115,14 +115,14 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 
 <section class="panel" data-panel="reviews">
   <div class="head">
-    <div><h2><span class="n-badge">3</span>Read the reviews</h2><p class="sub">Recent reviews for the selected apps. Claude builds one problem list and tags every review; code does the counting.</p></div>
+    <div><h2>What do their users complain about?</h2><p class="sub">Recent reviews for the selected apps. Claude builds one problem list and tags every review; code does the counting.</p></div>
     <div><span class="muted" id="sel"></span> <button id="analyzeBtn" disabled>Analyze</button></div>
   </div>
   <div id="chosenApps" class="note"></div>
 </section>
 
 <section class="panel" data-panel="results" id="resultsBox">
-  <div class="head"><div><h2><span class="n-badge">4</span>What they complain about</h2><p class="sub" id="resultsSub"></p></div></div>
+  <div class="head"><div><h2>Problems, ranked</h2><p class="sub" id="resultsSub"></p></div></div>
   <p class="muted" id="noResults">No results yet. Pick a job in step 2 and analyze it in step 3.</p>
   <table id="resultsTable"><thead><tr><th>Problem</th><th style="width:20%"></th><th class="n">Reviews</th><th class="n">1–2★</th><th class="n">Apps</th><th>Example</th></tr></thead><tbody id="results"></tbody></table>
 </section>

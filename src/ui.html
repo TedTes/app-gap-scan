@@ -159,11 +159,7 @@ async function load() {
   S = await (await fetch("/api/state")).json();
   $("keywarn").hidden = S.hasKey;
   $("summary").textContent = S.apps.length ? `${fmt(S.apps.length)} App Store apps · model ${S.defaults.model}` : "No data yet: run npm run collect first.";
-  const ago = (iso) => { const h = Math.round((Date.now() - new Date(iso)) / 36e5); return h < 1 ? "just now" : h < 24 ? h + "h ago" : Math.round(h / 24) + "d ago"; };
-  $("recentInfo").innerHTML = S.recent.attempted
-    ? `Recent reviews: ${fmt(S.recent.attempted)} apps checked ${S.recent.lastChecked ? ago(S.recent.lastChecked) : ""}<br>${fmt(S.recent.checked)} had enough reviews to score`
-    : `Recent reviews not checked yet<br>free · about ${Math.max(1, Math.ceil(S.recent.eligible * 1.3 / 60))} min`;
-  $("recentBtn").textContent = S.recent.attempted ? "Re-check recent reviews" : "Check recent reviews";
+  renderRecentInfo();
   if (!signal) {
     signal = S.defaults.signal;
     for (const v of [1000, 5000, 10000, 20000, 50000, 100000]) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
@@ -280,7 +276,7 @@ async function run(path, payload, { step = tab, then = null } = {}) {
   $("log").textContent = "Starting…"; tabStatus();
   const t0 = Date.now();
   await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-  let j;
+  let j, lastCount = null, lastRefresh = 0;
   for (;;) {
     await new Promise((r) => setTimeout(r, 700));
     j = await (await fetch("/api/job")).json();
@@ -292,6 +288,9 @@ async function run(path, payload, { step = tab, then = null } = {}) {
     if (j.running && m && +m[2] > 0) {
       const p = Math.min(1, +m[1] / +m[2]), left = p > 0.03 ? secs / p - secs : null;
       bar.classList.remove("indet"); bar.style.width = (p * 100).toFixed(1) + "%";
+      if (step === "filter" && m[1] !== lastCount && Date.now() - lastRefresh > 2500) {
+        lastCount = m[1]; lastRefresh = Date.now(); refreshLive();
+      }
       progressText = `${m[1]}/${m[2]}` + (left != null ? ` · ~${left >= 60 ? Math.ceil(left / 60) + " min" : Math.max(1, Math.round(left)) + "s"} left` : "");
     } else if (j.running) {
       progressText = /Stopping/.test(j.log.at(-1) || "") ? "Stopping…" : `Running · ${Math.round(secs)}s`;
@@ -307,6 +306,22 @@ async function run(path, payload, { step = tab, then = null } = {}) {
   if (j.stopped) flash(step, "Stopped · progress saved");
   else if (j.error) flash(step, "Failed · see log", true);
   else if (then) show(then);
+}
+
+function renderRecentInfo() {
+  const ago = (iso) => { const h = Math.round((Date.now() - new Date(iso)) / 36e5); return h < 1 ? "just now" : h < 24 ? h + "h ago" : Math.round(h / 24) + "d ago"; };
+  $("recentInfo").innerHTML = S.recent.attempted
+    ? `Recent reviews: ${fmt(S.recent.attempted)} apps checked ${S.recent.lastChecked ? ago(S.recent.lastChecked) : ""}<br>${fmt(S.recent.checked)} had enough reviews to score`
+    : `Recent reviews not checked yet<br>free · about ${Math.max(1, Math.ceil(S.recent.eligible * 1.3 / 60))} min`;
+  $("recentBtn").textContent = S.recent.attempted ? "Re-check recent reviews" : "Check recent reviews";
+}
+
+// Live refresh while data steps run: reload the apps and redraw the chart and list,
+// without touching the controls (they stay disabled until the job ends).
+async function refreshLive() {
+  const fresh = await (await fetch("/api/state")).json();
+  S.apps = fresh.apps; S.recent = fresh.recent;
+  renderRecentInfo(); filter(); tabStatus();
 }
 
 // Short status message on a tab, e.g. after a stop.

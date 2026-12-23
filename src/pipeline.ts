@@ -88,8 +88,8 @@ export async function recent({ force = false } = {}, log: Log = console.log): Pr
     const low = r.filter((x) => x.rating <= 2).length;
     a.recent = { count: r.length, low, share: r.length ? low / r.length : 0, checkedAt: new Date().toISOString() };
     done++;
-    if (done % 10 === 0 || done === todo.length) log(`checked ${done}/${todo.length}`);
-    if (done % 25 === 0) save("apps.json", apps); // resumable: progress survives a stop
+    // Save before logging, so the UI's live refresh always sees what the counter says.
+    if (done % 10 === 0 || done === todo.length) { save("apps.json", apps); log(`checked ${done}/${todo.length}`); }
   }
   save("apps.json", apps);
   return apps;

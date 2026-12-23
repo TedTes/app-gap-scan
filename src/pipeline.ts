@@ -157,6 +157,9 @@ export async function classifyTop(opts: FilterOptions = {}, log: Log = console.l
   log(`${companions} companion apps removed · ${groups.length} jobs · tokens ${usage?.input_tokens ?? 0} in / ${usage?.output_tokens ?? 0} out`);
   save("classified.json", classified);
   save("groups.json", groups);
+  // Remember which filter produced these jobs, so the UI can say when they're outdated.
+  const { limit, ...filter } = opts;
+  save("groups_meta.json", { filter, at: new Date().toISOString() });
   return { classified, groups };
 }
 

@@ -1,4 +1,4 @@
-import { ask, parseJSON, type Usage } from "./claude.ts";
+import { askJSON, type Usage } from "./llm.ts";
 import type { ClassifiedApp, RankedApp } from "./types.ts";
 
 // One call: is each app a real product people could switch away from,
@@ -13,8 +13,8 @@ export async function classify(apps: RankedApp[]): Promise<{ classified: Classif
     '"pdf editor"). Use exactly the same words for apps that do the same job.\n' +
     'Return JSON only: [{"id":"...","kind":"product","job":"ai chat assistant"}]';
   const input = apps.map((a) => ({ id: a.id, name: a.name, developer: a.developer, category: a.category, about: (a.blurb || "").slice(0, 160) }));
-  const { text, usage } = await ask(system, JSON.stringify(input), { maxTokens: 8000 });
-  const rows = parseJSON<{ id: string; kind: string; job: string }[]>(text);
+  const { data: rows, usage } = await askJSON<{ id: string; kind: string; job: string }[]>(system, JSON.stringify(input), { maxTokens: 8000 });
+  if (!Array.isArray(rows)) throw new Error("The model didn't return a list of apps.");
   const byId = Object.fromEntries(rows.map((r) => [String(r.id), r]));
   const classified: ClassifiedApp[] = apps.map((a) => {
     const r = byId[a.id];

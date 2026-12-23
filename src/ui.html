@@ -132,10 +132,48 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .tok:hover{background:#fbe1d0}.tok:after{content:" ▾";font-size:11px;color:#9a3f12}
 .tok:disabled{opacity:.6;cursor:default}
 @media (max-width:640px){.sentence{font-size:15px;line-height:2}.pop{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:12px;min-width:0;width:auto}.mrow{min-width:0}.hright{width:100%}}
+
+/* action bar: filter sentence + next step */
+.actionbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:16px;position:sticky;top:8px;z-index:15}
+.actionbar .sentence{margin:0;flex:1 1 520px}
+.act{display:flex;align-items:center;gap:10px;margin-left:auto;padding-top:4px}
+.split-btn{display:inline-flex}
+.nextbtn{position:relative;overflow:hidden;border-radius:9px 0 0 9px;white-space:nowrap;padding:9px 14px}
+.stepsbtn{border-radius:0 9px 9px 0;border-left:1px solid #3f3f46;padding:9px 10px}
+.nextbtn.running{background:#fff;color:var(--accent);border:1px solid var(--accent);border-right:0}
+.nextbtn.running+.stepsbtn{background:#fff;color:var(--ink);border:1px solid var(--accent)}
+.nextbtn.setup{background:var(--accent)}.nextbtn.setup+.stepsbtn{background:var(--accent);border-left-color:#c45f2c}
+.abar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent);transition:width .5s ease}
+.abar.indet{width:30%;animation:slide 1.2s ease-in-out infinite}
+.actctl{display:flex;gap:6px;align-items:center}.actctl[hidden]{display:none}.actctl .tstop{display:inline-block}
+#popSteps{min-width:280px;padding:6px}
+.step{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;color:var(--ink);font-weight:400;padding:8px 10px;border-radius:8px}
+.step:hover{background:var(--bg)}.step.on{background:var(--accent-soft)}
+.step b{display:block;font-weight:600;font-size:13px}.step small{display:block;color:var(--sub);font-size:12px}
+.step .sn{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#d4d4d8;color:#fff;font-size:12px;font-weight:600;flex:none}
+.step.done .sn{background:var(--accent)}.step.stale small{color:#b45309}
+section.panel{margin-top:12px}
+/* model chip + form */
+.mchip{font:inherit;font-size:13px;background:none;border:0;color:var(--ink);padding:0;font-weight:500;cursor:pointer;border-bottom:1px dashed var(--sub);border-radius:0}
+.mchip.warn{color:#b3261e;border-bottom-color:#b3261e}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);margin-top:10px}
+.field input,.field select{font:inherit;font-size:13px;color:var(--ink);padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
+#popModel{width:min(360px,calc(100vw - 48px))}
+@media (max-width:640px){.actionbar{position:static;padding:10px 12px}.act{width:100%;margin-left:0}.split-btn{flex:1}.nextbtn{flex:1}}
 </style></head>
 <body><main>
 <header>
-  <div class="titlebox"><h1>Where are many users unhappy?</h1><p class="sub" id="summary">Loading…</p></div>
+  <div class="titlebox"><h1>Where are many users unhappy?</h1>
+    <div class="sub"><span id="summary">Loading…</span> ·
+      <span class="dd"><button class="mchip keep" data-pop="popModel" id="modelChip">Model</button>
+        <div class="pop" id="popModel" hidden>
+          <div class="ptitle">Model for sorting apps and reading reviews</div>
+          <label class="field">Provider <select id="llmProvider"></select></label>
+          <label class="field">Model <input id="llmModel" list="llmModels" placeholder="e.g. claude-sonnet-5-6"><datalist id="llmModels"></datalist></label>
+          <label class="field">API key <input id="llmKey" type="password" autocomplete="off" placeholder="Optional: paste a key"></label>
+          <p class="note" id="llmKeyNote"></p>
+          <div class="prow"><button id="llmSave" class="small">Save</button><button id="llmTest" class="ghost small">Test</button><span class="muted" id="llmMsg"></span></div>
+        </div></span></div></div>
   <div class="hright">
     <span class="seg scope" id="scope"><button data-scope="all">All apps</button><button data-scope="ai">AI apps</button></span>
     <div class="dd">
@@ -151,17 +189,9 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
     </div>
   </div>
 </header>
-<p class="warn" id="keywarn" hidden>ANTHROPIC_API_KEY isn't set in the terminal that started this page. Steps 2 and 3 need it.</p>
-<nav class="tabs" id="tabs">
-  <button class="tab" data-tab="filter"><span class="n-badge">1</span><span class="t"><span class="full">Filter</span><span class="short">Filter</span><small id="st-filter"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
-  <button class="tab" data-tab="jobs"><span class="n-badge">2</span><span class="t"><span class="full">Sort into jobs</span><span class="short">Jobs</span><small id="st-jobs"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
-  <button class="tab" data-tab="reviews"><span class="n-badge">3</span><span class="t"><span class="full">Read reviews</span><span class="short">Reviews</span><small id="st-reviews"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
-  <button class="tab" data-tab="results"><span class="n-badge">4</span><span class="t"><span class="full">Results</span><span class="short">Results</span><small id="st-results"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
-</nav>
-<div class="tabline" id="tabLine"><span id="tabLineText"></span><span class="tl-ctl" id="tabLineCtl" hidden><span class="tlink" data-log>log</span><span class="tstop" data-stop style="display:inline-block">■ Stop</span></span></div>
 <div class="logpop" id="logpop" hidden><div class="lp-head"><b id="jobName">Log</b><span class="x2" id="closeLog" title="Close">×</span></div><pre id="log"></pre></div>
 
-<section class="panel" data-panel="filter">
+<div class="actionbar">
   <div class="sentence" id="sentence">
     Show
     <span class="dd"><button class="tok" data-pop="popScope" id="tokScope"></button>
@@ -185,6 +215,21 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
       </div></span>
     <input type="checkbox" id="aiOnly" hidden>
   </div>
+  <div class="act">
+    <span class="actctl" id="actCtl" hidden><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span>
+    <span class="dd split-btn">
+      <button class="nextbtn" id="nextBtn"><span id="nextText">…</span><i class="abar" id="actBar"></i></button><button class="stepsbtn keep" data-pop="popSteps" id="stepsBtn" aria-label="All steps">▾</button>
+      <div class="pop right" id="popSteps" hidden>
+        <button class="step keep" data-go="filter"><span class="sn">1</span><span><b>Filter</b><small id="st-filter"></small></span></button>
+        <button class="step keep" data-go="jobs"><span class="sn">2</span><span><b>Sort into jobs</b><small id="st-jobs"></small></span></button>
+        <button class="step keep" data-go="jobs" data-step="reviews"><span class="sn">3</span><span><b>Read reviews</b><small id="st-reviews"></small></span></button>
+        <button class="step keep" data-go="results"><span class="sn">4</span><span><b>Results</b><small id="st-results"></small></span></button>
+      </div>
+    </span>
+  </div>
+</div>
+
+<section class="panel" data-panel="filter">
   <div class="split">
     <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
     <div>
@@ -193,30 +238,19 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
       <p class="note">Gap score = ratings × how unhappy. Hover a row to find the app on the chart.</p>
     </div>
   </div>
-  <div class="next"><button class="ghost" onclick="show('jobs')">Next: sort into jobs →</button></div>
 </section>
 
 <section class="panel" data-panel="jobs">
-  <div class="head">
-    <div><h2>Group the top apps by the job they do</h2><p class="sub">One Claude call removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div>
-    <button id="classifyBtn">Sort top <span id="limitV"></span> with Claude</button>
-  </div>
+  <div class="head"><div><h2>Pick a job, then analyze its apps</h2>
+    <p class="sub" id="jobsSub">The model removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div></div>
   <div id="groups" class="groups"></div>
   <p class="note" id="companions"></p>
-  <div class="next"><button class="ghost" id="toReviews" onclick="show('reviews')">Next: read reviews →</button></div>
-</section>
-
-<section class="panel" data-panel="reviews">
-  <div class="head">
-    <div><h2>What do their users complain about?</h2><p class="sub">Recent reviews for the selected apps. Claude builds one problem list and tags every review; code does the counting.</p></div>
-    <div><span class="muted" id="sel"></span> <button id="analyzeBtn" disabled>Analyze</button></div>
-  </div>
-  <div id="chosenApps" class="note"></div>
+  <p class="note" id="chosenApps"></p>
 </section>
 
 <section class="panel" data-panel="results" id="resultsBox">
   <div class="head"><div><h2>Problems, ranked</h2><p class="sub" id="resultsSub"></p></div></div>
-  <p class="muted" id="noResults">No results yet. Pick a job in step 2 and analyze it in step 3.</p>
+  <p class="muted" id="noResults">No results yet. Sort into jobs, pick a job, then analyze it.</p>
   <div class="tablewrap"><table id="resultsTable"><thead><tr><th>Problem</th><th style="width:20%" class="hide-sm"></th><th class="n">Reviews</th><th class="n">1–2★</th><th class="n">Apps</th><th class="hide-sm">Example</th></tr></thead><tbody id="results"></tbody></table></div>
 </section>
 </main>
@@ -225,50 +259,108 @@ const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString();
 const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), tab = (location.hash || "#filter").slice(1), busy = null;
+let progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), busy = null;
+let tab = { filter: "filter", jobs: "jobs", reviews: "jobs", results: "results" }[(location.hash || "#filter").slice(1)] || "filter";
+const closePops = () => document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
 
 function show(name) {
-  tab = name; history.replaceState(null, "", "#" + name);
-  document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.dataset.panel !== name));
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === name));
-  if (name === "filter" && chart) chart.resize();
-  document.querySelector(`.tab[data-tab="${name}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  tab = name === "reviews" ? "jobs" : name; history.replaceState(null, "", "#" + tab);
+  document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.dataset.panel !== tab));
+  if (tab === "filter" && chart) chart.resize();
   window.scrollTo({ top: 0 });
   if (S) tabStatus();
 }
+// The filter that produced the current jobs, compared with today's filter.
+function filterKey(o) {
+  return JSON.stringify({ signal: o.signal, minRatings: +o.minRatings, aiOnly: !!o.aiOnly,
+    threshold: o.signal === "recent" ? +o.minLowShare : +o.maxStars, categories: o.aiOnly ? [] : [...(o.categories || [])].sort() });
+}
+const jobsOutdated = () => !!(S.groups.length && S.groupsMeta && filterKey(S.groupsMeta.filter) !== filterKey(opts()));
+
+// Step statuses, the steps menu, and the next-action button.
 function tabStatus() {
-  const r = (S.results || [])[0];
-  const set = (id, text, done) => { $("st-" + id).textContent = text; document.querySelector(`.tab[data-tab="${id}"]`).classList.toggle("done", !!done); };
-  const prog = progressText || "Running…";
-  set("filter", busy === "filter" ? prog : ($("passCount").textContent.split(" · ")[0] || ""), true);
-  set("jobs", busy === "jobs" ? prog : S.groups.length ? `${S.groups.length} jobs` : "Not sorted yet", S.groups.length);
-  set("reviews", busy === "reviews" ? prog : chosen ? `"${chosen}" · ${picked.size} apps` : "Pick a job first", !!r);
+  try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, minRatings: o.minRatings, maxStars: o.maxStars, minLowShare: o.minLowShare, aiOnly: o.aiOnly })); } catch {}
+  const r = (S.results || [])[0], stale = jobsOutdated(), prog = progressText || "Running…";
+  const pass = ($("passCount").textContent.split(" · ")[0] || "").replace(" apps pass", " pass");
+  const set = (id, text, done, extra = "") => {
+    $("st-" + id).textContent = text;
+    document.querySelectorAll(`.step small#st-${id}`).forEach((sm) => sm.closest(".step").className = "step" + (done ? " done" : "") + extra);
+  };
+  set("filter", busy === "filter" ? prog : pass, true);
+  set("jobs", busy === "jobs" ? prog : !S.groups.length ? "Not sorted yet" : stale ? `${S.groups.length} jobs · outdated, filter changed` : `${S.groups.length} jobs`, S.groups.length && !stale, stale ? " stale" : "");
+  set("reviews", busy === "reviews" ? prog : chosen ? `"${chosen}" · ${picked.size} apps picked` : "Pick a job first", !!r);
   set("results", r ? `${r.themes.length} problems · ${r.job}` : "Nothing yet", !!r);
+  document.querySelectorAll(".step").forEach((b) => b.classList.toggle("on", b.dataset.go === tab && !b.dataset.step));
+
+  // Next action
+  const btn = $("nextBtn"), next = nextAction();
+  $("nextText").textContent = busy ? prog : next.label;
+  btn.className = "nextbtn" + (busy ? " running" : "") + (next.setup && !busy ? " setup" : "");
+  btn.disabled = !busy && !!next.disabled;
+  btn.title = next.title || "";
+  $("actCtl").hidden = !(busy || failedStep);
+  $("actCtl").querySelector("[data-stop]").style.display = busy ? "inline-block" : "none";
   if ($("dataPill")) renderRecentInfo();
-  // Small screens: one status line for the active (or running) step.
-  const lineStep = busy || tab;
-  $("tabLineText").textContent = $("st-" + lineStep).textContent;
-  $("tabLine").className = "tabline" + (busy ? " busy" : "") + (failedStep === lineStep ? " failed" : "");
-  $("tabLineCtl").hidden = !(busy || failedStep === lineStep);
-  $("tabLineCtl").querySelector("[data-stop]").style.display = busy ? "inline-block" : "none";
-  document.querySelectorAll(".tab").forEach((t) => {
-    t.classList.toggle("busy", busy === t.dataset.tab);
-    t.classList.toggle("failed", failedStep === t.dataset.tab);
-    t.classList.toggle("haslog", failedStep === t.dataset.tab);
-  });
+}
+
+function nextAction() {
+  const ready = S.llm.ready, stale = jobsOutdated();
+  const needModel = { label: "Set up a model →", setup: true, title: "Sorting and analysis need an LLM", run: () => openModel() };
+  if (tab === "results") return (S.results || []).length ? { label: "Open report ↗", run: () => window.open("/report", "_blank") } : { label: "Pick a job →", run: () => show("jobs") };
+  if (!S.groups.length || stale) {
+    if (!ready) return needModel;
+    return { label: stale ? "Re-sort into jobs →" : "Sort into jobs →", title: `One ${S.llm.label} call on the top ${S.defaults.limit} apps`, run: sortJobs };
+  }
+  if (tab === "filter") return { label: "Pick a job →", run: () => show("jobs") };
+  if (!chosen || !picked.size) return { label: "Pick a job ↓", disabled: true };
+  if (!ready) return needModel;
+  return { label: `Analyze ${picked.size} app${picked.size === 1 ? "" : "s"} →`, title: `Reads recent reviews; ${S.llm.label} labels them; code counts`, run: analyze };
+}
+function sortJobs() { chosen = null; picked = new Set(); show("jobs"); run("/api/classify", opts(), { step: "jobs" }); }
+function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked] }, { step: "reviews", then: "results" }); }
+function openModel() { closePops(); $("popModel").hidden = false; renderModel(); }
+
+function renderModel() {
+  const L = S.llm, chip = $("modelChip");
+  chip.textContent = L.ready ? `${L.label} · ${L.model}` : "Set up a model";
+  chip.classList.toggle("warn", !L.ready);
+  const sel = $("llmProvider");
+  if (!sel.options.length || sel.dataset.v !== L.provider) {
+    sel.innerHTML = L.providers.map((p) => `<option value="${p.id}">${esc(p.label)}${p.key === "missing" ? "" : " ✓"}</option>`).join("");
+    sel.value = L.provider; sel.dataset.v = L.provider;
+    $("llmModel").value = L.model;
+  }
+  const p = L.providers.find((x) => x.id === sel.value);
+  $("llmModels").innerHTML = p.defaultModel ? `<option value="${esc(p.defaultModel)}">` : "";
+  $("llmModel").placeholder = p.defaultModel || "model name from your provider";
+  $("llmKeyNote").textContent = p.key === "env" ? `Using ${p.keyEnv} from the terminal. Paste a key to override it for this session.`
+    : p.key === "session" ? "Using the key you pasted (kept in memory, gone when the page server stops)."
+    : p.key === "none needed" ? "No key needed. Ollama must be running on this computer."
+    : `No key yet. Paste one, or set ${p.keyEnv} in the terminal before npm run ui. Keys are never saved to disk.`;
+  $("llmKey").disabled = p.id === "ollama";
 }
 
 async function load() {
   S = await (await fetch("/api/state")).json();
-  $("keywarn").hidden = S.hasKey;
-  $("summary").textContent = S.apps.length ? `${fmt(S.apps.length)} App Store apps · model ${S.defaults.model}` : "No data yet: run npm run collect first.";
+  $("summary").textContent = S.apps.length ? `${fmt(S.apps.length)} App Store apps` : "No data yet: run npm run collect first";
+  renderModel();
   renderRecentInfo();
   if (!signal) {
     signal = S.defaults.signal;
     for (const v of [1000, 5000, 10000, 20000, 50000, 100000]) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
     $("ratingOpts").innerHTML = [1000, 5000, 10000, 20000, 50000, 100000].map((v) => `<button data-r="${v}">${v >= 1000 ? v / 1000 + "K" : v}+</button>`).join("");
     $("maxStars").value = S.defaults.maxStars; $("minLow").value = S.defaults.minLowShare;
-    $("limitV").textContent = S.defaults.limit;
+    // Remember the filter between visits (this browser only).
+    try {
+      const saved = JSON.parse(localStorage.getItem("gapscan.filter") || "null");
+      if (saved) {
+        if (saved.signal) signal = saved.signal;
+        if (saved.minRatings) $("minRatings").value = saved.minRatings;
+        if (saved.maxStars) $("maxStars").value = saved.maxStars;
+        if (saved.minLowShare) $("minLow").value = saved.minLowShare;
+        $("aiOnly").checked = !!saved.aiOnly;
+      }
+    } catch {}
   }
   cats = new Set(S.categories);
   if (signal === "recent" && !S.recent.checked) signal = "stars";
@@ -373,12 +465,12 @@ function renderGroups() {
     if (e.target.dataset.id) e.target.checked ? picked.add(e.target.dataset.id) : picked.delete(e.target.dataset.id);
     renderGroups();
   });
-  $("analyzeBtn").disabled = !chosen || !picked.size;
-  $("toReviews").disabled = !chosen || !picked.size;
   const g = gs.find((x) => x.job === chosen);
-  $("chosenApps").textContent = g ? "Apps: " + g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ") : "Go back to step 2 and pick a job.";
+  $("chosenApps").textContent = g ? `Will analyze: ${g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ")}` : gs.length ? "Click a job to pick it. Its top apps are pre-selected." : "";
+  $("jobsSub").textContent = !gs.length ? "Not sorted yet. Click “Sort into jobs” at the top right."
+    : jobsOutdated() ? "These jobs came from a different filter. Re-sort to match the current one."
+    : "The model removed companion apps (banks, gyms, visa apps…) and grouped real products by the job they do.";
   if (S && $("st-reviews")) tabStatus();
-  $("sel").textContent = chosen ? `${picked.size} app${picked.size === 1 ? "" : "s"} in "${chosen}"` : "Pick a job above";
 }
 
 function renderResults() {
@@ -392,10 +484,10 @@ function renderResults() {
 }
 
 async function run(path, payload, { step = tab, then = null } = {}) {
-  busy = step; failedStep = null; progressText = "Starting…";
-  const tabEl = document.querySelector(`.tab[data-tab="${step}"]`), bar = tabEl.querySelector(".tbar");
+  busy = step; failedStep = null; progressText = "Starting…"; closePops();
+  const bar = $("actBar");
   bar.classList.add("indet"); bar.style.width = "";
-  document.querySelectorAll("button:not(.tab):not(.keep)").forEach((b) => (b.disabled = true));
+  document.querySelectorAll("button:not(.keep)").forEach((b) => { if (b.id !== "nextBtn") b.disabled = true; });
   $("log").textContent = "Starting…"; tabStatus();
   const t0 = Date.now();
   await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
@@ -405,18 +497,15 @@ async function run(path, payload, { step = tab, then = null } = {}) {
     j = await (await fetch("/api/job")).json();
     $("jobName").textContent = j.name || "Log";
     $("log").textContent = j.log.join("\n"); $("log").scrollTop = 1e9;
-    // Counter from the latest "x/y" line (apps checked, reviews labelled); otherwise an indeterminate bar.
     const m = [...j.log].reverse().map((l) => l.match(/(\d+)\/(\d+)/)).find(Boolean);
     const secs = (Date.now() - t0) / 1000;
     if (j.running && m && +m[2] > 0) {
       const p = Math.min(1, +m[1] / +m[2]), left = p > 0.03 ? secs / p - secs : null;
       bar.classList.remove("indet"); bar.style.width = (p * 100).toFixed(1) + "%";
-      if (step === "filter" && m[1] !== lastCount && Date.now() - lastRefresh > 2500) {
-        lastCount = m[1]; lastRefresh = Date.now(); refreshLive();
-      }
+      if (step === "filter" && m[1] !== lastCount && Date.now() - lastRefresh > 2500) { lastCount = m[1]; lastRefresh = Date.now(); refreshLive(); }
       progressText = `${m[1]}/${m[2]}` + (left != null ? ` · ~${left >= 60 ? Math.ceil(left / 60) + " min" : Math.max(1, Math.round(left)) + "s"} left` : "");
     } else if (j.running) {
-      progressText = /Stopping/.test(j.log.at(-1) || "") ? "Stopping…" : `Running · ${Math.round(secs)}s`;
+      progressText = /Stopping/.test(j.log.at(-1) || "") ? "Stopping…" : `${j.name || "Running"} · ${Math.round(secs)}s`;
     }
     tabStatus();
     if (!j.running) break;
@@ -424,10 +513,10 @@ async function run(path, payload, { step = tab, then = null } = {}) {
   bar.classList.remove("indet"); bar.style.width = "0";
   busy = null; progressText = "";
   if (j.error) failedStep = step;
-  document.querySelectorAll("button:not(.tab)").forEach((b) => (b.disabled = false));
+  document.querySelectorAll("button").forEach((b) => (b.disabled = false));
   await load();
-  if (j.stopped) flash(step, "Stopped · progress saved");
-  else if (j.error) flash(step, "Failed · see log", true);
+  if (j.stopped) flash("Stopped · progress saved");
+  else if (j.error) flash("Failed · see log", true);
   else if (then) show(then);
 }
 
@@ -461,10 +550,9 @@ async function refreshLive() {
 }
 
 // Short status message on a tab, e.g. after a stop.
-function flash(step, text, keep = false) {
-  const el = $("st-" + step), old = el.textContent;
-  el.textContent = text;
-  if (!keep) setTimeout(() => { el.textContent = old; tabStatus(); }, 4000);
+function flash(text, keep = false) {
+  $("nextText").textContent = text;
+  if (!keep) setTimeout(() => tabStatus(), 3500);
 }
 
 $("signal").onclick = (e) => { if (e.target.dataset.v && !e.target.disabled) { signal = e.target.dataset.v; renderControls(); filter(); tabStatus(); } };
@@ -496,19 +584,34 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); });
 $("aiDataBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/ai", { recheck: S.ai.tagged }, { step: "filter" }); };
 $("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted > 0 }, { step: "filter" }); };
-$("classifyBtn").onclick = () => { chosen = null; picked = new Set(); run("/api/classify", opts(), { step: "jobs" }); };
-$("analyzeBtn").onclick = () => run("/api/analyze", { job: chosen, appIds: [...picked] }, { step: "reviews", then: "results" });
-$("tabs").onclick = (e) => {
-  if (e.target.closest("[data-stop]")) { e.stopPropagation(); fetch("/api/stop", { method: "POST" }); progressText = "Stopping…"; tabStatus(); return; }
-  if (e.target.closest("[data-log]")) { e.stopPropagation(); $("logpop").hidden = !$("logpop").hidden; $("log").scrollTop = 1e9; return; }
-  const t = e.target.closest(".tab"); if (t) show(t.dataset.tab);
-};
-$("closeLog").onclick = () => ($("logpop").hidden = true);
-$("tabLine").onclick = (e) => {
+$("nextBtn").onclick = () => { if (!busy) nextAction().run?.(); };
+$("popSteps").onclick = (e) => { const b = e.target.closest(".step"); if (b) { closePops(); show(b.dataset.go); } };
+$("actCtl").onclick = (e) => {
   if (e.target.closest("[data-stop]")) { fetch("/api/stop", { method: "POST" }); progressText = "Stopping…"; tabStatus(); }
   if (e.target.closest("[data-log]")) { $("logpop").hidden = !$("logpop").hidden; $("log").scrollTop = 1e9; }
 };
+$("llmProvider").onchange = () => {
+  const p = S.llm.providers.find((x) => x.id === $("llmProvider").value);
+  $("llmModel").value = p.id === S.llm.provider ? S.llm.model : p.defaultModel || ""; $("llmKey").value = ""; $("llmMsg").textContent = "";
+  const keep = S.llm.provider; S.llm.provider = p.id; renderModel(); S.llm.provider = keep; $("llmProvider").dataset.v = p.id;
+};
+$("llmSave").onclick = async () => {
+  const body = { provider: $("llmProvider").value, model: $("llmModel").value };
+  if ($("llmKey").value) body.key = $("llmKey").value;
+  const r = await fetch("/api/llm", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  S.llm = await r.json(); $("llmKey").value = ""; $("llmMsg").textContent = S.llm.ready ? "Saved ✓" : "Saved, but a key or model is still missing";
+  $("llmProvider").dataset.v = ""; renderModel(); tabStatus();
+};
+$("llmTest").onclick = async () => {
+  $("llmMsg").textContent = "Testing…";
+  const r = await (await fetch("/api/llm/test", { method: "POST" })).json();
+  $("llmMsg").textContent = r.ok ? "Works ✓" : "Failed: " + r.error.slice(0, 120);
+};
+
+$("closeLog").onclick = () => ($("logpop").hidden = true);
+
 show(["filter", "jobs", "reviews", "results"].includes(tab) ? tab : "filter");
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["filter", "jobs", "reviews", "results"].includes(h) && h !== tab) show(h); });
 load();
 </script>
 </body></html>

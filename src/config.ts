@@ -42,8 +42,7 @@ export const STALE_MONTHS = 12;
 // Reviews read per analyzed app.
 export const REVIEW_PAGES = 10;          // ~50 reviews per page, max 10 pages
 
-// Claude
-export const MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-6";
+// LLM: provider and model are picked in the UI (or LLM_PROVIDER / <PROVIDER>_MODEL env vars). See src/llm.ts.
 export const LABEL_BATCH = 50;
 
 // Be polite to Apple: pause between requests.

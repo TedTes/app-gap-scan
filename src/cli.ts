@@ -1,7 +1,7 @@
-import { CHART_FEEDS, ALL_CATEGORIES, MODEL } from "./config.ts";
+import { CHART_FEEDS, ALL_CATEGORIES } from "./config.ts";
 import * as apple from "./apple.ts";
 import * as pipeline from "./pipeline.ts";
-import { ask } from "./claude.ts";
+import { ask, current, isReady } from "./llm.ts";
 import { getJSON, sleep } from "./util.ts";
 
 const log = (m: string) => console.log("  " + m);
@@ -23,9 +23,10 @@ const steps: Record<string, () => Promise<unknown>> = {
       console.log(`${r.ok && valid(r.json) ? "OK  " : "FAIL"} ${name}${r.ok ? "" : ` (HTTP ${r.status})`}`);
       await sleep(400);
     }
-    if (!process.env.ANTHROPIC_API_KEY) return console.log("FAIL Claude API (ANTHROPIC_API_KEY not set)");
-    try { await ask("Reply with OK.", "ping", { maxTokens: 5 }); console.log(`OK   Claude API (${MODEL})`); }
-    catch (e) { console.log(`FAIL Claude API: ${(e as Error).message}`); }
+    const { provider, model } = current();
+    if (!isReady()) return console.log(`FAIL LLM: ${provider.label} needs ${provider.keyEnv ?? "a model"}${model ? "" : " and a model (" + provider.modelEnv + ")"}`);
+    try { await ask("Reply with OK.", "ping", { maxTokens: 16 }); console.log(`OK   LLM (${provider.label} · ${model})`); }
+    catch (e) { console.log(`FAIL LLM (${provider.label} · ${model}): ${(e as Error).message}`); }
   },
 
   collect: () => pipeline.collect(log),

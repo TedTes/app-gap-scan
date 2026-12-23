@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import * as pipeline from "./pipeline.ts";
 import { countThemes } from "./report.ts";
 import { hasRecent } from "./score.ts";
-import { ALL_CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS, MODEL } from "./config.ts";
+import { ALL_CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
+import * as llm from "./llm.ts";
 import type { App, ClassifiedApp, JobGroup, LabelledGroup, Log } from "./types.ts";
 import { stopFlag, StopError } from "./util.ts";
 
@@ -37,11 +38,12 @@ function state() {
   return {
     defaults: {
       minRatings: MIN_RATINGS, maxStars: MAX_STARS, minLowShare: MIN_LOW_SHARE, limit: CLASSIFY_TOP, analyzeMax: ANALYZE_MAX,
-      signal: recentCount ? SIGNAL : "stars", model: MODEL,
+      signal: recentCount ? SIGNAL : "stars",
     },
     categories: pipeline.getCategories(),
     allCategories: Object.keys(ALL_CATEGORIES),
-    hasKey: !!process.env.ANTHROPIC_API_KEY,
+    llm: llm.status(),
+    groupsMeta: read<{ filter: unknown; at: string }>("data/groups_meta.json"),
     recent: {
       checked: recentCount,
       attempted: apps.filter((a) => a.recent).length,
@@ -95,6 +97,17 @@ http.createServer(async (req, res) => {
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
         "/api/analyze": ["Analyzing reviews", (log) => pipeline.analyze(b, log)],
       };
+      if (url.pathname === "/api/llm") {
+        const id = String(b.provider) as llm.ProviderId;
+        if (!llm.PROVIDERS.some((p) => p.id === id)) return send(res, 400, { error: "unknown provider" });
+        if (typeof b.key === "string") llm.setSessionKey(id, b.key);
+        llm.choose(id, String(b.model || ""));
+        return send(res, 200, llm.status());
+      }
+      if (url.pathname === "/api/llm/test") {
+        try { const r = await llm.ask("Reply with OK.", "ping", { maxTokens: 16 }); return send(res, 200, { ok: true, reply: r.text.slice(0, 40) }); }
+        catch (e) { return send(res, 200, { ok: false, error: (e as Error).message }); }
+      }
       if (url.pathname === "/api/stop") { if (job.running) { stopFlag.requested = true; job.log.push("Stopping after the current step…"); } return send(res, 200, { stopping: job.running }); }
       if (url.pathname === "/api/categories/remove") return send(res, 200, { categories: pipeline.removeCategory(String(b.name)) });
       const j = jobs[url.pathname];

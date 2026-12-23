@@ -1,5 +1,5 @@
 import { LABEL_BATCH } from "./config.ts";
-import { ask, parseJSON } from "./claude.ts";
+import { askJSON } from "./llm.ts";
 import { chunk, checkStop } from "./util.ts";
 import type { LabelledGroup, Log, Review, Theme } from "./types.ts";
 
@@ -14,8 +14,9 @@ async function buildTaxonomy(job: string, reviews: Review[]) {
     "You analyze app store reviews. From the reviews given, list the 6-12 distinct PROBLEMS users complain about. " +
     "Each theme: short snake_case id and a plain-English label of at most 6 words. Merge near-duplicates. " +
     'Return JSON only: [{"id":"sync_data_loss","label":"Sync loses or deletes data"}]';
-  const { text, usage } = await ask(system, `Apps that do this job: ${job}\nReviews:\n${JSON.stringify(sample)}`);
-  return { themes: parseJSON<Theme[]>(text), usage };
+  const { data: themes, usage } = await askJSON<Theme[]>(system, `Apps that do this job: ${job}\nReviews:\n${JSON.stringify(sample)}`);
+  if (!Array.isArray(themes) || !themes.length) throw new Error("The model didn't return a problem list.");
+  return { themes, usage };
 }
 
 // Step B: label every review against that fixed list. The model only labels; code counts.
@@ -24,8 +25,8 @@ async function labelBatch(themes: Theme[], batch: Review[]) {
     "Assign each review 0-3 theme ids from the list. Use [] if the review has no complaint. " +
     'Use only ids from the list. Return JSON only: [{"id":"<review id>","themes":["theme_id"]}]';
   const user = `Themes:\n${JSON.stringify(themes)}\n\nReviews:\n${JSON.stringify(batch.map(fmt))}`;
-  const { text, usage } = await ask(system, user);
-  return { rows: parseJSON<{ id: string; themes?: string[] }[]>(text), usage };
+  const { data: rows, usage } = await askJSON<{ id: string; themes?: string[] }[]>(system, user);
+  return { rows: Array.isArray(rows) ? rows : [], usage };
 }
 
 export async function labelGroup(job: string, apps: AppWithReviews[], log: Log = console.log): Promise<LabelledGroup> {

@@ -1,14 +1,17 @@
 // Everything you might want to tweak lives here.
 export const COUNTRY = process.env.COUNTRY || "us";
 
-// App Store genre ids. Swap or add categories freely.
-export const CATEGORIES: Record<string, number> = {
-  Productivity: 6007,
-  Business: 6000,
-  Finance: 6015,
-  "Health & Fitness": 6013,
-  Utilities: 6002,
+// All App Store categories you can add in the UI (Apple genre ids). Games and Stickers are left out.
+export const ALL_CATEGORIES: Record<string, number> = {
+  Books: 6018, Business: 6000, "Developer Tools": 6026, Education: 6017, Entertainment: 6016,
+  Finance: 6015, "Food & Drink": 6023, "Graphics & Design": 6027, "Health & Fitness": 6013,
+  Lifestyle: 6012, "Magazines & Newspapers": 6021, Medical: 6020, Music: 6011, Navigation: 6010,
+  News: 6009, "Photo & Video": 6008, Productivity: 6007, Reference: 6006, Shopping: 6024,
+  "Social Networking": 6005, Sports: 6004, Travel: 6003, Utilities: 6002, Weather: 6001,
 };
+
+// The categories a fresh scan starts with. The UI saves your own list in data/settings.json.
+export const DEFAULT_CATEGORIES = ["Productivity", "Business", "Finance", "Health & Fitness", "Utilities"];
 
 export const CHART_FEEDS = ["topfreeapplications", "toppaidapplications"] as const;
 export const CHART_LIMIT = 100;
@@ -16,7 +19,7 @@ export const CHART_LIMIT = 100;
 // Filter defaults. "Many users" and "clearly unhappy" are hard limits, not a blend.
 export const MIN_RATINGS = 20000;
 export const SIGNAL = "recent" as const; // "recent" = latest 1–2★ share, "stars" = lifetime average
-export const MIN_LOW_SHARE = 0.3;        // recent: at least 30% of latest reviews are 1–2★
+export const MIN_LOW_SHARE = 0.6;        // recent: at least 60% of latest reviews are 1–2★ (median among popular apps ≈ 40%)
 export const MAX_STARS = 4.5;            // stars: App Store averages are inflated (median ≈ 4.75)
 
 // Recent-reviews signal: one page (~50 reviews) per app, apps with at least this many ratings.

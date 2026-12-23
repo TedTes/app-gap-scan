@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import * as pipeline from "./pipeline.ts";
 import { countThemes } from "./report.ts";
 import { hasRecent } from "./score.ts";
-import { CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS, MODEL } from "./config.ts";
+import { ALL_CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS, MODEL } from "./config.ts";
 import type { App, ClassifiedApp, JobGroup, LabelledGroup, Log } from "./types.ts";
 
 const PORT = Number(process.env.PORT || 4321);
@@ -32,8 +32,10 @@ function state() {
   return {
     defaults: {
       minRatings: MIN_RATINGS, maxStars: MAX_STARS, minLowShare: MIN_LOW_SHARE, limit: CLASSIFY_TOP, analyzeMax: ANALYZE_MAX,
-      signal: recentCount ? SIGNAL : "stars", categories: Object.keys(CATEGORIES), model: MODEL,
+      signal: recentCount ? SIGNAL : "stars", model: MODEL,
     },
+    categories: pipeline.getCategories(),
+    allCategories: Object.keys(ALL_CATEGORIES),
     hasKey: !!process.env.ANTHROPIC_API_KEY,
     recent: { checked: recentCount, eligible: apps.filter((a) => a.ratingCount >= RECENT_MIN_RATINGS).length },
     apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount, low: hasRecent(a) ? a.recent!.share : null })),
@@ -76,10 +78,12 @@ http.createServer(async (req, res) => {
       const b = await body(req);
       const jobs: Record<string, [string, (log: Log) => Promise<unknown>]> = {
         "/api/collect": ["Collecting apps", (log) => pipeline.collect(log)],
+        "/api/categories/add": ["Adding " + b.name, (log) => pipeline.addCategory(String(b.name), log)],
         "/api/recent": ["Checking recent reviews", (log) => pipeline.recent({ force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
         "/api/analyze": ["Analyzing reviews", (log) => pipeline.analyze(b, log)],
       };
+      if (url.pathname === "/api/categories/remove") return send(res, 200, { categories: pipeline.removeCategory(String(b.name)) });
       const j = jobs[url.pathname];
       if (j) return send(res, start(j[0], j[1]) ? 202 : 409, { running: job.running });
     }

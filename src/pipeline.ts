@@ -1,6 +1,6 @@
 // The steps, shared by the terminal commands (cli.ts) and the browser UI (server.ts).
 import fs from "node:fs";
-import { CATEGORIES, CHART_FEEDS, CLASSIFY_TOP, REVIEW_PAGES, DELAY_MS, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
+import { ALL_CATEGORIES, DEFAULT_CATEGORIES, CHART_FEEDS, CLASSIFY_TOP, REVIEW_PAGES, DELAY_MS, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
 import * as apple from "./apple.ts";
 import { filterRank, groupByJob } from "./score.ts";
 import { classify } from "./classify.ts";
@@ -9,11 +9,24 @@ import { renderHTML } from "./report.ts";
 import { save, load, has, sleep } from "./util.ts";
 import type { App, ClassifiedApp, FilterOptions, JobGroup, LabelledGroup, Log, RankedApp } from "./types.ts";
 
+// Your category list, saved in data/settings.json (defaults from config.ts).
+export function getCategories(): string[] {
+  const saved = has("settings.json") ? load<{ categories?: string[] }>("settings.json").categories : null;
+  return (saved?.length ? saved : DEFAULT_CATEGORIES).filter((c) => c in ALL_CATEGORIES);
+}
+function setCategories(categories: string[]): void {
+  save("settings.json", { ...(has("settings.json") ? load<object>("settings.json") : {}), categories });
+}
+
 // 1. Which apps, and their public details. Free, no Claude.
-export async function collect(log: Log = console.log): Promise<App[]> {
+// With `only`, fetches just those categories and merges them into the existing data.
+export async function collect(log: Log = console.log, only?: string[]): Promise<App[]> {
+  const targets = only ?? getCategories();
   const byId = new Map<string, string | null>();
   let chartsWorked = false;
-  for (const [category, genreId] of Object.entries(CATEGORIES)) {
+  for (const category of targets) {
+    const genreId = ALL_CATEGORIES[category];
+    if (!genreId) { log(`Unknown category: ${category}`); continue; }
     for (const feed of CHART_FEEDS) {
       const r = await apple.chartIds(feed, genreId);
       log(`${category} / ${feed}: ${r.ok ? r.ids.length + " apps" : "failed (HTTP " + r.status + ")"}`);
@@ -22,23 +35,41 @@ export async function collect(log: Log = console.log): Promise<App[]> {
       await sleep(DELAY_MS);
     }
   }
-  if (!chartsWorked) {
+  if (!chartsWorked && !only) {
     log("Category charts unavailable. Using overall charts and filtering by genre.");
     (await apple.fallbackIds()).forEach((id) => byId.set(id, null));
   }
+  const old = has("apps.json") ? load<App[]>("apps.json") : [];
+  const oldById = new Map(old.map((a) => [a.id, a]));
   const details = await apple.lookup([...byId.keys()], log);
-  const genreToCat = Object.fromEntries(Object.entries(CATEGORIES).map(([k, v]) => [String(v), k]));
-  const apps: App[] = details
+  const genreToCat = Object.fromEntries(Object.entries(ALL_CATEGORIES).map(([k, v]) => [String(v), k]));
+  const fresh: App[] = details
     .map((a) => ({ ...a, category: byId.get(a.id) || a.genreIds.map((g) => genreToCat[g]).find(Boolean) || null }))
-    .filter((a) => a.category);
-  // Keep recent signals from an earlier run.
-  if (has("apps.json")) {
-    const old = new Map(load<App[]>("apps.json").map((a) => [a.id, a.recent]));
-    for (const a of apps) if (old.get(a.id)) a.recent = old.get(a.id);
-  }
-  log(`${apps.length} apps with details`);
+    .filter((a) => a.category)
+    .map((a) => ({ ...a, recent: oldById.get(a.id)?.recent })); // keep earlier recent signals
+  // A partial collect keeps everything else; a full one replaces the list.
+  const freshIds = new Set(fresh.map((a) => a.id));
+  const apps = only ? [...old.filter((a) => !freshIds.has(a.id)), ...fresh] : fresh;
+  log(`${fresh.length} apps with details${only ? ` · ${apps.length} in total` : ""}`);
   save("apps.json", apps);
   return apps;
+}
+
+// Add a category: fetch its apps, then check their recent reviews.
+export async function addCategory(name: string, log: Log = console.log): Promise<void> {
+  if (!(name in ALL_CATEGORIES)) throw new Error(`Unknown category: ${name}`);
+  const cats = getCategories();
+  if (!cats.includes(name)) setCategories([...cats, name]);
+  await collect(log, [name]);
+  if (load<App[]>("apps.json").some((a) => a.recent)) await recent({}, log); // only apps not checked yet
+  log(`Added ${name}.`);
+}
+
+// Remove a category from the list. Its data stays on disk, so adding it back is instant.
+export function removeCategory(name: string): string[] {
+  const cats = getCategories().filter((c) => c !== name);
+  setCategories(cats);
+  return cats;
 }
 
 // 2. Recent dissatisfaction: share of 1–2★ in each app's latest ~50 reviews. Free, no Claude.
@@ -63,7 +94,7 @@ export async function recent({ force = false } = {}, log: Log = console.log): Pr
 
 // 3. Filter + rank with plain code.
 export function score(opts: FilterOptions = {}, log: Log = console.log): RankedApp[] {
-  const ranked = filterRank(load<App[]>("apps.json"), opts);
+  const ranked = filterRank(load<App[]>("apps.json"), { ...opts, categories: opts.categories ?? getCategories() });
   log(`${ranked.length} apps pass the filter`);
   save("ranked.json", ranked);
   return ranked;

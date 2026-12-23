@@ -16,8 +16,13 @@ section{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:#fff}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
 .seg button{background:#fff;color:var(--sub);border:0;border-radius:0;padding:5px 10px;font-weight:500}.seg button.on{background:var(--ink);color:#fff}
-.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;user-select:none;font-size:13px;background:#fff}
-.chip.on{background:var(--accent-soft);border-color:var(--accent);color:#9a3f12}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:relative}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accent);background:var(--accent-soft);color:#9a3f12;border-radius:999px;padding:3px 6px 3px 10px;font-size:13px;user-select:none}
+.chip .x{border:0;background:none;color:#9a3f12;padding:0 4px;font-size:15px;line-height:1;font-weight:400;border-radius:50%;cursor:pointer}.chip .x:hover{background:#f6d3bf}
+.chip.add{border:1px dashed var(--sub);background:#fff;color:var(--ink);padding:3px 10px;cursor:pointer}.chip.add:hover{border-color:var(--ink)}
+.menu{position:absolute;top:calc(100% + 6px);left:0;z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px;display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));gap:2px;min-width:320px}
+.menu[hidden]{display:none}.menu button{background:#fff;color:var(--ink);text-align:left;font-weight:500;padding:6px 10px;border-radius:7px}.menu button:hover{background:var(--bg)}
+.menu .hint{grid-column:1/-1;color:var(--sub);font-size:12px;padding:4px 10px 6px}
 button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:8px 14px;background:var(--ink);color:#fff;cursor:pointer}
 button:disabled{opacity:.35;cursor:default}button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -54,7 +59,10 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
     <div class="ctl" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.8" step="0.05"> <b id="minLowV"></b> 1–2★</div>
     <div class="ctl" id="thrStars">At most <input type="range" id="maxStars" min="2.5" max="4.8" step="0.05"> <b id="maxStarsV"></b> stars</div>
     <div class="ctl">Min ratings <select id="minRatings"></select></div>
-    <div class="chips" id="cats"></div>
+  </div>
+  <div class="controls" style="margin-top:-6px">
+    <div class="ctl">Categories</div>
+    <div class="chips" id="catChips"></div>
   </div>
   <div class="split">
     <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
@@ -101,11 +109,12 @@ async function load() {
   $("summary").textContent = S.apps.length ? `${fmt(S.apps.length)} App Store apps · model ${S.defaults.model}` : "No data yet: run npm run collect first.";
   $("recentInfo").textContent = S.recent.checked ? `${fmt(S.recent.checked)} of ${fmt(S.recent.eligible)} apps checked` : `free · about ${Math.max(1, Math.ceil(S.recent.eligible * 1.3 / 60))} min`;
   if (!signal) {
-    signal = S.defaults.signal; cats = new Set(S.defaults.categories);
+    signal = S.defaults.signal;
     for (const v of [1000, 5000, 10000, 20000, 50000, 100000]) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
     $("maxStars").value = S.defaults.maxStars; $("minLow").value = S.defaults.minLowShare;
     $("limitV").textContent = S.defaults.limit;
   }
+  cats = new Set(S.categories);
   if (signal === "recent" && !S.recent.checked) signal = "stars";
   renderControls(); filter(); renderGroups(); renderResults();
 }
@@ -117,7 +126,11 @@ function renderControls() {
     b.title = b.disabled ? "Click 'Check recent reviews' first" : "";
   });
   $("thrRecent").hidden = signal !== "recent"; $("thrStars").hidden = signal !== "stars";
-  $("cats").innerHTML = S.defaults.categories.map((c) => `<span class="chip ${cats.has(c) ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</span>`).join("");
+  const others = S.allCategories.filter((c) => !cats.has(c));
+  $("catChips").innerHTML = S.categories.map((c) => `<span class="chip">${esc(c)}<button class="x" data-rm="${esc(c)}" title="Remove ${esc(c)}" aria-label="Remove ${esc(c)}">×</button></span>`).join("")
+    + `<span class="chip add" id="addCat">+ Add category</span>`
+    + `<div class="menu" id="catMenu" hidden><div class="hint">Fetches its top apps and checks their recent reviews (free, ~2–3 min)</div>`
+    + others.map((c) => `<button data-add="${esc(c)}">${esc(c)}</button>`).join("") + `</div>`;
   $("sigHead").textContent = signal === "recent" ? "Recent 1–2★" : "Stars";
 }
 
@@ -134,7 +147,8 @@ function filter() {
     (signal === "recent" ? a.low != null && a.low >= o.minLowShare : a.rating <= o.maxStars);
   const pass = S.apps.filter(ok).map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => b.gap - a.gap);
   const ids = new Set(pass.map((a) => a.id));
-  $("passCount").textContent = `${pass.length} of ${fmt(S.apps.length)} apps pass · top ${Math.min(S.defaults.limit, pass.length)} go to step 2`;
+  const inCats = S.apps.filter((a) => cats.has(a.category)).length;
+  $("passCount").textContent = `${pass.length} of ${fmt(inCats)} apps pass · top ${Math.min(S.defaults.limit, pass.length)} go to step 2`;
   $("ranked").innerHTML = pass.slice(0, 60).map((a, i) => `<tr data-id="${a.id}"><td class="muted">${i + 1}</td>
     <td>${esc(a.name)}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
     <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(a.low) : a.rating.toFixed(2)}</span></td><td class="n">${fmt(a.gap)}</td></tr>`).join("")
@@ -213,7 +227,16 @@ async function run(path, payload) {
 }
 
 $("signal").onclick = (e) => { if (e.target.dataset.v && !e.target.disabled) { signal = e.target.dataset.v; renderControls(); filter(); } };
-$("cats").onclick = (e) => { const c = e.target.dataset.c; if (!c) return; cats.has(c) ? cats.delete(c) : cats.add(c); renderControls(); filter(); };
+$("catChips").onclick = async (e) => {
+  const t = e.target;
+  if (t.id === "addCat") { $("catMenu").hidden = !$("catMenu").hidden; return; }
+  if (t.dataset.add) { $("catMenu").hidden = true; return run("/api/categories/add", { name: t.dataset.add }); }
+  if (t.dataset.rm) {
+    await fetch("/api/categories/remove", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: t.dataset.rm }) });
+    return load();
+  }
+};
+document.addEventListener("click", (e) => { if (!e.target.closest("#catChips")) { const m = $("catMenu"); if (m) m.hidden = true; } });
 ["minRatings", "maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", filter));
 $("recentBtn").onclick = () => run("/api/recent", {});
 $("classifyBtn").onclick = () => { chosen = null; picked = new Set(); run("/api/classify", opts()); };

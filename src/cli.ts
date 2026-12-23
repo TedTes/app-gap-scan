@@ -1,4 +1,4 @@
-import { CHART_FEEDS, CATEGORIES, MODEL } from "./config.ts";
+import { CHART_FEEDS, ALL_CATEGORIES, MODEL } from "./config.ts";
 import * as apple from "./apple.ts";
 import * as pipeline from "./pipeline.ts";
 import { ask } from "./claude.ts";
@@ -10,7 +10,7 @@ const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`
 const steps: Record<string, () => Promise<unknown>> = {
   // Check every endpoint before a long run.
   async doctor() {
-    const g = Object.values(CATEGORIES)[0];
+    const g = ALL_CATEGORIES.Productivity;
     const checks: [string, string, (j: any) => boolean][] = [
       ["Charts feed (by category)", apple.chartUrl(CHART_FEEDS[0], g, 2), (j) => !!j?.feed?.entry],
       ["Charts fallback (overall)", apple.fallbackUrl("top-free"), (j) => !!j?.feed?.results],
@@ -28,6 +28,13 @@ const steps: Record<string, () => Promise<unknown>> = {
   },
 
   collect: () => pipeline.collect(log),
+  async categories() {
+    const add = arg("add"), remove = arg("remove");
+    if (add) await pipeline.addCategory(add, log);
+    if (remove) pipeline.removeCategory(remove);
+    console.log(`  Active: ${pipeline.getCategories().join(", ")}`);
+    console.log(`  Available: ${Object.keys(ALL_CATEGORIES).filter((c) => !pipeline.getCategories().includes(c)).join(", ")}`);
+  },
   recent: () => pipeline.recent({ force: process.argv.includes("--force") }, log),
 
   async score() {

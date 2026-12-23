@@ -147,6 +147,12 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .abar.indet{width:30%;animation:slide 1.2s ease-in-out infinite}
 .actctl{display:flex;gap:6px;align-items:center}.actctl[hidden]{display:none}.actctl .tstop{display:inline-block}
 section.panel{margin-top:12px}
+/* scope rows in the data menu */
+.scoperow{cursor:pointer;border-radius:8px;padding:8px;margin:0 -8px}.scoperow:hover{background:var(--bg)}
+.radio{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.radio i{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #a1a1aa;margin-top:2px;position:relative}
+.scoperow.on .radio i{border-color:var(--accent)}.scoperow.on .radio i:after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
+.scoperow.on b{color:var(--ink)}
 /* stepper + next button */
 .stepper{display:flex;align-items:center;gap:2px}
 .sp{display:flex;align-items:center;gap:6px;background:none;color:var(--sub);font-weight:500;font-size:13px;padding:6px 8px;border-radius:8px;position:relative}
@@ -186,13 +192,13 @@ section.panel{margin-top:12px}
           <div class="prow"><button id="llmSave" class="small">Save</button><button id="llmTest" class="ghost small">Test</button><span class="muted" id="llmMsg"></span></div>
         </div></span></div></div>
   <div class="hright">
-    <span class="seg scope" id="scope"><button data-scope="all">All apps</button><button data-scope="ai">AI apps</button></span>
     <div class="dd">
       <button class="pill keep" id="dataPill" aria-haspopup="true"><i class="dot" id="dataDot"></i><span id="dataPillText">Data</span><span class="caret">▾</span></button>
       <div class="pop right" id="dataMenu" hidden>
-        <div class="mrow"><div><b>All apps</b><div class="muted" id="recentInfo"></div></div>
+        <div class="ptitle">Show</div>
+        <div class="mrow scoperow" data-scope="all"><label class="radio"><i></i><div><b>All apps</b><div class="muted" id="recentInfo"></div></div></label>
           <button class="ghost small" id="recentBtn">Re-check</button></div>
-        <div class="mrow"><div><b>AI apps</b><div class="muted" id="aiInfo"></div></div>
+        <div class="mrow scoperow" data-scope="ai"><label class="radio"><i></i><div><b>AI apps</b><div class="muted" id="aiInfo"></div></div></label>
           <button class="ghost small" id="aiDataBtn">Find</button></div>
         <div class="mrow last"><div class="muted">Everything on one page</div>
           <button class="ghost small keep" onclick="window.open('/report','_blank')">Open report</button></div>
@@ -415,7 +421,7 @@ function renderControls() {
     + others.map((c) => `<button data-add="${esc(c)}">${esc(c)}</button>`).join("") + `</div>`;
   $("sigHead").textContent = signal === "recent" ? `Recent ${starLabel()}` : "Stars";
   const ai = $("aiOnly").checked;
-  document.querySelectorAll("#scope button").forEach((b) => b.classList.toggle("on", (b.dataset.scope === "ai") === ai));
+  document.querySelectorAll(".scoperow").forEach((r) => r.classList.toggle("on", (r.dataset.scope === "ai") === ai));
   $("scopeAll").hidden = ai; $("scopeAI").hidden = !ai;
   $("signalNote").textContent = signal === "recent"
     ? (isLowOnly() ? "Share of 1–2★ in each app's latest ~50 written reviews. Typical for popular apps: ~40%." : `Share of ${starLabel()} in each app's latest ~50 written reviews.`)
@@ -604,7 +610,11 @@ $("catChips").onclick = async (e) => {
 document.addEventListener("click", (e) => { if (!e.target.closest("#catChips")) { const m = $("catMenu"); if (m) m.hidden = true; } });
 ["minRatings", "maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", () => { filter(); tabStatus(); }));
 $("aiOnly").onchange = () => { renderControls(); filter(); tabStatus(); };
-$("scope").onclick = (e) => { const b = e.target.closest("button"); if (!b || b.disabled) return; $("aiOnly").checked = b.dataset.scope === "ai"; $("aiOnly").onchange(); };
+// Scope: click a row in the data menu (not its Re-check button).
+document.querySelectorAll(".scoperow").forEach((row) => row.addEventListener("click", (e) => {
+  if (e.target.closest("button") || busy) return;
+  $("aiOnly").checked = row.dataset.scope === "ai"; $("aiOnly").onchange(); closePops();
+}));
 $("ratingOpts").onclick = (e) => { const v = e.target.dataset.r; if (!v) return; $("minRatings").value = v; filter(); renderSentence(); tabStatus(); };
 // Popovers: one open at a time; click outside closes.
 document.addEventListener("click", (e) => {

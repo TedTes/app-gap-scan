@@ -97,13 +97,52 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .logpop[hidden]{display:none}.lp-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px}.lp-head b{font-weight:600}
 .x2{cursor:pointer;font-size:16px;line-height:1;padding:0 4px;color:#a1a1aa}.x2:hover{color:#fff}
 .logpop pre{margin:0;background:none;padding:0;max-height:180px;color:#d4d4d8}
+
+/* header */
+.hright{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.scope button{padding:6px 12px}
+.dd{position:relative;display:inline-block}
+.pill{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:500;font-size:13px}
+.pill:hover{border-color:var(--sub)}.caret{color:var(--sub);font-size:11px}
+.dot{width:8px;height:8px;border-radius:50%;background:#a1a1aa;display:inline-block}
+.dot.fresh{background:#16a34a}.dot.busy{background:var(--accent);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+/* popovers */
+.pop{position:absolute;top:calc(100% + 8px);left:0;z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:12px 14px;min-width:300px;font-size:13px;font-weight:400;color:var(--ink);line-height:1.5}
+.pop.right{left:auto;right:0}.pop[hidden]{display:none}
+.ptitle{font-weight:600;font-size:12px;color:var(--sub);margin-bottom:8px;text-transform:uppercase;letter-spacing:.03em}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);min-width:340px}.mrow.last{border:0}
+.mrow .muted{font-size:12px}
+.prow{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}.prow[hidden]{display:none}.prow input{flex:1;min-width:120px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.opts button{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500;padding:6px 8px}.opts button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#popScope{width:min(460px,calc(100vw - 48px))}
+#popScope .menu{position:static;box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0 0;margin-top:10px;min-width:0;grid-template-columns:repeat(2,1fr);width:100%}
+/* filter sentence */
+.sentence{font-size:17px;line-height:2.1;color:var(--sub);margin:2px 0 14px}
+.tok{font:inherit;font-weight:600;color:var(--ink);background:var(--accent-soft);border:0;border-bottom:2px solid var(--accent);border-radius:6px 6px 2px 2px;padding:1px 8px;cursor:pointer}
+.tok:hover{background:#fbe1d0}.tok:after{content:" ▾";font-size:11px;color:#9a3f12}
+.tok:disabled{opacity:.6;cursor:default}
+@media (max-width:640px){.sentence{font-size:15px;line-height:2}.pop{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:12px;min-width:0;width:auto}.mrow{min-width:0}.hright{width:100%}}
 </style></head>
 <body><main>
 <header>
-  <div><h1>Where are many users unhappy?</h1><p class="sub" id="summary">Loading…</p></div>
-  <div class="actions"><span class="muted" id="recentInfo"></span>
-    <button class="ghost" id="recentBtn" title="Reads the latest ~50 reviews of every app with 5K+ ratings. Free, no Claude.">Check recent reviews</button>
-    <button class="ghost keep" onclick="window.open('/report','_blank')">Open report</button></div>
+  <div class="titlebox"><h1>Where are many users unhappy?</h1><p class="sub" id="summary">Loading…</p></div>
+  <div class="hright">
+    <span class="seg scope" id="scope"><button data-scope="all">All apps</button><button data-scope="ai">AI apps</button></span>
+    <div class="dd">
+      <button class="pill keep" id="dataPill" aria-haspopup="true"><i class="dot" id="dataDot"></i><span id="dataPillText">Data</span><span class="caret">▾</span></button>
+      <div class="pop right" id="dataMenu" hidden>
+        <div class="mrow"><div><b>All apps</b><div class="muted" id="recentInfo"></div></div>
+          <button class="ghost small" id="recentBtn">Re-check</button></div>
+        <div class="mrow"><div><b>AI apps</b><div class="muted" id="aiInfo"></div></div>
+          <button class="ghost small" id="aiDataBtn">Find</button></div>
+        <div class="mrow last"><div class="muted">Everything on one page</div>
+          <button class="ghost small keep" onclick="window.open('/report','_blank')">Open report</button></div>
+      </div>
+    </div>
+  </div>
 </header>
 <p class="warn" id="keywarn" hidden>ANTHROPIC_API_KEY isn't set in the terminal that started this page. Steps 2 and 3 need it.</p>
 <nav class="tabs" id="tabs">
@@ -115,19 +154,28 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 <div class="logpop" id="logpop" hidden><div class="lp-head"><b id="jobName">Log</b><span class="x2" id="closeLog" title="Close">×</span></div><pre id="log"></pre></div>
 
 <section class="panel" data-panel="filter">
-  <div class="controls">
-    <div class="ctl">Unhappy by <span class="seg" id="signal"><button data-v="recent">Recent 1–2★ share</button><button data-v="stars">Average stars</button></span></div>
-    <div class="ctl" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.8" step="0.05"> <b id="minLowV"></b> 1–2★</div>
-    <div class="ctl" id="thrStars">At most <input type="range" id="maxStars" min="2.5" max="4.8" step="0.05"> <b id="maxStarsV"></b> stars</div>
-    <div class="ctl">Min ratings <select id="minRatings"></select></div>
-
-  </div>
-  <div class="controls" style="margin-top:-6px">
-    <div class="ctl"><label class="sw"><input type="checkbox" id="aiOnly"><span></span></label> <b style="min-width:0">AI apps only</b>
-      <span class="muted" id="aiInfo"></span></div>
-    <span class="vsep"></span>
-    <div class="ctl" id="catRow"><span>Categories</span>
-    <div class="chips" id="catChips"></div></div>
+  <div class="sentence" id="sentence">
+    Show
+    <span class="dd"><button class="tok" data-pop="popScope" id="tokScope"></button>
+      <div class="pop" id="popScope" hidden>
+        <div id="scopeAll"><div class="ptitle">Categories</div><div class="chips" id="catChips"></div></div>
+        <div id="scopeAI" class="muted">AI apps across all categories, found from App Store charts and searches.
+          Switch back with <b>All apps</b> at the top.</div>
+      </div></span>
+    with
+    <span class="dd"><button class="tok" data-pop="popRatings" id="tokRatings"></button>
+      <div class="pop" id="popRatings" hidden><div class="ptitle">At least this many ratings</div><div class="opts" id="ratingOpts"></div>
+        <select id="minRatings" hidden></select></div></span>
+    where
+    <span class="dd"><button class="tok" data-pop="popSignal" id="tokSignal"></button>
+      <div class="pop" id="popSignal" hidden>
+        <div class="ptitle">Measure unhappiness by</div>
+        <span class="seg" id="signal"><button data-v="recent">Recent 1–2★ share</button><button data-v="stars">Average stars</button></span>
+        <div class="prow" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.8" step="0.05"> <b id="minLowV"></b> of latest reviews are 1–2★</div>
+        <div class="prow" id="thrStars">At most <input type="range" id="maxStars" min="2.5" max="4.8" step="0.05"> <b id="maxStarsV"></b> stars on average</div>
+        <p class="note" id="signalNote"></p>
+      </div></span>
+    <input type="checkbox" id="aiOnly" hidden>
   </div>
   <div class="split">
     <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
@@ -187,6 +235,7 @@ function tabStatus() {
   set("jobs", busy === "jobs" ? prog : S.groups.length ? `${S.groups.length} jobs` : "Not sorted yet", S.groups.length);
   set("reviews", busy === "reviews" ? prog : chosen ? `"${chosen}" · ${picked.size} apps` : "Pick a job first", !!r);
   set("results", r ? `${r.themes.length} problems · ${r.job}` : "Nothing yet", !!r);
+  if ($("dataPill")) renderRecentInfo();
   document.querySelectorAll(".tab").forEach((t) => {
     t.classList.toggle("busy", busy === t.dataset.tab);
     t.classList.toggle("failed", failedStep === t.dataset.tab);
@@ -202,6 +251,7 @@ async function load() {
   if (!signal) {
     signal = S.defaults.signal;
     for (const v of [1000, 5000, 10000, 20000, 50000, 100000]) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
+    $("ratingOpts").innerHTML = [1000, 5000, 10000, 20000, 50000, 100000].map((v) => `<button data-r="${v}">${v >= 1000 ? v / 1000 + "K" : v}+</button>`).join("");
     $("maxStars").value = S.defaults.maxStars; $("minLow").value = S.defaults.minLowShare;
     $("limitV").textContent = S.defaults.limit;
   }
@@ -223,10 +273,21 @@ function renderControls() {
     + `<div class="menu" id="catMenu" hidden><div class="hint">Fetches its top apps and checks their recent reviews (free, ~2–3 min)</div>`
     + others.map((c) => `<button data-add="${esc(c)}">${esc(c)}</button>`).join("") + `</div>`;
   $("sigHead").textContent = signal === "recent" ? "Recent 1–2★" : "Stars";
-  $("aiInfo").textContent = S.ai.tagged ? `${fmt(S.ai.core)} AI apps${S.ai.fromSearch ? ` · ${fmt(S.ai.fromSearch)} via search` : ""}` : "not found yet: use Find AI apps above";
-  renderRecentInfo();
-  $("catRow").classList.toggle("off", $("aiOnly").checked);
-  $("catRow").title = $("aiOnly").checked ? "The AI view covers all categories" : "";
+  const ai = $("aiOnly").checked;
+  document.querySelectorAll("#scope button").forEach((b) => b.classList.toggle("on", (b.dataset.scope === "ai") === ai));
+  $("scopeAll").hidden = ai; $("scopeAI").hidden = !ai;
+  $("signalNote").textContent = signal === "recent"
+    ? "Share of 1–2★ in each app's latest ~50 written reviews. Typical for popular apps: ~40%."
+    : "Lifetime App Store average. Inflated: the median popular app has ~4.75★.";
+  renderRecentInfo(); renderSentence();
+}
+
+function renderSentence() {
+  const o = opts(), n = cats.size;
+  $("tokScope").textContent = o.aiOnly ? "AI apps" : `apps in ${n} categor${n === 1 ? "y" : "ies"}`;
+  $("tokRatings").textContent = `${fmt(o.minRatings)}+ ratings`;
+  $("tokSignal").textContent = signal === "recent" ? `${pct(o.minLowShare)}+ of recent reviews are 1–2★` : `the average is ≤ ${o.maxStars.toFixed(2)}★`;
+  document.querySelectorAll("#ratingOpts button").forEach((b) => b.classList.toggle("on", +b.dataset.r === o.minRatings));
 }
 
 function opts() {
@@ -238,6 +299,7 @@ const gap = (a) => Math.round(a.ratingCount * unhappy(a));
 function filter() {
   const o = opts();
   $("maxStarsV").textContent = o.maxStars.toFixed(2); $("minLowV").textContent = pct(o.minLowShare);
+  if ($("tokScope")) renderSentence();
   const inScope = (a) => (o.aiOnly ? a.ai : cats.has(a.category));
   const ok = (a) => a.ratingCount >= o.minRatings && a.rating > 0 && inScope(a) &&
     (signal === "recent" ? a.low != null && a.low >= o.minLowShare : a.rating <= o.maxStars);
@@ -356,20 +418,23 @@ async function run(path, payload, { step = tab, then = null } = {}) {
 
 function renderRecentInfo() {
   const ago = (iso) => { const h = Math.round((Date.now() - new Date(iso)) / 36e5); return h < 1 ? "just now" : h < 24 ? h + "h ago" : Math.round(h / 24) + "d ago"; };
-  const ai = $("aiOnly").checked, btn = $("recentBtn");
-  if (ai) {
-    $("recentInfo").innerHTML = S.ai.tagged
-      ? `AI apps: ${fmt(S.ai.core)} found · ${fmt(S.ai.fromSearch)} via search<br>${fmt(S.apps.filter((a) => a.ai && a.low != null).length)} have enough recent reviews`
-      : `AI apps not found yet<br>free · about 10–15 min`;
-    btn.textContent = S.ai.tagged ? "Re-check AI apps" : "Find AI apps";
-    btn.title = "Searches the App Store for AI apps, tags apps from their descriptions, and checks recent reviews of AI apps. Free, no Claude.";
-  } else {
-    $("recentInfo").innerHTML = S.recent.attempted
-      ? `Recent reviews: ${fmt(S.recent.attempted)} apps checked ${S.recent.lastChecked ? ago(S.recent.lastChecked) : ""}<br>${fmt(S.recent.checked)} had enough reviews to score`
-      : `Recent reviews not checked yet<br>free · about ${Math.max(1, Math.ceil(S.recent.eligible * 1.3 / 60))} min`;
-    btn.textContent = S.recent.attempted ? "Re-check recent reviews" : "Check recent reviews";
-    btn.title = "Reads the latest ~50 reviews of every app with 5K+ ratings. Free, no Claude.";
-  }
+  const r = S.recent, ai = S.ai, aiMode = $("aiOnly").checked;
+  $("recentInfo").innerHTML = r.attempted
+    ? `${fmt(S.apps.length)} apps · reviews checked ${r.lastChecked ? ago(r.lastChecked) : ""}<br>${fmt(r.checked)} have enough recent reviews`
+    : `${fmt(S.apps.length)} apps · recent reviews not checked yet`;
+  $("recentBtn").textContent = r.attempted ? "Re-check" : "Check";
+  $("recentBtn").title = "Reads the latest ~50 reviews of every app with 5K+ ratings. Free, no Claude.";
+  $("aiInfo").innerHTML = ai.tagged
+    ? `${fmt(ai.core)} AI apps · ${fmt(ai.fromSearch)} via search<br>${fmt(S.apps.filter((a) => a.ai && a.low != null).length)} have enough recent reviews`
+    : "Not found yet · free, about 10–15 min";
+  $("aiDataBtn").textContent = ai.tagged ? "Re-check" : "Find";
+  $("aiDataBtn").title = "Searches the App Store for AI apps, tags apps from their descriptions, checks recent reviews of AI apps. Free, no Claude.";
+  const fresh = r.lastChecked && Date.now() - new Date(r.lastChecked) < 7 * 864e5;
+  $("dataPillText").textContent = busy ? (progressText || "Updating…")
+    : aiMode ? `${fmt(ai.core)} AI apps` + (r.lastChecked ? ` · ${ago(r.lastChecked)}` : "")
+    : `${fmt(S.apps.length)} apps` + (r.lastChecked ? ` · ${ago(r.lastChecked)}` : "");
+  $("dataDot").className = "dot " + (busy ? "busy" : fresh ? "fresh" : "");
+  $("dataPill").title = "Data: refresh reviews, find AI apps, open the report";
 }
 
 // Live refresh while data steps run: reload the apps and redraw the chart and list,
@@ -377,7 +442,6 @@ function renderRecentInfo() {
 async function refreshLive() {
   const fresh = await (await fetch("/api/state")).json();
   S.apps = fresh.apps; S.recent = fresh.recent; S.ai = fresh.ai;
-  $("aiInfo").textContent = S.ai.tagged ? `${fmt(S.ai.core)} AI apps${S.ai.fromSearch ? ` · ${fmt(S.ai.fromSearch)} via search` : ""}` : "";
   renderRecentInfo(); filter(); tabStatus();
 }
 
@@ -388,7 +452,7 @@ function flash(step, text, keep = false) {
   if (!keep) setTimeout(() => { el.textContent = old; tabStatus(); }, 4000);
 }
 
-$("signal").onclick = (e) => { if (e.target.dataset.v && !e.target.disabled) { signal = e.target.dataset.v; renderControls(); filter(); } };
+$("signal").onclick = (e) => { if (e.target.dataset.v && !e.target.disabled) { signal = e.target.dataset.v; renderControls(); filter(); tabStatus(); } };
 $("catChips").onclick = async (e) => {
   const t = e.target;
   if (t.id === "addCat") { $("catMenu").hidden = !$("catMenu").hidden; return; }
@@ -399,11 +463,24 @@ $("catChips").onclick = async (e) => {
   }
 };
 document.addEventListener("click", (e) => { if (!e.target.closest("#catChips")) { const m = $("catMenu"); if (m) m.hidden = true; } });
-["minRatings", "maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", filter));
+["minRatings", "maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", () => { filter(); tabStatus(); }));
 $("aiOnly").onchange = () => { renderControls(); filter(); tabStatus(); };
-$("recentBtn").onclick = () => $("aiOnly").checked
-  ? run("/api/ai", { recheck: S.ai.tagged }, { step: "filter" })
-  : run("/api/recent", { force: S.recent.attempted > 0 }, { step: "filter" });
+$("scope").onclick = (e) => { const b = e.target.closest("button"); if (!b || b.disabled) return; $("aiOnly").checked = b.dataset.scope === "ai"; $("aiOnly").onchange(); };
+$("ratingOpts").onclick = (e) => { const v = e.target.dataset.r; if (!v) return; $("minRatings").value = v; filter(); renderSentence(); tabStatus(); };
+// Popovers: one open at a time; click outside closes.
+document.addEventListener("click", (e) => {
+  const opener = e.target.closest("[data-pop], #dataPill");
+  const inside = e.target.closest(".pop");
+  if (opener) {
+    const id = opener.id === "dataPill" ? "dataMenu" : opener.dataset.pop, el = $(id), open = el.hidden;
+    document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
+    el.hidden = !open; return;
+  }
+  if (!inside) document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); });
+$("aiDataBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/ai", { recheck: S.ai.tagged }, { step: "filter" }); };
+$("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted > 0 }, { step: "filter" }); };
 $("classifyBtn").onclick = () => { chosen = null; picked = new Set(); run("/api/classify", opts(), { step: "jobs" }); };
 $("analyzeBtn").onclick = () => run("/api/analyze", { job: chosen, appIds: [...picked] }, { step: "reviews", then: "results" });
 $("tabs").onclick = (e) => {

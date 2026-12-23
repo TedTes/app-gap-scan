@@ -134,9 +134,12 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 @media (max-width:640px){.sentence{font-size:15px;line-height:2}.pop{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:12px;min-width:0;width:auto}.mrow{min-width:0}.hright{width:100%}}
 
 /* action bar: filter sentence + next step */
-.criteria{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px 14px;margin-top:16px}
-.criteria .sentence{margin:0 0 10px}
-.criteria .searchbox{margin:0}
+.criteria{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:16px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
+.criteria .sentence{margin:0;flex:1 1 560px}
+.criteria .searchbox{margin:0;flex:0 1 auto;flex-wrap:nowrap}
+.criteria .searchbox input{min-width:0;width:300px;flex:0 1 auto}
+.criteria .searchbox:has(#storeSearch:not([hidden])) input{width:190px}
+#storeSearch{flex:none;white-space:nowrap}
 /* bottom bar: steps + next action, pinned to the bottom of the window */
 .actionbar{position:sticky;bottom:12px;z-index:15;margin-top:16px;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 28px rgba(0,0,0,.10)}
 .act{display:flex;align-items:center;gap:10px;flex:1}
@@ -180,7 +183,7 @@ section.panel{margin-top:12px}
 .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);margin-top:10px}
 .field input,.field select{font:inherit;font-size:13px;color:var(--ink);padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
 #popModel{width:min(360px,calc(100vw - 48px))}
-@media (max-width:640px){.actionbar{bottom:8px;padding:8px 8px 8px 12px}.stepper{display:none}.stepof{display:block}.nextbtn{flex:1;min-width:0}.nextbtn span{overflow:hidden;text-overflow:ellipsis;max-width:100%}.criteria{padding:10px 12px 12px}}
+@media (max-width:640px){.actionbar{bottom:8px;padding:8px 8px 8px 12px}.stepper{display:none}.stepof{display:block}.nextbtn{flex:1;min-width:0}.nextbtn span{overflow:hidden;text-overflow:ellipsis;max-width:100%}.criteria{padding:10px 12px 12px}.criteria .searchbox{flex:1 1 100%;flex-wrap:wrap}.criteria .searchbox input,.criteria .searchbox:has(#storeSearch:not([hidden])) input{width:100%;flex:1 1 100%}}
 </style></head>
 <body><main>
 <header>
@@ -431,8 +434,8 @@ function renderControls() {
   $("sigHead").textContent = signal === "recent" ? `Recent ${starLabel()}` : "Stars";
   const q = query.trim();
   $("scopeAll").hidden = !!q; $("scopeAI").hidden = !q; $("qText").textContent = `“${q}”`;
-  $("storeSearch").hidden = !q; $("storeSearch").textContent = `Search the App Store for “${q}” →`;
-  $("storeSearch").title = "Adds matching apps that aren't in your data yet, then checks their recent reviews. Free, about a minute.";
+  $("storeSearch").hidden = !q; $("storeSearch").textContent = "+ App Store";
+  $("storeSearch").title = `Searches the App Store for “${q}”. Adds matching apps that aren't in your data yet, then checks their recent reviews. Free, about a minute.`;
   $("signalNote").textContent = signal === "recent"
     ? (isLowOnly() ? "Share of 1–2★ in each app's latest ~50 written reviews. Typical for popular apps: ~40%." : `Share of ${starLabel()} in each app's latest ~50 written reviews.`)
     : "Lifetime App Store average. Inflated: the median popular app has ~4.75★.";

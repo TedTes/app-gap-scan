@@ -6,7 +6,7 @@ import { filterRank, groupByJob } from "./score.ts";
 import { classify } from "./classify.ts";
 import { labelGroup } from "./label.ts";
 import { renderHTML } from "./report.ts";
-import { save, load, has, sleep } from "./util.ts";
+import { save, load, has, sleep, checkStop, StopError } from "./util.ts";
 import type { App, ClassifiedApp, FilterOptions, JobGroup, LabelledGroup, Log, RankedApp } from "./types.ts";
 
 // Your category list, saved in data/settings.json (defaults from config.ts).
@@ -28,6 +28,7 @@ export async function collect(log: Log = console.log, only?: string[]): Promise<
     const genreId = ALL_CATEGORIES[category];
     if (!genreId) { log(`Unknown category: ${category}`); continue; }
     for (const feed of CHART_FEEDS) {
+      checkStop();
       const r = await apple.chartIds(feed, genreId);
       log(`${category} / ${feed}: ${r.ok ? r.ids.length + " apps" : "failed (HTTP " + r.status + ")"}`);
       if (r.ok && r.ids.length) chartsWorked = true;
@@ -80,6 +81,9 @@ export async function recent({ force = false } = {}, log: Log = console.log): Pr
   log(`Checking recent reviews for ${todo.length} apps (${RECENT_MIN_RATINGS.toLocaleString()}+ ratings)…`);
   let done = 0;
   for (const a of todo) {
+    if (done) {
+      try { checkStop(); } catch (e) { save("apps.json", apps); log(`Stopped after ${done}/${todo.length}. Progress is saved.`); throw e; }
+    }
     const r = await apple.reviews(a.id, 1);
     const low = r.filter((x) => x.rating <= 2).length;
     a.recent = { count: r.length, low, share: r.length ? low / r.length : 0, checkedAt: new Date().toISOString() };
@@ -123,6 +127,7 @@ export async function analyze({ job, appIds }: { job?: string; appIds?: string[]
   log(`Analyzing "${group.job}": ${chosen.map((a) => a.name).join(", ")}`);
   const withReviews = [];
   for (const a of chosen) {
+    checkStop();
     const reviews = await apple.reviews(a.id, REVIEW_PAGES);
     log(`${a.name}: ${reviews.length} reviews`);
     if (reviews.length) withReviews.push({ ...a, reviews });

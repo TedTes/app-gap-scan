@@ -1,5 +1,5 @@
 import { COUNTRY, CHART_LIMIT, DELAY_MS } from "./config.ts";
-import { getJSON, sleep, chunk } from "./util.ts";
+import { getJSON, sleep, chunk, checkStop } from "./util.ts";
 import type { App, Review } from "./types.ts";
 
 const asArray = <T>(x: T | T[] | undefined | null): T[] => (Array.isArray(x) ? x : x ? [x] : []);
@@ -35,6 +35,7 @@ export const lookupUrl = (ids: string[]) => `https://itunes.apple.com/lookup?id=
 export async function lookup(ids: string[], log: (m: string) => void = () => {}): Promise<Omit<App, "category">[]> {
   const out: any[] = [];
   for (const group of chunk(ids, 50)) {
+    checkStop();
     const r = await getJSON(lookupUrl(group));
     if (r.ok) out.push(...asArray(r.json?.results));
     else log(`lookup failed (HTTP ${r.status}) for ${group.length} ids`);
@@ -77,6 +78,7 @@ export function parseReviews(json: any): Review[] {
 export async function reviews(id: string, pages: number): Promise<Review[]> {
   const all: Review[] = [];
   for (let p = 1; p <= pages; p++) {
+    checkStop();
     const r = await getJSON(reviewsUrl(id, p));
     if (!r.ok) break;
     const batch = parseReviews(r.json);

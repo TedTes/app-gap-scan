@@ -49,34 +49,36 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .tab.done .n-badge{background:var(--accent)}.tab.busy small{color:var(--accent)}
 .panel[hidden]{display:none}section.panel{margin-top:6px}
 .next{display:flex;justify-content:flex-end;margin-top:14px}
-.job{background:#fff;border:1px solid var(--accent);border-radius:14px;padding:14px 18px;margin-top:6px}.job[hidden]{display:none}
-.job .top{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:8px}.job .top b{font-weight:600}
-.pbar{height:8px;background:#f0f0f2;border-radius:99px;overflow:hidden;position:relative}
-.pfill{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .4s ease}
-.pbar.indet .pfill{width:30%;position:absolute;animation:slide 1.2s ease-in-out infinite}
+.tab{position:relative;overflow:hidden}
+.tbar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent);transition:width .5s ease}
+.tbar.indet{width:30%;animation:slide 1.2s ease-in-out infinite}
 @keyframes slide{0%{left:-30%}100%{left:100%}}
-@media (prefers-reduced-motion:reduce){.pbar.indet .pfill{animation:none;width:100%;opacity:.4}}
-.job pre{margin-top:10px;max-height:120px}
+@media (prefers-reduced-motion:reduce){.tbar.indet{animation:none;width:100%;opacity:.35}}
+.tab .t small{font-variant-numeric:tabular-nums}
+.tctl{margin-left:auto;display:none;gap:6px;align-items:center}.tab.busy .tctl,.tab.haslog .tctl{display:flex}
+.tlink{font-size:12px;font-weight:500;color:var(--sub);padding:2px 6px;border-radius:6px;cursor:pointer}.tlink:hover{background:var(--bg);color:var(--ink)}
+.tstop{display:none;font-size:12px;font-weight:600;color:#b3261e;border:1px solid #f3c7c2;background:#fff;padding:2px 8px;border-radius:6px;cursor:pointer}.tab.busy .tstop{display:inline-block}.tstop:hover{background:#fdecea}
+.tab.failed small{color:#b3261e}
+.logpop{position:fixed;right:24px;bottom:24px;width:min(460px,calc(100vw - 48px));background:#18181b;color:#e4e4e7;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);z-index:20;padding:10px 12px}
+.logpop[hidden]{display:none}.lp-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px}.lp-head b{font-weight:600}
+.x2{cursor:pointer;font-size:16px;line-height:1;padding:0 4px;color:#a1a1aa}.x2:hover{color:#fff}
+.logpop pre{margin:0;background:none;padding:0;max-height:180px;color:#d4d4d8}
 </style></head>
 <body><main>
 <header>
   <div><h1>Where are many users unhappy?</h1><p class="sub" id="summary">Loading…</p></div>
   <div class="actions"><span class="muted" id="recentInfo"></span>
     <button class="ghost" id="recentBtn" title="Reads the latest ~50 reviews of every app with 5K+ ratings. Free, no Claude.">Check recent reviews</button>
-    <button class="ghost" onclick="window.open('/report','_blank')">Open report</button></div>
+    <button class="ghost keep" onclick="window.open('/report','_blank')">Open report</button></div>
 </header>
 <p class="warn" id="keywarn" hidden>ANTHROPIC_API_KEY isn't set in the terminal that started this page. Steps 2 and 3 need it.</p>
 <nav class="tabs" id="tabs">
-  <button class="tab" data-tab="filter"><span class="n-badge">1</span><span class="t">Filter<small id="st-filter"></small></span></button>
-  <button class="tab" data-tab="jobs"><span class="n-badge">2</span><span class="t">Sort into jobs<small id="st-jobs"></small></span></button>
-  <button class="tab" data-tab="reviews"><span class="n-badge">3</span><span class="t">Read reviews<small id="st-reviews"></small></span></button>
-  <button class="tab" data-tab="results"><span class="n-badge">4</span><span class="t">Results<small id="st-results"></small></span></button>
+  <button class="tab" data-tab="filter"><span class="n-badge">1</span><span class="t">Filter<small id="st-filter"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
+  <button class="tab" data-tab="jobs"><span class="n-badge">2</span><span class="t">Sort into jobs<small id="st-jobs"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
+  <button class="tab" data-tab="reviews"><span class="n-badge">3</span><span class="t">Read reviews<small id="st-reviews"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
+  <button class="tab" data-tab="results"><span class="n-badge">4</span><span class="t">Results<small id="st-results"></small></span><span class="tctl"><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span><i class="tbar"></i></button>
 </nav>
-<div class="job" id="job" hidden>
-  <div class="top"><b id="jobName">Working…</b><span class="muted" id="jobMeta"></span></div>
-  <div class="pbar" id="pbar"><div class="pfill" id="pfill"></div></div>
-  <pre id="log"></pre>
-</div>
+<div class="logpop" id="logpop" hidden><div class="lp-head"><b id="jobName">Log</b><span class="x2" id="closeLog" title="Close">×</span></div><pre id="log"></pre></div>
 
 <section class="panel" data-panel="filter">
   <div class="controls">
@@ -129,7 +131,7 @@ const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString();
 const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let progressText = "", S, chart, signal, cats, chosen = null, picked = new Set(), tab = (location.hash || "#filter").slice(1), busy = null;
+let progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), tab = (location.hash || "#filter").slice(1), busy = null;
 
 function show(name) {
   tab = name; history.replaceState(null, "", "#" + name);
@@ -141,12 +143,16 @@ function show(name) {
 function tabStatus() {
   const r = (S.results || [])[0];
   const set = (id, text, done) => { $("st-" + id).textContent = text; document.querySelector(`.tab[data-tab="${id}"]`).classList.toggle("done", !!done); };
-  const run = progressText || "Running…";
-  set("filter", busy === "filter" ? run : ($("passCount").textContent.split(" · ")[0] || ""), true);
-  set("jobs", busy === "jobs" ? run : S.groups.length ? `${S.groups.length} jobs` : "Not sorted yet", S.groups.length);
-  set("reviews", busy === "reviews" ? run : chosen ? `"${chosen}" · ${picked.size} apps` : "Pick a job first", !!r);
+  const prog = progressText || "Running…";
+  set("filter", busy === "filter" ? prog : ($("passCount").textContent.split(" · ")[0] || ""), true);
+  set("jobs", busy === "jobs" ? prog : S.groups.length ? `${S.groups.length} jobs` : "Not sorted yet", S.groups.length);
+  set("reviews", busy === "reviews" ? prog : chosen ? `"${chosen}" · ${picked.size} apps` : "Pick a job first", !!r);
   set("results", r ? `${r.themes.length} problems · ${r.job}` : "Nothing yet", !!r);
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("busy", busy === t.dataset.tab));
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.classList.toggle("busy", busy === t.dataset.tab);
+    t.classList.toggle("failed", failedStep === t.dataset.tab);
+    t.classList.toggle("haslog", failedStep === t.dataset.tab);
+  });
 }
 
 async function load() {
@@ -267,40 +273,47 @@ function renderResults() {
 }
 
 async function run(path, payload, { step = tab, then = null } = {}) {
-  busy = step; tabStatus();
-  document.querySelectorAll("button:not(.tab)").forEach((b) => (b.disabled = true));
-  $("job").hidden = false; $("log").textContent = "Starting…"; $("jobName").textContent = "Starting…";
-  $("pbar").classList.add("indet"); $("pfill").style.width = "";
+  busy = step; failedStep = null; progressText = "Starting…";
+  const tabEl = document.querySelector(`.tab[data-tab="${step}"]`), bar = tabEl.querySelector(".tbar");
+  bar.classList.add("indet"); bar.style.width = "";
+  document.querySelectorAll("button:not(.tab):not(.keep)").forEach((b) => (b.disabled = true));
+  $("log").textContent = "Starting…"; tabStatus();
   const t0 = Date.now();
   await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-  let failed = false;
+  let j;
   for (;;) {
-    await new Promise((r) => setTimeout(r, 800));
-    const j = await (await fetch("/api/job")).json();
+    await new Promise((r) => setTimeout(r, 700));
+    j = await (await fetch("/api/job")).json();
+    $("jobName").textContent = j.name || "Log";
     $("log").textContent = j.log.join("\n"); $("log").scrollTop = 1e9;
-    $("jobName").textContent = j.name || "Working…";
-    // Progress from the latest "x/y" line (reviews checked, reviews labelled); otherwise indeterminate.
+    // Counter from the latest "x/y" line (apps checked, reviews labelled); otherwise an indeterminate bar.
     const m = [...j.log].reverse().map((l) => l.match(/(\d+)\/(\d+)/)).find(Boolean);
-    const secs = Math.round((Date.now() - t0) / 1000), el = secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`;
-    if (m && +m[2] > 0 && j.running) {
-      const p = Math.min(1, +m[1] / +m[2]);
-      $("pbar").classList.remove("indet"); $("pfill").style.width = (p * 100).toFixed(1) + "%";
-      const eta = p > 0.02 ? Math.round(secs / p - secs) : null;
-      $("jobMeta").textContent = `${m[1]} / ${m[2]} · ${Math.round(p * 100)}% · ${el}${eta != null ? ` · ~${eta >= 60 ? Math.ceil(eta / 60) + " min" : eta + "s"} left` : ""}`;
-      progressText = `${Math.round(p * 100)}%`;
-    } else {
-      $("jobMeta").textContent = j.running ? el : "";
-      progressText = "Running…";
+    const secs = (Date.now() - t0) / 1000;
+    if (j.running && m && +m[2] > 0) {
+      const p = Math.min(1, +m[1] / +m[2]), left = p > 0.03 ? secs / p - secs : null;
+      bar.classList.remove("indet"); bar.style.width = (p * 100).toFixed(1) + "%";
+      progressText = `${m[1]}/${m[2]}` + (left != null ? ` · ~${left >= 60 ? Math.ceil(left / 60) + " min" : Math.max(1, Math.round(left)) + "s"} left` : "");
+    } else if (j.running) {
+      progressText = /Stopping/.test(j.log.at(-1) || "") ? "Stopping…" : `Running · ${Math.round(secs)}s`;
     }
     tabStatus();
-    if (!j.running) { failed = !!j.error; break; }
+    if (!j.running) break;
   }
-  $("pbar").classList.remove("indet"); $("pfill").style.width = failed ? "0%" : "100%";
-  $("jobName").textContent = failed ? "Failed: see the log" : "Done";
+  bar.classList.remove("indet"); bar.style.width = "0";
   busy = null; progressText = "";
+  if (j.error) failedStep = step;
   document.querySelectorAll("button:not(.tab)").forEach((b) => (b.disabled = false));
   await load();
-  if (then && !failed) { show(then); setTimeout(() => ($("job").hidden = true), 2500); }
+  if (j.stopped) flash(step, "Stopped · progress saved");
+  else if (j.error) flash(step, "Failed · see log", true);
+  else if (then) show(then);
+}
+
+// Short status message on a tab, e.g. after a stop.
+function flash(step, text, keep = false) {
+  const el = $("st-" + step), old = el.textContent;
+  el.textContent = text;
+  if (!keep) setTimeout(() => { el.textContent = old; tabStatus(); }, 4000);
 }
 
 $("signal").onclick = (e) => { if (e.target.dataset.v && !e.target.disabled) { signal = e.target.dataset.v; renderControls(); filter(); } };
@@ -318,7 +331,12 @@ document.addEventListener("click", (e) => { if (!e.target.closest("#catChips")) 
 $("recentBtn").onclick = () => run("/api/recent", { force: S.recent.attempted > 0 }, { step: "filter" });
 $("classifyBtn").onclick = () => { chosen = null; picked = new Set(); run("/api/classify", opts(), { step: "jobs" }); };
 $("analyzeBtn").onclick = () => run("/api/analyze", { job: chosen, appIds: [...picked] }, { step: "reviews", then: "results" });
-$("tabs").onclick = (e) => { const t = e.target.closest(".tab"); if (t) show(t.dataset.tab); };
+$("tabs").onclick = (e) => {
+  if (e.target.closest("[data-stop]")) { e.stopPropagation(); fetch("/api/stop", { method: "POST" }); progressText = "Stopping…"; tabStatus(); return; }
+  if (e.target.closest("[data-log]")) { e.stopPropagation(); $("logpop").hidden = !$("logpop").hidden; $("log").scrollTop = 1e9; return; }
+  const t = e.target.closest(".tab"); if (t) show(t.dataset.tab);
+};
+$("closeLog").onclick = () => ($("logpop").hidden = true);
 show(["filter", "jobs", "reviews", "results"].includes(tab) ? tab : "filter");
 load();
 </script>

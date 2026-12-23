@@ -1,6 +1,6 @@
 import { LABEL_BATCH } from "./config.ts";
 import { ask, parseJSON } from "./claude.ts";
-import { chunk } from "./util.ts";
+import { chunk, checkStop } from "./util.ts";
 import type { LabelledGroup, Log, Review, Theme } from "./types.ts";
 
 type AppWithReviews = { id: string; reviews: Review[] };
@@ -44,6 +44,7 @@ export async function labelGroup(job: string, apps: AppWithReviews[], log: Log =
 
   const labels: Record<string, string[]> = {};
   for (const batch of chunk(all, LABEL_BATCH)) {
+    checkStop();
     try {
       const { rows, usage } = await labelBatch(themes, batch);
       add(usage);

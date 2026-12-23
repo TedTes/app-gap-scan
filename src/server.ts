@@ -8,19 +8,24 @@ import { countThemes } from "./report.ts";
 import { hasRecent } from "./score.ts";
 import { ALL_CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS, MODEL } from "./config.ts";
 import type { App, ClassifiedApp, JobGroup, LabelledGroup, Log } from "./types.ts";
+import { stopFlag, StopError } from "./util.ts";
 
 const PORT = Number(process.env.PORT || 4321);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = <T>(f: string): T | null => (fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, "utf8")) as T) : null);
 
 // One background job at a time; the page polls /api/job for its log.
-let job = { running: false, name: "", log: [] as string[], error: null as string | null };
+let job = { running: false, name: "", log: [] as string[], error: null as string | null, stopped: false };
 function start(name: string, fn: (log: Log) => Promise<unknown>): boolean {
   if (job.running) return false;
-  job = { running: true, name, log: [], error: null };
+  job = { running: true, name, log: [], error: null, stopped: false };
+  stopFlag.requested = false;
   const log: Log = (m) => { job.log.push(String(m)); console.log("  " + m); };
   fn(log)
-    .catch((e: Error) => { job.error = e.message; log("Error: " + e.message); })
+    .catch((e: Error) => {
+      if (e instanceof StopError) { job.stopped = true; log("Stopped."); }
+      else { job.error = e.message; log("Error: " + e.message); }
+    })
     .finally(() => { job.running = false; });
   return true;
 }
@@ -88,6 +93,7 @@ http.createServer(async (req, res) => {
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
         "/api/analyze": ["Analyzing reviews", (log) => pipeline.analyze(b, log)],
       };
+      if (url.pathname === "/api/stop") { if (job.running) { stopFlag.requested = true; job.log.push("Stopping after the current step…"); } return send(res, 200, { stopping: job.running }); }
       if (url.pathname === "/api/categories/remove") return send(res, 200, { categories: pipeline.removeCategory(String(b.name)) });
       const j = jobs[url.pathname];
       if (j) return send(res, start(j[0], j[1]) ? 202 : 409, { running: job.running });

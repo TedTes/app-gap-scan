@@ -35,3 +35,9 @@ export async function getJSON(url: string, { tries = 3 } = {}): Promise<JSONResu
 
 export const chunk = <T>(arr: T[], n: number): T[][] =>
   Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
+
+// Cooperative stop: long loops call checkStop() between steps, so a stop never
+// leaves a half-written file. The server sets stopFlag.requested from the UI.
+export const stopFlag = { requested: false };
+export class StopError extends Error { constructor() { super("Stopped"); this.name = "StopError"; } }
+export function checkStop(): void { if (stopFlag.requested) throw new StopError(); }

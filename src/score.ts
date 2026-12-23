@@ -25,13 +25,22 @@ export function gapScore(a: App, signal: "recent" | "stars", stars: number[] = D
   return Math.round((a.ratingCount * (5 - a.rating)) / 4);
 }
 
+// Same matching as the page: every word must appear in the name or category. Words of 1–2
+// letters must start a word (so "ai" doesn't hit "email"); "ai" also matches apps tagged as AI.
+export function matchesQuery(a: App, query: string): boolean {
+  const hay = `${a.name} ${a.category ?? ""}`;
+  return query.toLowerCase().split(/\s+/).filter(Boolean).every((w) =>
+    (w === "ai" && a.ai === "core") ||
+    (w.length <= 2 ? new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(hay) : hay.toLowerCase().includes(w)));
+}
+
 export function filterRank(apps: App[], opts: FilterOptions = {}): RankedApp[] {
   const { minRatings = MIN_RATINGS, maxStars = MAX_STARS, minLowShare = MIN_LOW_SHARE, categories = null } = opts;
   const stars = opts.stars?.length ? opts.stars : DEFAULT_STARS;
   const signal = opts.signal ?? (apps.some(hasRecent) ? SIGNAL : "stars");
   return apps
     .filter((a) => a.ratingCount >= minRatings && a.rating > 0)
-    .filter((a) => (opts.aiOnly ? a.ai === "core" : !categories || (a.category !== null && categories.includes(a.category))))
+    .filter((a) => (opts.query?.trim() ? matchesQuery(a, opts.query) : opts.aiOnly ? a.ai === "core" : !categories || (a.category !== null && categories.includes(a.category))))
     .filter((a) => { if (signal !== "recent") return a.rating <= maxStars; const sh = starShare(a, stars); return sh !== null && sh >= minLowShare; })
     .map((a) => {
       const months = Math.round(monthsSince(a.lastUpdate));

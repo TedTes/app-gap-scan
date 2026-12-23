@@ -44,6 +44,7 @@ export interface FilterOptions {
   stars?: number[];       // used when signal = "recent": which star ratings count (default [1, 2])
   categories?: string[] | null;
   aiOnly?: boolean;        // only AI apps, across all categories
+  query?: string;          // text search across all categories: name, category, "ai" tag
   limit?: number;
 }
 

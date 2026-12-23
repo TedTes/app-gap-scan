@@ -95,6 +95,7 @@ http.createServer(async (req, res) => {
       const jobs: Record<string, [string, (log: Log) => Promise<unknown>]> = {
         "/api/collect": ["Collecting apps", (log) => pipeline.collect(log)],
         "/api/categories/add": ["Adding " + b.name, (log) => pipeline.addCategory(String(b.name), log)],
+        "/api/search": [`Searching "${String(b.term || "").slice(0, 40)}"`, (log) => pipeline.searchTerm(String(b.term || ""), log)],
         "/api/ai": [b.recheck ? "Re-checking AI apps" : "Finding AI apps", (log) => pipeline.findAI(log, { recheck: !!b.recheck })],
         "/api/recent": ["Checking recent reviews", (log) => pipeline.recent({ force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],

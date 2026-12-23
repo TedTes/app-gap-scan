@@ -147,12 +147,11 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .abar.indet{width:30%;animation:slide 1.2s ease-in-out infinite}
 .actctl{display:flex;gap:6px;align-items:center}.actctl[hidden]{display:none}.actctl .tstop{display:inline-block}
 section.panel{margin-top:12px}
-/* scope rows in the data menu */
-.scoperow{cursor:pointer;border-radius:8px;padding:8px;margin:0 -8px}.scoperow:hover{background:var(--bg)}
-.radio{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
-.radio i{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #a1a1aa;margin-top:2px;position:relative}
-.scoperow.on .radio i{border-color:var(--accent)}.scoperow.on .radio i:after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
-.scoperow.on b{color:var(--ink)}
+/* search */
+.searchbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.searchbox input{flex:1;min-width:180px;font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.searchbox input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #e8743b22}
+#qText{color:var(--ink)}
 /* stepper + next button */
 .stepper{display:flex;align-items:center;gap:2px}
 .sp{display:flex;align-items:center;gap:6px;background:none;color:var(--sub);font-weight:500;font-size:13px;padding:6px 8px;border-radius:8px;position:relative}
@@ -195,11 +194,8 @@ section.panel{margin-top:12px}
     <div class="dd">
       <button class="pill keep" id="dataPill" aria-haspopup="true"><i class="dot" id="dataDot"></i><span id="dataPillText">Data</span><span class="caret">▾</span></button>
       <div class="pop right" id="dataMenu" hidden>
-        <div class="ptitle">Show</div>
-        <div class="mrow scoperow" data-scope="all"><label class="radio"><i></i><div><b>All apps</b><div class="muted" id="recentInfo"></div></div></label>
+        <div class="mrow"><div><b>Recent reviews</b><div class="muted" id="recentInfo"></div></div>
           <button class="ghost small" id="recentBtn">Re-check</button></div>
-        <div class="mrow scoperow" data-scope="ai"><label class="radio"><i></i><div><b>AI apps</b><div class="muted" id="aiInfo"></div></div></label>
-          <button class="ghost small" id="aiDataBtn">Find</button></div>
         <div class="mrow last"><div class="muted">Everything on one page</div>
           <button class="ghost small keep" onclick="window.open('/report','_blank')">Open report</button></div>
       </div>
@@ -210,7 +206,7 @@ section.panel{margin-top:12px}
 
 <div class="actionbar">
   <div class="sentence" id="sentence">
-    Show <span id="scopeAI">AI apps</span><span id="scopeAll">apps in
+    Show <span id="scopeAI">apps matching <b id="qText"></b></span><span id="scopeAll">apps in
     <span class="dd"><button class="tok" data-pop="popScope" id="tokScope"></button>
       <div class="pop" id="popScope" hidden><div class="ptitle">Categories</div><div class="chips" id="catChips"></div></div></span></span>
     with
@@ -249,6 +245,8 @@ section.panel{margin-top:12px}
   <div class="split">
     <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
     <div>
+      <div class="searchbox"><input id="q" type="search" placeholder="Search all apps: ai, notes, vpn, budget…" autocomplete="off" aria-label="Search apps">
+        <button class="ghost small" id="storeSearch" hidden></button></div>
       <div class="head" style="margin-bottom:8px"><b id="passCount"></b></div>
       <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n">Ratings</th><th class="n" id="sigHead"></th><th class="n hide-sm">Score</th></tr></thead><tbody id="ranked"></tbody></table></div>
       <p class="note">Score = ratings × share of recent reviews with the chosen stars. Hover a row to find the app on the chart.</p>
@@ -275,7 +273,7 @@ const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString();
 const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let stars = [1, 2], progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), busy = null;
+let query = "", stars = [1, 2], progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), busy = null;
 let tab = { filter: "filter", jobs: "jobs", reviews: "jobs", results: "results" }[(location.hash || "#filter").slice(1)] || "filter";
 const closePops = () => document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
 
@@ -290,7 +288,7 @@ function show(name) {
 function filterKey(o) {
   return JSON.stringify({ signal: o.signal, minRatings: +o.minRatings, aiOnly: !!o.aiOnly,
     threshold: o.signal === "recent" ? +o.minLowShare : +o.maxStars, stars: o.signal === "recent" ? [...(o.stars || [1, 2])].sort() : [],
-    categories: o.aiOnly ? [] : [...(o.categories || [])].sort() });
+    query: (o.query || "").trim().toLowerCase(), categories: o.aiOnly || (o.query || "").trim() ? [] : [...(o.categories || [])].sort() });
 }
 const jobsOutdated = () => !!(S.groups.length && S.groupsMeta && filterKey(S.groupsMeta.filter) !== filterKey(opts()));
 
@@ -307,7 +305,7 @@ function share(a, st = stars) {
 
 // Stepper, step statuses (as tooltips) and the next-action button.
 function tabStatus() {
-  try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, minRatings: o.minRatings, maxStars: o.maxStars, minLowShare: o.minLowShare, aiOnly: o.aiOnly, stars: o.stars })); } catch {}
+  try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, minRatings: o.minRatings, maxStars: o.maxStars, minLowShare: o.minLowShare, stars: o.stars, query: o.query })); } catch {}
   const r = (S.results || [])[0], stale = jobsOutdated(), prog = progressText || "Running…";
   const pass = ($("passCount").textContent.split(" · ")[0] || "");
   const st = {
@@ -392,8 +390,9 @@ async function load() {
         if (saved.minRatings) $("minRatings").value = saved.minRatings;
         if (saved.maxStars) $("maxStars").value = saved.maxStars;
         if (saved.minLowShare) $("minLow").value = saved.minLowShare;
-        $("aiOnly").checked = !!saved.aiOnly;
+        $("aiOnly").checked = false;
         if (Array.isArray(saved.stars) && saved.stars.length) stars = saved.stars;
+        if (saved.query) { query = saved.query; $("q").value = query; }
       }
     } catch {}
   }
@@ -420,9 +419,10 @@ function renderControls() {
     + `<div class="menu" id="catMenu" hidden><div class="hint">Fetches its top apps and checks their recent reviews (free, ~2–3 min)</div>`
     + others.map((c) => `<button data-add="${esc(c)}">${esc(c)}</button>`).join("") + `</div>`;
   $("sigHead").textContent = signal === "recent" ? `Recent ${starLabel()}` : "Stars";
-  const ai = $("aiOnly").checked;
-  document.querySelectorAll(".scoperow").forEach((r) => r.classList.toggle("on", (r.dataset.scope === "ai") === ai));
-  $("scopeAll").hidden = ai; $("scopeAI").hidden = !ai;
+  const q = query.trim();
+  $("scopeAll").hidden = !!q; $("scopeAI").hidden = !q; $("qText").textContent = `“${q}”`;
+  $("storeSearch").hidden = !q; $("storeSearch").textContent = `Search the App Store for “${q}” →`;
+  $("storeSearch").title = "Adds matching apps that aren't in your data yet, then checks their recent reviews. Free, about a minute.";
   $("signalNote").textContent = signal === "recent"
     ? (isLowOnly() ? "Share of 1–2★ in each app's latest ~50 written reviews. Typical for popular apps: ~40%." : `Share of ${starLabel()} in each app's latest ~50 written reviews.`)
     : "Lifetime App Store average. Inflated: the median popular app has ~4.75★.";
@@ -438,7 +438,7 @@ function renderSentence() {
 }
 
 function opts() {
-  return { signal, minRatings: +$("minRatings").value, maxStars: +$("maxStars").value, minLowShare: +$("minLow").value, categories: [...cats], aiOnly: $("aiOnly").checked, stars: [...stars], limit: S.defaults.limit };
+  return { signal, minRatings: +$("minRatings").value, maxStars: +$("maxStars").value, minLowShare: +$("minLow").value, categories: [...cats], aiOnly: false, query: query.trim(), stars: [...stars], limit: S.defaults.limit };
 }
 const unhappy = (a) => signal === "recent" ? share(a) : (5 - a.rating) / 4;
 const gap = (a) => Math.round(a.ratingCount * unhappy(a));
@@ -447,7 +447,9 @@ function filter() {
   const o = opts();
   $("maxStarsV").textContent = o.maxStars.toFixed(2); $("minLowV").textContent = pct(o.minLowShare);
   if ($("tokScope")) renderSentence();
-  const inScope = (a) => (o.aiOnly ? a.ai : cats.has(a.category));
+  const words = o.query.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (a) => { const hay = `${a.name} ${a.category || ""}`; return words.every((w) => (w === "ai" && a.ai) || (w.length <= 2 ? new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(hay) : hay.toLowerCase().includes(w))); };
+  const inScope = (a) => (words.length ? matches(a) : cats.has(a.category));
   const ok = (a) => a.ratingCount >= o.minRatings && a.rating > 0 && inScope(a) &&
     (signal === "recent" ? (share(a) ?? -1) >= o.minLowShare : a.rating <= o.maxStars);
   const pass = S.apps.filter(ok).map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => b.gap - a.gap);
@@ -455,9 +457,9 @@ function filter() {
   const inCats = S.apps.filter(inScope).length;
   $("passCount").textContent = `${pass.length} of ${fmt(inCats)} apps pass · top ${Math.min(S.defaults.limit, pass.length)} get grouped`;
   $("ranked").innerHTML = pass.slice(0, 60).map((a, i) => `<tr data-id="${a.id}"><td class="muted">${i + 1}</td>
-    <td>${esc(a.name)}${a.ai && !o.aiOnly ? '<span class="tag">AI</span>' : ""}${a.search ? '<span class="tag s">search</span>' : ""}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
+    <td>${esc(a.name)}${a.ai ? '<span class="tag">AI</span>' : ""}${a.search ? '<span class="tag s">search</span>' : ""}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
     <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(share(a)) : a.rating.toFixed(2)}</span></td><td class="n hide-sm">${fmt(a.gap)}</td></tr>`).join("")
-    || `<tr><td colspan="5" class="muted">No apps pass. Loosen the filter.</td></tr>`;
+    || `<tr><td colspan="5" class="muted">${words.length ? "No matching apps pass. Loosen the filter, or search the App Store above." : "No apps pass. Loosen the filter."}</td></tr>`;
   document.querySelectorAll("#ranked tr[data-id]").forEach((tr) => { tr.onmouseenter = () => highlight(tr.dataset.id); tr.onmouseleave = () => highlight(null); });
 
   const yv = (a) => signal === "recent" ? Math.round(share(a) * 100) : +a.rating.toFixed(2);
@@ -564,20 +566,14 @@ async function run(path, payload, { step = tab, then = null } = {}) {
 
 function renderRecentInfo() {
   const ago = (iso) => { const h = Math.round((Date.now() - new Date(iso)) / 36e5); return h < 1 ? "just now" : h < 24 ? h + "h ago" : Math.round(h / 24) + "d ago"; };
-  const r = S.recent, ai = S.ai, aiMode = $("aiOnly").checked;
+  const r = S.recent;
   $("recentInfo").innerHTML = r.attempted
     ? `${fmt(S.apps.length)} apps · reviews checked ${r.lastChecked ? ago(r.lastChecked) : ""}<br>${fmt(r.checked)} have enough recent reviews`
     : `${fmt(S.apps.length)} apps · recent reviews not checked yet`;
   $("recentBtn").textContent = r.attempted ? "Re-check" : "Check";
   $("recentBtn").title = "Reads the latest ~50 reviews of every app with 5K+ ratings. Free, no Claude.";
-  $("aiInfo").innerHTML = ai.tagged
-    ? `${fmt(ai.core)} AI apps · ${fmt(ai.fromSearch)} via search<br>${fmt(S.apps.filter((a) => a.ai && a.low != null).length)} have enough recent reviews`
-    : "Not found yet · free, about 10–15 min";
-  $("aiDataBtn").textContent = ai.tagged ? "Re-check" : "Find";
-  $("aiDataBtn").title = "Searches the App Store for AI apps, tags apps from their descriptions, checks recent reviews of AI apps. Free, no Claude.";
   const fresh = r.lastChecked && Date.now() - new Date(r.lastChecked) < 7 * 864e5;
   $("dataPillText").textContent = busy ? (progressText || "Updating…")
-    : aiMode ? `${fmt(ai.core)} AI apps` + (r.lastChecked ? ` · ${ago(r.lastChecked)}` : "")
     : `${fmt(S.apps.length)} apps` + (r.lastChecked ? ` · ${ago(r.lastChecked)}` : "");
   $("dataDot").className = "dot " + (busy ? "busy" : fresh ? "fresh" : "");
   $("dataPill").title = "Data: refresh reviews, find AI apps, open the report";
@@ -610,11 +606,9 @@ $("catChips").onclick = async (e) => {
 document.addEventListener("click", (e) => { if (!e.target.closest("#catChips")) { const m = $("catMenu"); if (m) m.hidden = true; } });
 ["minRatings", "maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", () => { filter(); tabStatus(); }));
 $("aiOnly").onchange = () => { renderControls(); filter(); tabStatus(); };
-// Scope: click a row in the data menu (not its Re-check button).
-document.querySelectorAll(".scoperow").forEach((row) => row.addEventListener("click", (e) => {
-  if (e.target.closest("button") || busy) return;
-  $("aiOnly").checked = row.dataset.scope === "ai"; $("aiOnly").onchange(); closePops();
-}));
+// Search: filters the chart and list across all categories as you type.
+$("q").addEventListener("input", () => { query = $("q").value; renderControls(); filter(); tabStatus(); });
+$("storeSearch").onclick = () => run("/api/search", { term: query.trim() }, { step: "filter" });
 $("ratingOpts").onclick = (e) => { const v = e.target.dataset.r; if (!v) return; $("minRatings").value = v; filter(); renderSentence(); tabStatus(); };
 // Popovers: one open at a time; click outside closes.
 document.addEventListener("click", (e) => {
@@ -628,7 +622,6 @@ document.addEventListener("click", (e) => {
   if (!inside) document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); });
-$("aiDataBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/ai", { recheck: S.ai.tagged }, { step: "filter" }); };
 $("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted > 0 }, { step: "filter" }); };
 $("nextBtn").onclick = () => { if (!busy) nextAction().run?.(); };
 $("stepper").onclick = (e) => { const b = e.target.closest(".sp"); if (b) show(b.dataset.go); };

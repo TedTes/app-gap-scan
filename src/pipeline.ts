@@ -107,6 +107,28 @@ export async function findAI(log: Log = console.log, { recheck = false } = {}): 
   log("AI apps ready.");
 }
 
+// Search the App Store for any term and add the apps that aren't in the data yet,
+// then check their recent reviews. Free, no model.
+export async function searchTerm(term: string, log: Log = console.log): Promise<void> {
+  term = term.trim();
+  if (!term) throw new Error("Type something to search for.");
+  const genreToCat = Object.fromEntries(Object.entries(ALL_CATEGORIES).map(([k, v]) => [String(v), k]));
+  const apps = has("apps.json") ? load<App[]>("apps.json") : [];
+  const known = new Set(apps.map((a) => a.id));
+  log(`Searching the App Store for "${term}"…`);
+  const r = await apple.search(term);
+  if (!r.ok) throw new Error(`App Store search failed (HTTP ${r.status}).`);
+  const fresh: App[] = r.apps
+    .filter((a) => !known.has(a.id))
+    .map((a): App => ({ ...a, category: a.genreIds.map((g) => genreToCat[g]).find(Boolean) || null, source: "search" }))
+    .filter((a) => !!a.category);
+  apps.push(...fresh);
+  save("apps.json", apps);
+  log(`${r.apps.length} results · ${fresh.length} new apps added.`);
+  if (fresh.length) await recent({}, log);
+  log("Done.");
+}
+
 // Remove a category from the list. Its data stays on disk, so adding it back is instant.
 export function removeCategory(name: string): string[] {
   const cats = getCategories().filter((c) => c !== name);
@@ -140,7 +162,7 @@ export async function recent({ force = false, aiOnly = false } = {}, log: Log = 
 
 // 3. Filter + rank with plain code.
 export function score(opts: FilterOptions = {}, log: Log = console.log): RankedApp[] {
-  const categories = opts.aiOnly ? null : opts.categories ?? getCategories();
+  const categories = opts.aiOnly || opts.query?.trim() ? null : opts.categories ?? getCategories();
   const ranked = filterRank(load<App[]>("apps.json"), { ...opts, categories });
   log(`${ranked.length} apps pass the filter`);
   save("ranked.json", ranked);

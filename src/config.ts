@@ -32,7 +32,7 @@ export const MIN_LOW_SHARE = 0.6;        // recent: at least 60% of latest revie
 export const MAX_STARS = 4.5;            // stars: App Store averages are inflated (median ≈ 4.75)
 
 // Recent-reviews signal: one page (~50 reviews) per app, apps with at least this many ratings.
-export const RECENT_MIN_RATINGS = 5000;
+export const RECENT_MIN_RATINGS = 100; // apps with fewer than RECENT_MIN_REVIEWS recent reviews are still skipped
 export const RECENT_MIN_REVIEWS = 10;    // fewer than this and the share isn't trusted
 
 export const CLASSIFY_TOP = 40;          // how many filtered apps Claude sorts into jobs

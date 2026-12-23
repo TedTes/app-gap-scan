@@ -304,6 +304,7 @@ const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString();
 const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const RATING_STEPS = [100, 500, 1000, 5000, 10000, 20000, 50000, 100000];
 let query = "", stars = [1, 2], progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), busy = null;
 let tab = { filter: "filter", jobs: "jobs", reviews: "jobs", results: "results" }[(location.hash || "#filter").slice(1)] || "filter";
 const closePops = () => document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
@@ -420,8 +421,8 @@ async function load() {
   renderRecentInfo();
   if (!signal) {
     signal = S.defaults.signal;
-    for (const v of [1000, 5000, 10000, 20000, 50000, 100000]) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
-    $("ratingOpts").innerHTML = [1000, 5000, 10000, 20000, 50000, 100000].map((v) => `<button data-r="${v}">${v >= 1000 ? v / 1000 + "K" : v}+</button>`).join("");
+    for (const v of RATING_STEPS) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
+    $("ratingOpts").innerHTML = RATING_STEPS.map((v) => `<button data-r="${v}">${v >= 1000 ? v / 1000 + "K" : v}+</button>`).join("");
     $("maxStars").value = S.defaults.maxStars; $("minLow").value = S.defaults.minLowShare;
     // Remember the filter between visits (this browser only).
     try {
@@ -617,8 +618,10 @@ function renderRecentInfo() {
   $("recentInfo").innerHTML = r.attempted
     ? `${fmt(S.apps.length)} apps · reviews checked ${r.lastChecked ? ago(r.lastChecked) : ""}<br>${fmt(r.checked)} have enough recent reviews`
     : `${fmt(S.apps.length)} apps · recent reviews not checked yet`;
-  $("recentBtn").textContent = r.attempted ? "Re-check" : "Check";
-  $("recentBtn").title = "Reads the latest ~50 reviews of every app with 5K+ ratings. Free, no Claude.";
+  const missing = Math.max(0, r.eligible - r.attempted);
+  if (r.attempted && missing) $("recentInfo").innerHTML += `<br><b>${fmt(missing)} smaller apps not checked yet</b>`;
+  $("recentBtn").textContent = !r.attempted ? "Check" : missing ? `Check ${fmt(missing)}` : "Re-check";
+  $("recentBtn").title = "Reads the latest ~50 reviews of every app with 100+ ratings (apps with under 10 recent reviews are skipped). Free, no model.";
   const fresh = r.lastChecked && Date.now() - new Date(r.lastChecked) < 7 * 864e5;
   // Phones drop "App Store" and then the age, so the pill stays beside the title.
   $("dataPillText").innerHTML = busy ? esc(progressText || "Updating…")
@@ -674,7 +677,7 @@ document.addEventListener("click", (e) => {
   if (!inside) document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); });
-$("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted > 0 }, { step: "filter" }); };
+$("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted >= S.recent.eligible }, { step: "filter" }); };
 $("nextBtn").onclick = () => { if (!busy) nextAction().run?.(); };
 $("stepper").onclick = (e) => {
   const b = e.target.closest(".sp"); if (!b || b.disabled) return;

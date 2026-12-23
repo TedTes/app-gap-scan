@@ -37,7 +37,12 @@ function state() {
     categories: pipeline.getCategories(),
     allCategories: Object.keys(ALL_CATEGORIES),
     hasKey: !!process.env.ANTHROPIC_API_KEY,
-    recent: { checked: recentCount, eligible: apps.filter((a) => a.ratingCount >= RECENT_MIN_RATINGS).length },
+    recent: {
+      checked: recentCount,
+      attempted: apps.filter((a) => a.recent).length,
+      eligible: apps.filter((a) => a.ratingCount >= RECENT_MIN_RATINGS).length,
+      lastChecked: apps.map((a) => a.recent?.checkedAt).filter(Boolean).sort().pop() ?? null,
+    },
     apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount, low: hasRecent(a) ? a.recent!.share : null })),
     groups: (read<JobGroup[]>("data/groups.json") || []).map((g) => ({
       job: g.job, gapScore: g.gapScore,

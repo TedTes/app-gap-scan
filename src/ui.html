@@ -5,7 +5,8 @@
 :root{--ink:#18181b;--sub:#71717a;--line:#e4e4e7;--bg:#f6f6f7;--card:#fff;--accent:#e8743b;--accent-soft:#fdf0e8}
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.actions .muted{font-size:12px;text-align:right;line-height:1.3}
 h1{font-size:22px;margin:0;letter-spacing:-.01em}h2{font-size:15px;margin:0}.sub{color:var(--sub);margin:2px 0 0;font-size:13px}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:14px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
@@ -60,7 +61,9 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 <body><main>
 <header>
   <div><h1>Where are many users unhappy?</h1><p class="sub" id="summary">Loading…</p></div>
-  <button class="ghost" onclick="window.open('/report','_blank')">Open report</button>
+  <div class="actions"><span class="muted" id="recentInfo"></span>
+    <button class="ghost" id="recentBtn" title="Reads the latest ~50 reviews of every app with 5K+ ratings. Free, no Claude.">Check recent reviews</button>
+    <button class="ghost" onclick="window.open('/report','_blank')">Open report</button></div>
 </header>
 <p class="warn" id="keywarn" hidden>ANTHROPIC_API_KEY isn't set in the terminal that started this page. Steps 2 and 3 need it.</p>
 <nav class="tabs" id="tabs">
@@ -78,7 +81,6 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 <section class="panel" data-panel="filter">
   <div class="head">
     <div><h2><span class="n-badge">1</span>Filter: lots of users, clearly unhappy</h2><p class="sub">Plain code, instant, free.</p></div>
-    <div><span class="muted" id="recentInfo"></span> <button class="ghost" id="recentBtn">Check recent reviews</button></div>
   </div>
   <div class="controls">
     <div class="ctl">Unhappy by <span class="seg" id="signal"><button data-v="recent">Recent 1–2★ share</button><button data-v="stars">Average stars</button></span></div>
@@ -154,7 +156,11 @@ async function load() {
   S = await (await fetch("/api/state")).json();
   $("keywarn").hidden = S.hasKey;
   $("summary").textContent = S.apps.length ? `${fmt(S.apps.length)} App Store apps · model ${S.defaults.model}` : "No data yet: run npm run collect first.";
-  $("recentInfo").textContent = S.recent.checked ? `${fmt(S.recent.checked)} of ${fmt(S.recent.eligible)} apps checked` : `free · about ${Math.max(1, Math.ceil(S.recent.eligible * 1.3 / 60))} min`;
+  const ago = (iso) => { const h = Math.round((Date.now() - new Date(iso)) / 36e5); return h < 1 ? "just now" : h < 24 ? h + "h ago" : Math.round(h / 24) + "d ago"; };
+  $("recentInfo").innerHTML = S.recent.attempted
+    ? `Recent reviews: ${fmt(S.recent.attempted)} apps checked ${S.recent.lastChecked ? ago(S.recent.lastChecked) : ""}<br>${fmt(S.recent.checked)} had enough reviews to score`
+    : `Recent reviews not checked yet<br>free · about ${Math.max(1, Math.ceil(S.recent.eligible * 1.3 / 60))} min`;
+  $("recentBtn").textContent = S.recent.attempted ? "Re-check recent reviews" : "Check recent reviews";
   if (!signal) {
     signal = S.defaults.signal;
     for (const v of [1000, 5000, 10000, 20000, 50000, 100000]) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
@@ -312,7 +318,7 @@ $("catChips").onclick = async (e) => {
 };
 document.addEventListener("click", (e) => { if (!e.target.closest("#catChips")) { const m = $("catMenu"); if (m) m.hidden = true; } });
 ["minRatings", "maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", filter));
-$("recentBtn").onclick = () => run("/api/recent", {});
+$("recentBtn").onclick = () => run("/api/recent", { force: S.recent.attempted > 0 }, { step: "filter" });
 $("classifyBtn").onclick = () => { chosen = null; picked = new Set(); run("/api/classify", opts(), { step: "jobs" }); };
 $("analyzeBtn").onclick = () => run("/api/analyze", { job: chosen, appIds: [...picked] }, { step: "reviews", then: "results" });
 $("tabs").onclick = (e) => { const t = e.target.closest(".tab"); if (t) show(t.dataset.tab); };

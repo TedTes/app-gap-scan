@@ -5,7 +5,9 @@
 :root{--ink:#18181b;--sub:#71717a;--line:#e4e4e7;--bg:#f6f6f7;--card:#fff;--accent:#e8743b;--accent-soft:#fdf0e8}
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
+.titlebox{flex:1 1 auto;min-width:0}.hright{flex:none}
+#dataPillText{white-space:nowrap}
 .actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.actions .muted{font-size:12px;text-align:right;line-height:1.3}
 h1{font-size:22px;margin:0;letter-spacing:-.01em}h2{font-size:15px;margin:0}.sub{color:var(--sub);margin:2px 0 0;font-size:13px}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:14px}
@@ -133,7 +135,7 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .tok:disabled{opacity:.6;cursor:default}
 .tok .sh{display:none}
 
-@media (max-width:640px){.sentence{font-size:15px;line-height:2}.pop{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:12px;min-width:0;width:auto}.mrow{min-width:0}.hright{width:100%}}
+@media (max-width:640px){.sentence{font-size:15px;line-height:2}.pop{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:12px;min-width:0;width:auto}.mrow{min-width:0}}
 
 /* action bar: filter sentence + next step */
 .criteria{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:16px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
@@ -197,11 +199,13 @@ section.panel{margin-top:12px}
 }
 @media (max-width:640px){.criteria .sentence{font-size:13px}.criteria .searchbox{flex-basis:90px}}
 @media (max-width:380px){.criteria .sentence{font-size:12px}.criteria .tok{padding:1px 4px}.criteria .searchbox input,.criteria .searchbox:has(#storeSearch:not([hidden])) input{min-width:52px;padding:6px}}
+@media (max-width:640px){#dataPill{padding:5px 9px;font-size:12px;gap:6px}.pw1{display:none}}
+@media (max-width:400px){.pw2{display:none}}
 </style></head>
 <body><main>
 <header>
   <div class="titlebox"><h1 id="title">Where are many users unhappy?</h1>
-    <div class="sub"><span id="summary">Loading…</span> ·
+    <div class="sub"><span id="summary">Loading… · </span>
       <span class="dd"><button class="mchip keep" data-pop="popModel" id="modelChip">Model</button>
         <div class="pop" id="popModel" hidden>
           <div class="ptitle">Model for sorting apps and reading reviews</div>
@@ -400,7 +404,8 @@ function renderModel() {
 
 async function load() {
   S = await (await fetch("/api/state")).json();
-  $("summary").textContent = S.apps.length ? `${fmt(S.apps.length)} App Store apps` : "No data yet: run npm run collect first";
+  // The app count lives in the data pill; the sub line only speaks up when there's no data.
+  $("summary").textContent = S.apps.length ? "" : "No data yet: run npm run collect first · ";
   renderModel();
   renderRecentInfo();
   if (!signal) {
@@ -605,10 +610,11 @@ function renderRecentInfo() {
   $("recentBtn").textContent = r.attempted ? "Re-check" : "Check";
   $("recentBtn").title = "Reads the latest ~50 reviews of every app with 5K+ ratings. Free, no Claude.";
   const fresh = r.lastChecked && Date.now() - new Date(r.lastChecked) < 7 * 864e5;
-  $("dataPillText").textContent = busy ? (progressText || "Updating…")
-    : `${fmt(S.apps.length)} apps` + (r.lastChecked ? ` · ${ago(r.lastChecked)}` : "");
+  // Phones drop "App Store" and then the age, so the pill stays beside the title.
+  $("dataPillText").innerHTML = busy ? esc(progressText || "Updating…")
+    : `${fmt(S.apps.length)}<span class="pw1"> App Store</span> apps` + (r.lastChecked ? `<span class="pw2"> · ${ago(r.lastChecked)}</span>` : "");
   $("dataDot").className = "dot " + (busy ? "busy" : fresh ? "fresh" : "");
-  $("dataPill").title = "Data: refresh reviews, find AI apps, open the report";
+  $("dataPill").title = "Data: refresh reviews, open the report";
 }
 
 // Live refresh while data steps run: reload the apps and redraw the chart and list,

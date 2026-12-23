@@ -3,7 +3,7 @@
 Finds App Store categories where **many people use an app but are unhappy with it**, then reads the reviews to find the problem they share.
 
 ```
-Apple charts → app details → score (code) → reviews → Claude labels → count (code) → report.html
+Apple charts → app details → score (code) → reviews → LLM labels → count (code) → report.html
 ```
 
 Only the labelling step uses a model. Scoring and counting are plain code, so the numbers are exact and repeatable.
@@ -93,7 +93,7 @@ Edit `src/config.ts`: categories, how many apps get their reviews read, scoring 
 ## Cost and time
 
 - Apple feeds: free, no key. The script pauses between requests to be polite, so a full run takes roughly 10–15 minutes.
-- Claude: sorting is one small call; analyzing 5 apps reads up to ~2,500 reviews. Expect well under $2 per analysis. The exact tokens used are printed after each step.
+- LLM: sorting is one small call; analyzing 5 apps sends up to ~2,500 reviews. With Claude Sonnet that's well under $2 per analysis; other providers vary. The exact tokens used are printed after each step.
 
 ## Limits
 

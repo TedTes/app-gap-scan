@@ -56,7 +56,7 @@ npm run collect   # ~1,000 apps from the App Store charts (free, ~3 min)
 npm run ui        # opens http://localhost:4321
 ```
 
-Start `npm run ui` in the same terminal where you set the key. The top card holds the criteria: the filter sentence, with a search box on the right. A bar pinned to the bottom of the window holds the four steps (Filter › Group › Analyze › Results) and a button that always shows the **next step**. Then:
+Start `npm run ui` in the same terminal where you set the key. The top card holds the criteria on one line: the filters and a search box on the right. A bar pinned to the bottom of the window holds the four steps (Filter › Group › Analyze › Results) and a button that always shows the **next step**. Then:
 
 1. **Filter.** The filter reads as a sentence: *Show **apps in 5 categories** with **20,000+ ratings** where **60%+ of recent reviews are 1–2★***. Click any highlighted part to change it (categories, including adding new ones, live in the first one). The **data pill** (top right) refreshes data: open it and click **Check** for recent reviews (free, ~8 min): for every app with 5K+ ratings it reads the latest ~50 reviews and measures the share that are 1–2★. Then set the minimum ratings and the 1–2★ threshold. The chart and list update instantly.
    **Search:** the box above the list searches all your apps by name or category (`ai` also matches apps tagged as AI from their description). The chart, list and next steps follow the search. To pull in apps that aren't in your data yet, click **+ App Store** next to the box: it adds the matches and checks their recent reviews (free, about a minute). `npm run ai` still does a big one-off AI sweep (~20 AI search terms) from the terminal.

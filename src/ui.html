@@ -169,6 +169,8 @@ section.panel{margin-top:12px}
 .stepper{display:flex;align-items:center;gap:2px}
 .sp{display:flex;align-items:center;gap:6px;background:none;color:var(--sub);font-weight:500;font-size:13px;padding:6px 8px;border-radius:8px;position:relative}
 .sp:hover{background:var(--bg);color:var(--ink)}
+.sp.locked,.sp:disabled{opacity:.45;cursor:not-allowed;background:none}
+.sp em{font-style:normal;color:var(--accent);font-weight:600;display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .sp i{font-style:normal;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e4e4e7;color:#71717a;font-size:11px;font-weight:700}
 .sp.done i{background:var(--accent);color:#fff}.sp.on{color:var(--ink);background:var(--bg)}.sp.on i{background:var(--ink);color:#fff}
 .sp.stale i{background:#fef3c7;color:#b45309;box-shadow:inset 0 0 0 1.5px #f59e0b}
@@ -348,6 +350,13 @@ function tabStatus() {
     const k = b.dataset.k, s2 = st[k];
     b.className = "sp keep" + (s2.done ? " done" : "") + (s2.stale ? " stale" : "") + (k === here ? " on" : "") + (busy === k ? " busy" : "");
     b.title = (busy === k ? prog : s2.text) || "";
+    if (k === "reviews") {
+      // Analyze needs a picked group: greyed out until then, and it names the group once picked.
+      const lockedOut = !chosen && busy !== "reviews";
+      b.disabled = lockedOut; b.classList.toggle("locked", lockedOut);
+      if (lockedOut) b.title = S.groups.length ? "Pick a group first" : "Group the apps first, then pick a group";
+      b.querySelector("span").innerHTML = chosen ? `Analyze <em>· ${esc(chosen)}</em>` : "Analyze";
+    }
   });
 
   const order = ["filter", "jobs", "reviews", "results"];
@@ -547,7 +556,7 @@ function renderGroups() {
   });
   const g = gs.find((x) => x.job === chosen);
   $("chosenApps").textContent = g ? `Will analyze: ${g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ")}` : gs.length ? "Click a group to pick it. Its top apps are pre-selected." : "";
-  $("jobsSub").textContent = !gs.length ? "Not grouped yet. Click “Group similar apps” at the top right."
+  $("jobsSub").textContent = !gs.length ? "Not grouped yet. Click “Group similar apps” in the bar at the bottom."
     : jobsOutdated() ? "These groups came from a different filter. Re-group to match the current one."
     : "The model removed companion apps (banks, carriers, gyms, visa apps…) and grouped real products by what they do.";
   if (S && $("nextBtn")) tabStatus();
@@ -667,7 +676,12 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); });
 $("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted > 0 }, { step: "filter" }); };
 $("nextBtn").onclick = () => { if (!busy) nextAction().run?.(); };
-$("stepper").onclick = (e) => { const b = e.target.closest(".sp"); if (b) show(b.dataset.go); };
+$("stepper").onclick = (e) => {
+  const b = e.target.closest(".sp"); if (!b || b.disabled) return;
+  show(b.dataset.go);
+  // Analyze: jump to the picked group, its apps ready to run.
+  if (b.dataset.k === "reviews") document.querySelector(".g.on")?.scrollIntoView({ block: "center", behavior: "smooth" });
+};
 $("starPick").onclick = (e) => {
   const v = +e.target.dataset.s; if (!v) return;
   const next = stars.includes(v) ? stars.filter((x) => x !== v) : [...stars, v].sort();

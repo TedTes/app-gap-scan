@@ -132,6 +132,7 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .mrow .muted{font-size:12px}
 .prow{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}.prow[hidden]{display:none}.prow input{flex:1;min-width:120px}
 .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#ratingOpts{grid-template-columns:repeat(2,1fr)}
 .opts button{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500;padding:6px 8px}.opts button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 #popScope{width:min(460px,calc(100vw - 48px))}
 #popScope .menu{position:static;box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0 0;margin-top:10px;min-width:0;grid-template-columns:repeat(2,1fr);width:100%}
@@ -433,7 +434,7 @@ async function load() {
   if (!signal) {
     signal = S.defaults.signal;
     for (const v of RATING_STEPS) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
-    $("ratingOpts").innerHTML = RATING_STEPS.map((v) => `<button data-r="${v}">${v >= 1000 ? v / 1000 + "K" : v}+</button>`).join("");
+    $("ratingOpts").innerHTML = RATING_STEPS.map((v) => `<button data-r="${v}">${fmt(v)}+</button>`).join("");
     $("maxStars").value = S.defaults.maxStars; $("minLow").value = S.defaults.minLowShare;
     // Remember the filter between visits (this browser only).
     try {

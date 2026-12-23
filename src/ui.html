@@ -69,8 +69,6 @@ tbody tr.hl{background:var(--accent-soft)}.n{text-align:right;white-space:nowrap
 .g h3{margin:0;font-size:14px}.g .meta{color:var(--sub);font-size:12px;margin:2px 0 8px}.g label{display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0}
 .g label span.m{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}
 .g .ghead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.g .opp{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#fdebe1;color:var(--accent);white-space:nowrap}
-.g .opp.hard{background:#f1f1f3;color:var(--sub)}.g .opp.mid{background:#fff4e5;color:#b45309}
 .g .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:var(--sub);margin:4px 0 8px;padding:8px;background:var(--bg);border-radius:8px}
 .g .stats b{color:var(--ink);font-weight:600}
 .g .stats .wide{grid-column:1/-1}
@@ -565,13 +563,8 @@ function renderGroups() {
         <span>typical app: <b>${m.typical != null ? pct(m.typical) : "–"}</b> ${starLabel()}</span><span>best app: <b>${m.best ? pct(m.best.share) : "–"}</b> ${starLabel()}</span>
         ${m.best ? `<span class="wide">best: ${esc(m.best.name)}</span>` : ""}
         ${m.big.length ? `<span class="wide">⚠ big players: ${esc(m.big.slice(0, 3).join(", "))}</span>` : ""}</div>` : "";
-    const badge = !m ? "" : m.opportunity == null ? `<span class="opp hard">too few reviews</span>`
-      : m.big.length ? `<span class="opp hard" title="A big company is in this market">hard to beat</span>`
-      : m.best.share >= 0.5 ? `<span class="opp" title="Even the best-rated competitor has ${pct(m.best.share)} ${starLabel()} recent reviews: nobody does this job well">open gap</span>`
-      : m.best.share >= 0.3 ? `<span class="opp mid" title="The best competitor still has ${pct(m.best.share)} ${starLabel()} recent reviews">some gap</span>`
-      : `<span class="opp hard" title="${esc(m.best.name)} keeps users happy (${pct(m.best.share)} ${starLabel()}): this job is already done well">solved</span>`;
     return `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
-      <div class="ghead"><h3>${esc(title)}</h3>${badge}</div>
+      <div class="ghead"><h3>${esc(title)}</h3></div>
       <div class="meta">${m ? `market filled ${ago(g.filled.at)}` : `${g.apps.length} app${g.apps.length > 1 ? "s" : ""} from the top 40 · score ${fmt(g.gapScore)}`}</div>
       ${stats}
       ${shown.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> <span class="nm">${esc(a.name)}${a.big ? '<span class="bigtag">BIG</span>' : ""}</span>
@@ -604,7 +597,7 @@ function renderGroups() {
   $("chosenApps").textContent = g ? `Will analyze: ${g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ")}` : gs.length ? "Click a group to pick it. Its apps with the most unhappy users are pre-selected. Fill a market first to compare against competitors." : "";
   $("jobsSub").textContent = !gs.length ? "Not grouped yet. Click “Group similar apps” in the bar at the bottom."
     : jobsOutdated() ? "These groups came from a different filter. Re-group to match the current one."
-    : gs.some((g) => g.market) ? "Filled markets are ranked: open gap = even the best competitor has many unhappy users; solved = someone already does the job well. Bigger markets rank higher; markets with a big company rank lower."
+    : gs.some((g) => g.market) ? "Filled markets come first, sorted by how unhappy even the best competitor's users are, weighted by market size."
     : "Each group starts with the 1–2 apps from your top 40. Fill a market to pull in its competitors and see if anyone does the job well.";
   if (S && $("nextBtn")) tabStatus();
 }

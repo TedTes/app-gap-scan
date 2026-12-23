@@ -53,7 +53,7 @@ button:disabled{opacity:.35;cursor:default}button.ghost{background:#fff;color:va
   .hide-sm{display:none}
   .groups{grid-template-columns:1fr}
   .head{align-items:flex-start}
-  .logpop{right:8px;left:8px;bottom:8px;width:auto}
+  .logpop{right:8px;left:8px;bottom:80px;width:auto}
 }
 .chartbox{height:440px;position:relative}
 .list{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:10px}
@@ -100,7 +100,7 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .tlink{font-size:12px;font-weight:500;color:var(--sub);padding:2px 6px;border-radius:6px;cursor:pointer}.tlink:hover{background:var(--bg);color:var(--ink)}
 .tstop{display:none;font-size:12px;font-weight:600;color:#b3261e;border:1px solid #f3c7c2;background:#fff;padding:2px 8px;border-radius:6px;cursor:pointer}.tab.busy .tstop{display:inline-block}.tstop:hover{background:#fdecea}
 .tab.failed small{color:#b3261e}
-.logpop{position:fixed;right:24px;bottom:24px;width:min(460px,calc(100vw - 48px));background:#18181b;color:#e4e4e7;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);z-index:20;padding:10px 12px}
+.logpop{position:fixed;right:24px;bottom:96px;width:min(460px,calc(100vw - 48px));background:#18181b;color:#e4e4e7;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);z-index:20;padding:10px 12px}
 .logpop[hidden]{display:none}.lp-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px}.lp-head b{font-weight:600}
 .x2{cursor:pointer;font-size:16px;line-height:1;padding:0 4px;color:#a1a1aa}.x2:hover{color:#fff}
 .logpop pre{margin:0;background:none;padding:0;max-height:180px;color:#d4d4d8}
@@ -134,9 +134,14 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 @media (max-width:640px){.sentence{font-size:15px;line-height:2}.pop{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:12px;min-width:0;width:auto}.mrow{min-width:0}.hright{width:100%}}
 
 /* action bar: filter sentence + next step */
-.actionbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:16px;position:sticky;top:8px;z-index:15}
-.actionbar .sentence{margin:0;flex:1 1 520px}
-.act{display:flex;align-items:center;gap:10px;margin-left:auto;padding-top:4px}
+.criteria{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px 14px;margin-top:16px}
+.criteria .sentence{margin:0 0 10px}
+.criteria .searchbox{margin:0}
+/* bottom bar: steps + next action, pinned to the bottom of the window */
+.actionbar{position:sticky;bottom:12px;z-index:15;margin-top:16px;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 28px rgba(0,0,0,.10)}
+.act{display:flex;align-items:center;gap:10px;flex:1}
+.act .stepper{margin-right:auto}
+.stepof{display:none;font-size:12px;color:var(--sub);white-space:nowrap}
 .split-btn{display:inline-flex}
 .nextbtn{position:relative;overflow:hidden;border-radius:9px 0 0 9px;white-space:nowrap;padding:9px 14px}
 .stepsbtn{border-radius:0 9px 9px 0;border-left:1px solid #3f3f46;padding:9px 10px}
@@ -175,7 +180,7 @@ section.panel{margin-top:12px}
 .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);margin-top:10px}
 .field input,.field select{font:inherit;font-size:13px;color:var(--ink);padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
 #popModel{width:min(360px,calc(100vw - 48px))}
-@media (max-width:640px){.actionbar{position:static;padding:10px 12px}.act{width:100%;margin-left:0;flex-wrap:wrap}.nextbtn{flex:1}.sp span{display:none}.stepper{width:100%;justify-content:space-between}.sp+.sp:before{width:24px;left:-26px}}
+@media (max-width:640px){.actionbar{bottom:8px;padding:8px 8px 8px 12px}.stepper{display:none}.stepof{display:block}.nextbtn{flex:1;min-width:0}.nextbtn span{overflow:hidden;text-overflow:ellipsis;max-width:100%}.criteria{padding:10px 12px 12px}}
 </style></head>
 <body><main>
 <header>
@@ -204,7 +209,7 @@ section.panel{margin-top:12px}
 </header>
 <div class="logpop" id="logpop" hidden><div class="lp-head"><b id="jobName">Log</b><span class="x2" id="closeLog" title="Close">×</span></div><pre id="log"></pre></div>
 
-<div class="actionbar">
+<div class="criteria">
   <div class="sentence" id="sentence">
     Show <span id="scopeAI">apps matching <b id="qText"></b></span><span id="scopeAll">apps in
     <span class="dd"><button class="tok" data-pop="popScope" id="tokScope"></button>
@@ -229,24 +234,14 @@ section.panel{margin-top:12px}
       </div></span>
     <input type="checkbox" id="aiOnly" hidden>
   </div>
-  <div class="act">
-    <nav class="stepper" id="stepper" aria-label="Steps">
-      <button class="sp keep" data-go="filter" data-k="filter"><i>1</i><span>Filter</span></button>
-      <button class="sp keep" data-go="jobs" data-k="jobs"><i>2</i><span>Group</span></button>
-      <button class="sp keep" data-go="jobs" data-k="reviews"><i>3</i><span>Analyze</span></button>
-      <button class="sp keep" data-go="results" data-k="results"><i>4</i><span>Results</span></button>
-    </nav>
-    <span class="actctl" id="actCtl" hidden><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span>
-    <button class="nextbtn" id="nextBtn"><span id="nextText">…</span><small id="nextCap"></small><i class="abar" id="actBar"></i></button>
-  </div>
+  <div class="searchbox"><input id="q" type="search" placeholder="Search all apps: ai, notes, vpn, budget…" autocomplete="off" aria-label="Search apps">
+    <button class="ghost small" id="storeSearch" hidden></button></div>
 </div>
 
 <section class="panel" data-panel="filter">
   <div class="split">
     <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
     <div>
-      <div class="searchbox"><input id="q" type="search" placeholder="Search all apps: ai, notes, vpn, budget…" autocomplete="off" aria-label="Search apps">
-        <button class="ghost small" id="storeSearch" hidden></button></div>
       <div class="head" style="margin-bottom:8px"><b id="passCount"></b></div>
       <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n">Ratings</th><th class="n" id="sigHead"></th><th class="n hide-sm">Score</th></tr></thead><tbody id="ranked"></tbody></table></div>
       <p class="note">Score = ratings × share of recent reviews with the chosen stars. Hover a row to find the app on the chart.</p>
@@ -267,6 +262,19 @@ section.panel{margin-top:12px}
   <p class="muted" id="noResults">No results yet. Group similar apps, pick a group, then analyze it.</p>
   <div class="tablewrap"><table id="resultsTable"><thead><tr><th>Theme</th><th style="width:20%" class="hide-sm"></th><th class="n">Reviews</th><th class="n" id="resStarsHead">1–2★</th><th class="n">Apps</th><th class="hide-sm">Example</th></tr></thead><tbody id="results"></tbody></table></div>
 </section>
+<div class="actionbar" id="actionbar">
+  <span class="stepof" id="stepOf"></span>
+  <div class="act">
+    <nav class="stepper" id="stepper" aria-label="Steps">
+      <button class="sp keep" data-go="filter" data-k="filter"><i>1</i><span>Filter</span></button>
+      <button class="sp keep" data-go="jobs" data-k="jobs"><i>2</i><span>Group</span></button>
+      <button class="sp keep" data-go="jobs" data-k="reviews"><i>3</i><span>Analyze</span></button>
+      <button class="sp keep" data-go="results" data-k="results"><i>4</i><span>Results</span></button>
+    </nav>
+    <span class="actctl" id="actCtl" hidden><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span>
+    <button class="nextbtn" id="nextBtn"><span id="nextText">…</span><small id="nextCap"></small><i class="abar" id="actBar"></i></button>
+  </div>
+</div>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -321,6 +329,8 @@ function tabStatus() {
     b.title = (busy === k ? prog : s2.text) || "";
   });
 
+  const order = ["filter", "jobs", "reviews", "results"];
+  $("stepOf").textContent = `Step ${Math.max(order.indexOf(busy), order.indexOf(here)) + 1} of 4`;
   const btn = $("nextBtn"), next = nextAction();
   $("nextText").textContent = busy ? prog : next.label;
   $("nextCap").textContent = busy ? "" : next.cap || "";

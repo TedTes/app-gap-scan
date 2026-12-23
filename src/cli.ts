@@ -16,6 +16,7 @@ const steps: Record<string, () => Promise<unknown>> = {
       ["Charts fallback (overall)", apple.fallbackUrl("top-free"), (j) => !!j?.feed?.results],
       ["Lookup API", apple.lookupUrl(["284882215"]), (j) => j?.resultCount > 0],
       ["Reviews feed", apple.reviewsUrl("284882215", 1), (j) => apple.parseReviews(j).length > 0],
+      ["Search API", apple.searchUrl("ai notes", 3), (j) => j?.resultCount > 0],
     ];
     for (const [name, url, valid] of checks) {
       const r = await getJSON(url, { tries: 1 });
@@ -35,10 +36,11 @@ const steps: Record<string, () => Promise<unknown>> = {
     console.log(`  Active: ${pipeline.getCategories().join(", ")}`);
     console.log(`  Available: ${Object.keys(ALL_CATEGORIES).filter((c) => !pipeline.getCategories().includes(c)).join(", ")}`);
   },
+  ai: () => pipeline.findAI(log),
   recent: () => pipeline.recent({ force: process.argv.includes("--force") }, log),
 
   async score() {
-    const ranked = pipeline.score({}, log);
+    const ranked = pipeline.score({ aiOnly: process.argv.includes("--ai") }, log);
     console.table(ranked.slice(0, 15).map((a) => ({
       app: a.name, category: a.category, ratings: a.ratingCount, stars: a.rating.toFixed(1),
       recentLow: a.recent ? Math.round(a.recent.share * 100) + "%" : "–", gapScore: a.gapScore,
@@ -46,7 +48,7 @@ const steps: Record<string, () => Promise<unknown>> = {
   },
 
   async classify() {
-    const { groups } = await pipeline.classifyTop({}, log);
+    const { groups } = await pipeline.classifyTop({ aiOnly: process.argv.includes("--ai") }, log);
     console.table(groups.slice(0, 15).map((g) => ({ job: g.job, apps: g.apps.length, gapScore: g.gapScore, examples: g.apps.slice(0, 3).map((a) => a.name).join(", ") })));
     console.log('\n  Next: npm run analyze  (top job)  or  npm run analyze -- --job="ai chat assistant"');
   },

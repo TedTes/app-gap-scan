@@ -17,7 +17,8 @@
     "report": "tsx src/cli.ts report",
     "all": "tsx src/cli.ts all",
     "typecheck": "tsc -p .",
-    "categories": "tsx src/cli.ts categories"
+    "categories": "tsx src/cli.ts categories",
+    "ai": "tsx src/cli.ts ai"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

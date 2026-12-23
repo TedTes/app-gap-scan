@@ -48,7 +48,8 @@ function state() {
       eligible: apps.filter((a) => a.ratingCount >= RECENT_MIN_RATINGS).length,
       lastChecked: apps.map((a) => a.recent?.checkedAt).filter(Boolean).sort().pop() ?? null,
     },
-    apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount, low: hasRecent(a) ? a.recent!.share : null })),
+    ai: { tagged: apps.some((a) => a.ai !== undefined), core: apps.filter((a) => a.ai === "core").length, fromSearch: apps.filter((a) => a.source === "search").length },
+    apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount, low: hasRecent(a) ? a.recent!.share : null, ai: a.ai === "core", search: a.source === "search" })),
     groups: (read<JobGroup[]>("data/groups.json") || []).map((g) => ({
       job: g.job, gapScore: g.gapScore,
       apps: g.apps.map((a) => ({ id: a.id, name: a.name, rating: a.rating, ratingCount: a.ratingCount, gapScore: a.gapScore, low: a.recent?.share ?? null })),
@@ -89,6 +90,7 @@ http.createServer(async (req, res) => {
       const jobs: Record<string, [string, (log: Log) => Promise<unknown>]> = {
         "/api/collect": ["Collecting apps", (log) => pipeline.collect(log)],
         "/api/categories/add": ["Adding " + b.name, (log) => pipeline.addCategory(String(b.name), log)],
+        "/api/ai": ["Finding AI apps", (log) => pipeline.findAI(log)],
         "/api/recent": ["Checking recent reviews", (log) => pipeline.recent({ force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
         "/api/analyze": ["Analyzing reviews", (log) => pipeline.analyze(b, log)],

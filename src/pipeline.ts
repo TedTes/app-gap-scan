@@ -1,6 +1,6 @@
 // The steps, shared by the terminal commands (cli.ts) and the browser UI (server.ts).
 import fs from "node:fs";
-import { ALL_CATEGORIES, DEFAULT_CATEGORIES, CHART_FEEDS, CLASSIFY_TOP, REVIEW_PAGES, DELAY_MS, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
+import { ALL_CATEGORIES, DEFAULT_CATEGORIES, AI_CATEGORIES, AI_SEARCH_TERMS, SEARCH_DELAY_MS, CHART_FEEDS, CLASSIFY_TOP, REVIEW_PAGES, DELAY_MS, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
 import * as apple from "./apple.ts";
 import { filterRank, groupByJob } from "./score.ts";
 import { classify } from "./classify.ts";
@@ -47,7 +47,7 @@ export async function collect(log: Log = console.log, only?: string[]): Promise<
   const fresh: App[] = details
     .map((a) => ({ ...a, category: byId.get(a.id) || a.genreIds.map((g) => genreToCat[g]).find(Boolean) || null }))
     .filter((a) => a.category)
-    .map((a) => ({ ...a, recent: oldById.get(a.id)?.recent })); // keep earlier recent signals
+    .map((a) => ({ ...a, source: "chart" as const, recent: oldById.get(a.id)?.recent })); // keep earlier recent signals
   // A partial collect keeps everything else; a full one replaces the list.
   const freshIds = new Set(fresh.map((a) => a.id));
   const apps = only ? [...old.filter((a) => !freshIds.has(a.id)), ...fresh] : fresh;
@@ -64,6 +64,46 @@ export async function addCategory(name: string, log: Log = console.log): Promise
   await collect(log, [name]);
   if (load<App[]>("apps.json").some((a) => a.recent)) await recent({}, log); // only apps not checked yet
   log(`Added ${name}.`);
+}
+
+// Find AI apps: (1) charts of the categories where AI apps cluster, (2) tag every app from its
+// name and description, (3) App Store searches for AI apps outside the charts, then (4) check
+// recent reviews for the new ones. Free, no Claude. Your category chips are left unchanged.
+export async function findAI(log: Log = console.log): Promise<void> {
+  const genreToCat = Object.fromEntries(Object.entries(ALL_CATEGORIES).map(([k, v]) => [String(v), k]));
+  let apps = has("apps.json") ? load<App[]>("apps.json") : [];
+
+  const missing = AI_CATEGORIES.filter((c) => !apps.some((a) => a.category === c));
+  if (missing.length) { log(`Fetching charts for ${missing.join(", ")}…`); apps = await collect(log, missing); }
+
+  const untagged = apps.filter((a) => a.ai === undefined);
+  if (untagged.length) {
+    log(`Reading descriptions of ${untagged.length} apps to tag AI apps…`);
+    const fresh = new Map((await apple.lookup(untagged.map((a) => a.id), log)).map((d) => [d.id, d]));
+    apps = apps.map((a) => { const d = fresh.get(a.id); return d ? { ...a, ...d, category: a.category, source: a.source ?? "chart", recent: a.recent } : a; });
+    save("apps.json", apps);
+  }
+
+  const known = new Set(apps.map((a) => a.id));
+  let added = 0;
+  for (let i = 0; i < AI_SEARCH_TERMS.length; i++) {
+    checkStop();
+    const term = AI_SEARCH_TERMS[i];
+    const r = await apple.search(term);
+    const fresh: App[] = r.apps
+      .filter((a) => !known.has(a.id) && a.ai === "core")
+      .map((a): App => ({ ...a, category: a.genreIds.map((g) => genreToCat[g]).find(Boolean) || null, source: "search" }))
+      .filter((a) => !!a.category);
+    fresh.forEach((a) => known.add(a.id));
+    apps.push(...fresh); added += fresh.length;
+    save("apps.json", apps);
+    log(`searched ${i + 1}/${AI_SEARCH_TERMS.length} · "${term}": ${r.ok ? `+${fresh.length} new` : `failed (HTTP ${r.status})`}`);
+    await sleep(SEARCH_DELAY_MS);
+  }
+  const core = apps.filter((a) => a.ai === "core").length;
+  log(`${core} AI apps in total (${added} found through search).`);
+  await recent({}, log); // only apps not checked yet
+  log("AI apps ready.");
 }
 
 // Remove a category from the list. Its data stays on disk, so adding it back is instant.
@@ -97,7 +137,8 @@ export async function recent({ force = false } = {}, log: Log = console.log): Pr
 
 // 3. Filter + rank with plain code.
 export function score(opts: FilterOptions = {}, log: Log = console.log): RankedApp[] {
-  const ranked = filterRank(load<App[]>("apps.json"), { ...opts, categories: opts.categories ?? getCategories() });
+  const categories = opts.aiOnly ? null : opts.categories ?? getCategories();
+  const ranked = filterRank(load<App[]>("apps.json"), { ...opts, categories });
   log(`${ranked.length} apps pass the filter`);
   save("ranked.json", ranked);
   return ranked;

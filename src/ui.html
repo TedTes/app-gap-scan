@@ -50,6 +50,15 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .panel[hidden]{display:none}section.panel{margin-top:6px}
 .next{display:flex;justify-content:flex-end;margin-top:14px}
 .tab{position:relative;overflow:hidden}
+.vsep{width:1px;align-self:stretch;background:var(--line)}.small{padding:5px 10px;font-size:13px}
+.sw{position:relative;display:inline-block;width:34px;height:20px;flex:none}.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;background:#d4d4d8;border-radius:99px;cursor:pointer;transition:background .2s}
+.sw span:before{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw input:checked+span{background:var(--accent)}.sw input:checked+span:before{transform:translateX(14px)}
+.sw input:disabled+span{opacity:.4;cursor:default}
+#catRow.off{opacity:.45;pointer-events:none}
+.tag{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.02em;padding:0 5px;border-radius:4px;margin-left:6px;vertical-align:1px;background:#eef2ff;color:#3730a3}
+.tag.s{background:#ecfdf5;color:#065f46}
 .tbar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent);transition:width .5s ease}
 .tbar.indet{width:30%;animation:slide 1.2s ease-in-out infinite}
 @keyframes slide{0%{left:-30%}100%{left:100%}}
@@ -86,10 +95,14 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
     <div class="ctl" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.8" step="0.05"> <b id="minLowV"></b> 1–2★</div>
     <div class="ctl" id="thrStars">At most <input type="range" id="maxStars" min="2.5" max="4.8" step="0.05"> <b id="maxStarsV"></b> stars</div>
     <div class="ctl">Min ratings <select id="minRatings"></select></div>
+
   </div>
   <div class="controls" style="margin-top:-6px">
-    <div class="ctl">Categories</div>
-    <div class="chips" id="catChips"></div>
+    <div class="ctl"><label class="sw"><input type="checkbox" id="aiOnly"><span></span></label> <b style="min-width:0">AI apps only</b>
+      <span class="muted" id="aiInfo"></span><button class="ghost small" id="aiBtn" title="Fetches the charts where AI apps cluster, tags every app from its description, and searches the App Store for AI apps outside the charts. Free, no Claude.">Find AI apps</button></div>
+    <span class="vsep"></span>
+    <div class="ctl" id="catRow"><span>Categories</span>
+    <div class="chips" id="catChips"></div></div>
   </div>
   <div class="split">
     <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
@@ -184,10 +197,15 @@ function renderControls() {
     + `<div class="menu" id="catMenu" hidden><div class="hint">Fetches its top apps and checks their recent reviews (free, ~2–3 min)</div>`
     + others.map((c) => `<button data-add="${esc(c)}">${esc(c)}</button>`).join("") + `</div>`;
   $("sigHead").textContent = signal === "recent" ? "Recent 1–2★" : "Stars";
+  $("aiOnly").disabled = !S.ai.tagged;
+  $("aiInfo").textContent = S.ai.tagged ? `${fmt(S.ai.core)} AI apps${S.ai.fromSearch ? ` · ${fmt(S.ai.fromSearch)} via search` : ""}` : "";
+  $("aiBtn").textContent = S.ai.tagged ? "Find more AI apps" : "Find AI apps";
+  $("catRow").classList.toggle("off", $("aiOnly").checked);
+  $("catRow").title = $("aiOnly").checked ? "The AI view covers all categories" : "";
 }
 
 function opts() {
-  return { signal, minRatings: +$("minRatings").value, maxStars: +$("maxStars").value, minLowShare: +$("minLow").value, categories: [...cats], limit: S.defaults.limit };
+  return { signal, minRatings: +$("minRatings").value, maxStars: +$("maxStars").value, minLowShare: +$("minLow").value, categories: [...cats], aiOnly: $("aiOnly").checked, limit: S.defaults.limit };
 }
 const unhappy = (a) => signal === "recent" ? a.low : (5 - a.rating) / 4;
 const gap = (a) => Math.round(a.ratingCount * unhappy(a));
@@ -195,20 +213,21 @@ const gap = (a) => Math.round(a.ratingCount * unhappy(a));
 function filter() {
   const o = opts();
   $("maxStarsV").textContent = o.maxStars.toFixed(2); $("minLowV").textContent = pct(o.minLowShare);
-  const ok = (a) => a.ratingCount >= o.minRatings && a.rating > 0 && cats.has(a.category) &&
+  const inScope = (a) => (o.aiOnly ? a.ai : cats.has(a.category));
+  const ok = (a) => a.ratingCount >= o.minRatings && a.rating > 0 && inScope(a) &&
     (signal === "recent" ? a.low != null && a.low >= o.minLowShare : a.rating <= o.maxStars);
   const pass = S.apps.filter(ok).map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => b.gap - a.gap);
   const ids = new Set(pass.map((a) => a.id));
-  const inCats = S.apps.filter((a) => cats.has(a.category)).length;
+  const inCats = S.apps.filter(inScope).length;
   $("passCount").textContent = `${pass.length} of ${fmt(inCats)} apps pass · top ${Math.min(S.defaults.limit, pass.length)} go to step 2`;
   $("ranked").innerHTML = pass.slice(0, 60).map((a, i) => `<tr data-id="${a.id}"><td class="muted">${i + 1}</td>
-    <td>${esc(a.name)}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
+    <td>${esc(a.name)}${a.ai && !o.aiOnly ? '<span class="tag">AI</span>' : ""}${a.search ? '<span class="tag s">search</span>' : ""}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
     <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(a.low) : a.rating.toFixed(2)}</span></td><td class="n">${fmt(a.gap)}</td></tr>`).join("")
     || `<tr><td colspan="5" class="muted">No apps pass. Loosen the filter.</td></tr>`;
   document.querySelectorAll("#ranked tr[data-id]").forEach((tr) => { tr.onmouseenter = () => highlight(tr.dataset.id); tr.onmouseleave = () => highlight(null); });
 
   const yv = (a) => signal === "recent" ? Math.round(a.low * 100) : +a.rating.toFixed(2);
-  const base = S.apps.filter((a) => a.ratingCount > 0 && a.rating > 0 && cats.has(a.category) && (signal !== "recent" || a.low != null));
+  const base = S.apps.filter((a) => a.ratingCount > 0 && a.rating > 0 && inScope(a) && (signal !== "recent" || a.low != null));
   const pt = (a) => ({ x: a.ratingCount, y: yv(a), name: a.name, id: a.id });
   const data = { datasets: [
     { label: "Highlighted", data: [], backgroundColor: "#18181b", pointRadius: 8, order: 0 },
@@ -320,7 +339,8 @@ function renderRecentInfo() {
 // without touching the controls (they stay disabled until the job ends).
 async function refreshLive() {
   const fresh = await (await fetch("/api/state")).json();
-  S.apps = fresh.apps; S.recent = fresh.recent;
+  S.apps = fresh.apps; S.recent = fresh.recent; S.ai = fresh.ai;
+  $("aiInfo").textContent = S.ai.tagged ? `${fmt(S.ai.core)} AI apps${S.ai.fromSearch ? ` · ${fmt(S.ai.fromSearch)} via search` : ""}` : "";
   renderRecentInfo(); filter(); tabStatus();
 }
 
@@ -343,6 +363,8 @@ $("catChips").onclick = async (e) => {
 };
 document.addEventListener("click", (e) => { if (!e.target.closest("#catChips")) { const m = $("catMenu"); if (m) m.hidden = true; } });
 ["minRatings", "maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", filter));
+$("aiOnly").onchange = () => { renderControls(); filter(); tabStatus(); };
+$("aiBtn").onclick = () => run("/api/ai", {}, { step: "filter" });
 $("recentBtn").onclick = () => run("/api/recent", { force: S.recent.attempted > 0 }, { step: "filter" });
 $("classifyBtn").onclick = () => { chosen = null; picked = new Set(); run("/api/classify", opts(), { step: "jobs" }); };
 $("analyzeBtn").onclick = () => run("/api/analyze", { job: chosen, appIds: [...picked] }, { step: "reviews", then: "results" });

@@ -44,6 +44,7 @@ npm run ui        # opens http://localhost:4321
 Start `npm run ui` in the same terminal where you set the key. Then on the page:
 
 1. **Filter.** Use the category chips to remove a category (×) or add any other App Store category (**+ Add category**, ~2–3 min to fetch). Click **Check recent reviews** once (free, ~8 min): for every app with 5K+ ratings it reads the latest ~50 reviews and measures the share that are 1–2★. Then set the minimum ratings and the 1–2★ threshold. The chart and list update instantly.
+   **AI apps:** click **Find AI apps** (free, ~10 min the first time). It fetches the charts where AI apps cluster (Photo & Video, Education, Graphics & Design…), tags every app as AI from its name and description, and searches the App Store for ~20 AI terms ("ai notes", "ai tutor", "ai headshot"…) to find AI apps outside the top charts. Then switch on **AI apps only**: the chart, list and next steps cover AI apps across all categories.
 2. **Sort into jobs.** One Claude call removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do, e.g. "ai chat assistant".
 3. **Read the reviews.** Pick a job and its apps (top 5 are pre-selected). Reviews are fetched, Claude tags each one, code counts.
 4. **Results.** Problems ranked by how many reviews mention them, and how many of the apps share each one.
@@ -55,6 +56,7 @@ Start `npm run ui` in the same terminal where you set the key. Then on the page:
 | Step | What it does | Uses Claude? |
 |---|---|---|
 | `npm run collect` | Top free + paid apps per category, plus details | no |
+| `npm run ai` | Find and tag AI apps (charts, descriptions, App Store search) | no |
 | `npm run recent` | Share of 1–2★ in each app's latest ~50 reviews (`-- --force` to redo) | no |
 | `npm run categories -- --add=Travel` | Add a category (`--remove=Finance` to remove; no flag lists them) | no |
 | `npm run score` | Keeps apps with 20K+ ratings and 60%+ recent 1–2★, ranks by gap score | no |
@@ -63,7 +65,9 @@ Start `npm run ui` in the same terminal where you set the key. Then on the page:
 | `npm run report` | Rebuilds `report.html` | no |
 | `npm run typecheck` | TypeScript type check | no |
 
-`npm run analyze -- --job="ai chat assistant"` picks a specific job.
+`npm run analyze -- --job="ai chat assistant"` picks a specific job. Add `-- --ai` to `score` or `classify` for AI apps only.
+
+Search terms and AI categories are in `src/config.ts` (`AI_SEARCH_TERMS`, `AI_CATEGORIES`).
 
 **Gap score** = number of ratings × share of recent reviews that are 1–2★. Lots of users and lots of recent complaints both push it up.
 

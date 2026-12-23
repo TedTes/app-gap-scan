@@ -17,7 +17,7 @@ export function filterRank(apps: App[], opts: FilterOptions = {}): RankedApp[] {
   const signal = opts.signal ?? (apps.some(hasRecent) ? SIGNAL : "stars");
   return apps
     .filter((a) => a.ratingCount >= minRatings && a.rating > 0)
-    .filter((a) => !categories || (a.category !== null && categories.includes(a.category)))
+    .filter((a) => (opts.aiOnly ? a.ai === "core" : !categories || (a.category !== null && categories.includes(a.category))))
     .filter((a) => (signal === "recent" ? hasRecent(a) && a.recent!.share >= minLowShare : a.rating <= maxStars))
     .map((a) => {
       const months = Math.round(monthsSince(a.lastUpdate));

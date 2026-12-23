@@ -13,6 +13,15 @@ export const ALL_CATEGORIES: Record<string, number> = {
 // The categories a fresh scan starts with. The UI saves your own list in data/settings.json.
 export const DEFAULT_CATEGORIES = ["Productivity", "Business", "Finance", "Health & Fitness", "Utilities"];
 
+// AI apps: categories where they cluster, and App Store searches that find ones outside the charts.
+export const AI_CATEGORIES = ["Productivity", "Photo & Video", "Education", "Graphics & Design", "Utilities", "Business"];
+export const AI_SEARCH_TERMS = [
+  "ai assistant", "ai chat", "ai chatbot", "ai notes", "ai note taker", "ai meeting notes", "ai writer",
+  "ai email", "ai photo editor", "ai headshot", "ai image generator", "ai video", "ai voice",
+  "ai translator", "ai tutor", "ai homework", "ai scanner", "ai fitness coach", "ai journal", "ai planner",
+];
+export const SEARCH_DELAY_MS = Number(process.env.SEARCH_DELAY_MS ?? 3200); // Apple allows ~20 searches/min
+
 export const CHART_FEEDS = ["topfreeapplications", "toppaidapplications"] as const;
 export const CHART_LIMIT = 100;
 

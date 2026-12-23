@@ -12,6 +12,12 @@ export interface App {
   lastUpdate: string | null;
   released: string | null;
   url: string | null;
+  /** First ~300 characters of the App Store description. */
+  blurb?: string;
+  /** "core" = an AI app (name or opening of description), "mentions" = mentions AI somewhere, null = no AI. */
+  ai?: "core" | "mentions" | null;
+  /** Where the app came from: a top chart or an App Store search. */
+  source?: "chart" | "search";
   /** Share of 1–2★ ratings in the latest reviews (filled by the `recent` step). */
   recent?: RecentSignal;
 }
@@ -31,6 +37,7 @@ export interface FilterOptions {
   maxStars?: number;      // used when signal = "stars"
   minLowShare?: number;   // used when signal = "recent", 0–1
   categories?: string[] | null;
+  aiOnly?: boolean;        // only AI apps, across all categories
   limit?: number;
 }
 

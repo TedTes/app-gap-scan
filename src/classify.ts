@@ -12,7 +12,7 @@ export async function classify(apps: RankedApp[]): Promise<{ classified: Classif
     '- job: 2-4 lowercase words for the job it does (e.g. "ai chat assistant", "ad blocker", "vpn", "habit tracker", ' +
     '"pdf editor"). Use exactly the same words for apps that do the same job.\n' +
     'Return JSON only: [{"id":"...","kind":"product","job":"ai chat assistant"}]';
-  const input = apps.map((a) => ({ id: a.id, name: a.name, developer: a.developer, category: a.category }));
+  const input = apps.map((a) => ({ id: a.id, name: a.name, developer: a.developer, category: a.category, about: (a.blurb || "").slice(0, 160) }));
   const { text, usage } = await ask(system, JSON.stringify(input), { maxTokens: 8000 });
   const rows = parseJSON<{ id: string; kind: string; job: string }[]>(text);
   const byId = Object.fromEntries(rows.map((r) => [String(r.id), r]));

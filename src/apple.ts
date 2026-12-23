@@ -32,16 +32,18 @@ export async function fallbackIds(): Promise<string[]> {
 // Lookup: details for many apps per call.
 export const lookupUrl = (ids: string[]) => `https://itunes.apple.com/lookup?id=${ids.join(",")}&country=${COUNTRY}`;
 
-export async function lookup(ids: string[], log: (m: string) => void = () => {}): Promise<Omit<App, "category">[]> {
-  const out: any[] = [];
-  for (const group of chunk(ids, 50)) {
-    checkStop();
-    const r = await getJSON(lookupUrl(group));
-    if (r.ok) out.push(...asArray(r.json?.results));
-    else log(`lookup failed (HTTP ${r.status}) for ${group.length} ids`);
-    await sleep(DELAY_MS);
-  }
-  return out.map((a) => ({
+// "core": the app is about AI (in its name, or the opening of its description).
+// "mentions": AI appears somewhere in the description. Plain pattern matching, no model.
+const AI_IN_NAME = /\b(AI|A\.I\.)\b|GPT|[Cc]hat ?[Bb]ot|\bLLM\b/;
+const AI_IN_TEXT = /\b(AI|A\.I\.)\b|GPT|[Cc]hat ?[Bb]ot|\bLLM\b|[Aa]rtificial [Ii]ntelligence|AI-powered|[Mm]achine [Ll]earning/;
+export function aiTag(name: string, description: string): App["ai"] {
+  if (AI_IN_NAME.test(name || "") || AI_IN_TEXT.test((description || "").slice(0, 400))) return "core";
+  return AI_IN_TEXT.test(description || "") ? "mentions" : null;
+}
+
+type Details = Omit<App, "category">;
+function toApp(a: any): Details {
+  return {
     id: String(a.trackId),
     name: a.trackName,
     developer: a.sellerName,
@@ -54,7 +56,31 @@ export async function lookup(ids: string[], log: (m: string) => void = () => {})
     lastUpdate: a.currentVersionReleaseDate || null,
     released: a.releaseDate || null,
     url: a.trackViewUrl || null,
-  }));
+    blurb: String(a.description || "").replace(/\s+/g, " ").slice(0, 300),
+    ai: aiTag(a.trackName, a.description),
+  };
+}
+
+export async function lookup(ids: string[], log: (m: string) => void = () => {}): Promise<Details[]> {
+  const out: any[] = [];
+  for (const group of chunk(ids, 50)) {
+    checkStop();
+    const r = await getJSON(lookupUrl(group));
+    if (r.ok) out.push(...asArray(r.json?.results));
+    else log(`lookup failed (HTTP ${r.status}) for ${group.length} ids`);
+    await sleep(DELAY_MS);
+  }
+  return out.map(toApp);
+}
+
+// App Store search: same fields as the lookup. Finds apps outside the top charts.
+export const searchUrl = (term: string, limit = 200) =>
+  `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=software&country=${COUNTRY}&limit=${limit}`;
+
+export async function search(term: string): Promise<{ ok: boolean; status: number; apps: Details[] }> {
+  const r = await getJSON(searchUrl(term));
+  if (!r.ok) return { ok: false, status: r.status, apps: [] };
+  return { ok: true, status: r.status, apps: asArray<any>(r.json?.results).filter((a) => a.trackId).map(toApp) };
 }
 
 // Reviews: recent reviews, ~50 per page.

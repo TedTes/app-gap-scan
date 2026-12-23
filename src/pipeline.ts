@@ -69,7 +69,7 @@ export async function addCategory(name: string, log: Log = console.log): Promise
 // Find AI apps: (1) charts of the categories where AI apps cluster, (2) tag every app from its
 // name and description, (3) App Store searches for AI apps outside the charts, then (4) check
 // recent reviews for the new ones. Free, no Claude. Your category chips are left unchanged.
-export async function findAI(log: Log = console.log): Promise<void> {
+export async function findAI(log: Log = console.log, { recheck = false } = {}): Promise<void> {
   const genreToCat = Object.fromEntries(Object.entries(ALL_CATEGORIES).map(([k, v]) => [String(v), k]));
   let apps = has("apps.json") ? load<App[]>("apps.json") : [];
 
@@ -102,7 +102,8 @@ export async function findAI(log: Log = console.log): Promise<void> {
   }
   const core = apps.filter((a) => a.ai === "core").length;
   log(`${core} AI apps in total (${added} found through search).`);
-  await recent({}, log); // only apps not checked yet
+  // First run: only apps not checked yet. Re-check: refresh every AI app.
+  await recent({ force: recheck, aiOnly: recheck }, log);
   log("AI apps ready.");
 }
 
@@ -114,11 +115,12 @@ export function removeCategory(name: string): string[] {
 }
 
 // 2. Recent dissatisfaction: share of 1–2★ in each app's latest ~50 reviews. Free, no Claude.
-export async function recent({ force = false } = {}, log: Log = console.log): Promise<App[]> {
+export async function recent({ force = false, aiOnly = false } = {}, log: Log = console.log): Promise<App[]> {
   const apps = load<App[]>("apps.json");
   const weekAgo = Date.now() - 7 * 864e5;
-  const todo = apps.filter((a) => a.ratingCount >= RECENT_MIN_RATINGS && (force || !a.recent || new Date(a.recent.checkedAt).getTime() < weekAgo));
-  log(`Checking recent reviews for ${todo.length} apps (${RECENT_MIN_RATINGS.toLocaleString()}+ ratings)…`);
+  const todo = apps.filter((a) => a.ratingCount >= RECENT_MIN_RATINGS && (!aiOnly || a.ai === "core") &&
+    (force || !a.recent || new Date(a.recent.checkedAt).getTime() < weekAgo));
+  log(`Checking recent reviews for ${todo.length} ${aiOnly ? "AI " : ""}apps (${RECENT_MIN_RATINGS.toLocaleString()}+ ratings)…`);
   let done = 0;
   for (const a of todo) {
     if (done) {

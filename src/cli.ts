@@ -36,7 +36,7 @@ const steps: Record<string, () => Promise<unknown>> = {
     console.log(`  Active: ${pipeline.getCategories().join(", ")}`);
     console.log(`  Available: ${Object.keys(ALL_CATEGORIES).filter((c) => !pipeline.getCategories().includes(c)).join(", ")}`);
   },
-  ai: () => pipeline.findAI(log),
+  ai: () => pipeline.findAI(log, { recheck: process.argv.includes("--recheck") }),
   recent: () => pipeline.recent({ force: process.argv.includes("--force") }, log),
 
   async score() {

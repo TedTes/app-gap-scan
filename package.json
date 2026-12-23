@@ -1,0 +1,16 @@
+{
+  "name": "app-gap-scan",
+  "version": "1.0.0",
+  "description": "Find App Store categories where many users are unhappy, then read their reviews to find the shared problem.",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "doctor": "node src/cli.js doctor",
+    "collect": "node src/cli.js collect",
+    "score": "node src/cli.js score",
+    "reviews": "node src/cli.js reviews",
+    "label": "node src/cli.js label",
+    "report": "node src/cli.js report",
+    "all": "node src/cli.js all"
+  }
+}

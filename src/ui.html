@@ -1,120 +1,183 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>App gap scan</title>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App gap scan</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-:root{--ink:#1d1d1f;--sub:#6e6e73;--line:#e8e8ed;--bg:#fafafa;--accent:#e8743b;--ok:#1d8a5f}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
-main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
-h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 4px}.sub{color:var(--sub);margin:0 0 14px;font-size:14px}
-section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px}
-.step{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;text-align:center;line-height:22px;margin-right:8px}
-.row{display:flex;gap:22px;flex-wrap:wrap;align-items:center}
-label{font-size:14px;color:var(--sub)}select,input[type=range]{vertical-align:middle}
-.cats label{margin-right:12px;color:var(--ink)}
-button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:9px 16px;background:var(--ink);color:#fff;cursor:pointer}
+:root{--ink:#18181b;--sub:#71717a;--line:#e4e4e7;--bg:#f6f6f7;--card:#fff;--accent:#e8743b;--accent-soft:#fdf0e8}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}h2{font-size:15px;margin:0}.sub{color:var(--sub);margin:2px 0 0;font-size:13px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:14px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.n-badge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:600;margin-right:8px}
+.controls{display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:10px 12px;background:var(--bg);border-radius:10px;margin-bottom:14px}
+.ctl{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:13px}.ctl b{color:var(--ink);min-width:40px}
+.ctl[hidden]{display:none}
+select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{background:#fff;color:var(--sub);border:0;border-radius:0;padding:5px 10px;font-weight:500}.seg button.on{background:var(--ink);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;user-select:none;font-size:13px;background:#fff}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:#9a3f12}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:8px 14px;background:var(--ink);color:#fff;cursor:pointer}
 button:disabled{opacity:.35;cursor:default}button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
-table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
-th{color:var(--sub);font-weight:600}.n{text-align:right;white-space:nowrap}
-.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.g{border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}.g.on{border-color:var(--accent);box-shadow:0 0 0 2px #e8743b33}
-.g h3{margin:0;font-size:15px}.g .meta{color:var(--sub);font-size:13px;margin-bottom:6px}.g label{display:block;color:var(--ink);font-size:13px}
-pre{background:#f4f4f6;border-radius:10px;padding:12px;font-size:12.5px;max-height:220px;overflow:auto;margin:12px 0 0;white-space:pre-wrap}
-.bar{height:8px;background:var(--accent);border-radius:4px}.muted{color:var(--sub)}.warn{color:#b3261e}
-.ex{color:var(--sub);font-style:italic}
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+.chartbox{height:440px;position:relative}
+.list{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+thead th{position:sticky;top:0;background:#fff;color:var(--sub);font-weight:600;font-size:12px;z-index:1}
+tbody tr.hl{background:var(--accent-soft)}.n{text-align:right;white-space:nowrap}.cat{color:var(--sub);font-size:12px}
+.pill{display:inline-block;min-width:38px;text-align:center;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:600;background:#f4f4f5}
+.pill.hot{background:#fde3d4;color:#9a3f12}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.g{border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:#fff}.g.on{border-color:var(--accent);box-shadow:0 0 0 3px #e8743b26}
+.g h3{margin:0;font-size:14px}.g .meta{color:var(--sub);font-size:12px;margin:2px 0 8px}.g label{display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0}
+.g label span.m{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}
+pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-size:12px;max-height:200px;overflow:auto;margin:12px 0 0;white-space:pre-wrap}
+.bar{height:8px;background:var(--accent);border-radius:4px}.muted{color:var(--sub)}.warn{color:#b3261e;margin-top:8px}
+.ex{color:var(--sub);font-style:italic}.note{font-size:12px;color:var(--sub);margin-top:8px}
 </style></head>
 <body><main>
-<h1>Where are many users unhappy?</h1>
-<p class="sub" id="summary">Loading…</p>
+<header>
+  <div><h1>Where are many users unhappy?</h1><p class="sub" id="summary">Loading…</p></div>
+  <button class="ghost" onclick="window.open('/report','_blank')">Open report</button>
+</header>
 <p class="warn" id="keywarn" hidden>ANTHROPIC_API_KEY isn't set in the terminal that started this page. Steps 2 and 3 need it.</p>
 
 <section>
-  <h2><span class="step">1</span>Filter: lots of users, clearly unhappy</h2>
-  <p class="sub">Plain code, instant, free. Orange dots pass the filter.</p>
-  <div class="row">
-    <label>Min ratings <select id="minRatings"></select></label>
-    <label>Max stars <input type="range" id="maxStars" min="2.5" max="4.6" step="0.1"> <b id="maxStarsV"></b></label>
-    <span class="muted" id="passCount"></span>
+  <div class="head">
+    <div><h2><span class="n-badge">1</span>Filter: lots of users, clearly unhappy</h2><p class="sub">Plain code, instant, free.</p></div>
+    <div><span class="muted" id="recentInfo"></span> <button class="ghost" id="recentBtn">Check recent reviews</button></div>
   </div>
-  <div class="row cats" id="cats" style="margin-top:10px"></div>
-  <div style="height:340px;margin-top:12px"><canvas id="chart"></canvas></div>
-  <table style="margin-top:12px"><thead><tr><th>#</th><th>App</th><th>Category</th><th class="n">Ratings</th><th class="n">Stars</th><th class="n">Gap score</th></tr></thead><tbody id="ranked"></tbody></table>
+  <div class="controls">
+    <div class="ctl">Unhappy by <span class="seg" id="signal"><button data-v="recent">Recent 1–2★ share</button><button data-v="stars">Average stars</button></span></div>
+    <div class="ctl" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.8" step="0.05"> <b id="minLowV"></b> 1–2★</div>
+    <div class="ctl" id="thrStars">At most <input type="range" id="maxStars" min="2.5" max="4.8" step="0.05"> <b id="maxStarsV"></b> stars</div>
+    <div class="ctl">Min ratings <select id="minRatings"></select></div>
+    <div class="chips" id="cats"></div>
+  </div>
+  <div class="split">
+    <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
+    <div>
+      <div class="head" style="margin-bottom:8px"><b id="passCount"></b></div>
+      <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n">Ratings</th><th class="n" id="sigHead"></th><th class="n">Gap score</th></tr></thead><tbody id="ranked"></tbody></table></div>
+      <p class="note">Gap score = ratings × how unhappy. Hover a row to find the app on the chart.</p>
+    </div>
+  </div>
 </section>
 
 <section>
-  <h2><span class="step">2</span>Sort the top apps into jobs</h2>
-  <p class="sub">Claude removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do. One call.</p>
-  <button id="classifyBtn">Sort top <span id="limitV"></span> apps with Claude</button>
-  <div id="groups" class="groups" style="margin-top:14px"></div>
-  <p class="sub" id="companions" style="margin-top:10px"></p>
+  <div class="head">
+    <div><h2><span class="n-badge">2</span>Sort the top apps into jobs</h2><p class="sub">One Claude call removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div>
+    <button id="classifyBtn">Sort top <span id="limitV"></span> with Claude</button>
+  </div>
+  <div id="groups" class="groups"></div>
+  <p class="note" id="companions"></p>
 </section>
 
 <section>
-  <h2><span class="step">3</span>Read the reviews</h2>
-  <p class="sub">Fetches recent reviews for the selected apps. Claude builds one problem list and tags every review; code does the counting.</p>
-  <button id="analyzeBtn" disabled>Analyze selected job</button> <span class="muted" id="sel"></span>
+  <div class="head">
+    <div><h2><span class="n-badge">3</span>Read the reviews</h2><p class="sub">Recent reviews for the selected apps. Claude builds one problem list and tags every review; code does the counting.</p></div>
+    <div><span class="muted" id="sel"></span> <button id="analyzeBtn" disabled>Analyze</button></div>
+  </div>
   <pre id="log" hidden></pre>
 </section>
 
 <section id="resultsBox" hidden>
-  <h2><span class="step">4</span>What they complain about</h2>
-  <p class="sub" id="resultsSub"></p>
-  <table><thead><tr><th>Problem</th><th style="width:22%"></th><th class="n">Reviews</th><th class="n">1–2★</th><th class="n">Apps</th><th>Example</th></tr></thead><tbody id="results"></tbody></table>
-  <p style="margin-top:14px"><button class="ghost" onclick="window.open('/report','_blank')">Open full report</button></p>
+  <div class="head"><div><h2><span class="n-badge">4</span>What they complain about</h2><p class="sub" id="resultsSub"></p></div></div>
+  <table><thead><tr><th>Problem</th><th style="width:20%"></th><th class="n">Reviews</th><th class="n">1–2★</th><th class="n">Apps</th><th>Example</th></tr></thead><tbody id="results"></tbody></table>
 </section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString();
+const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let S, chart, chosen = null, picked = new Set();
+let S, chart, signal, cats, chosen = null, picked = new Set();
 
 async function load() {
   S = await (await fetch("/api/state")).json();
   $("keywarn").hidden = S.hasKey;
-  $("summary").textContent = S.apps.length ? `${fmt(S.apps.length)} App Store apps collected · model ${S.defaults.model}` : "No data yet: run npm run collect first.";
-  if (!$("minRatings").options.length) {
+  $("summary").textContent = S.apps.length ? `${fmt(S.apps.length)} App Store apps · model ${S.defaults.model}` : "No data yet: run npm run collect first.";
+  $("recentInfo").textContent = S.recent.checked ? `${fmt(S.recent.checked)} of ${fmt(S.recent.eligible)} apps checked` : `free · about ${Math.max(1, Math.ceil(S.recent.eligible * 1.3 / 60))} min`;
+  if (!signal) {
+    signal = S.defaults.signal; cats = new Set(S.defaults.categories);
     for (const v of [1000, 5000, 10000, 20000, 50000, 100000]) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
-    $("maxStars").value = S.defaults.maxStars;
-    $("cats").innerHTML = S.defaults.categories.map((c) => `<label><input type="checkbox" value="${esc(c)}" checked> ${esc(c)}</label>`).join("");
+    $("maxStars").value = S.defaults.maxStars; $("minLow").value = S.defaults.minLowShare;
     $("limitV").textContent = S.defaults.limit;
   }
-  filter(); renderGroups(); renderResults();
+  if (signal === "recent" && !S.recent.checked) signal = "stars";
+  renderControls(); filter(); renderGroups(); renderResults();
+}
+
+function renderControls() {
+  document.querySelectorAll("#signal button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.v === signal);
+    b.disabled = b.dataset.v === "recent" && !S.recent.checked;
+    b.title = b.disabled ? "Click 'Check recent reviews' first" : "";
+  });
+  $("thrRecent").hidden = signal !== "recent"; $("thrStars").hidden = signal !== "stars";
+  $("cats").innerHTML = S.defaults.categories.map((c) => `<span class="chip ${cats.has(c) ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</span>`).join("");
+  $("sigHead").textContent = signal === "recent" ? "Recent 1–2★" : "Stars";
 }
 
 function opts() {
-  return { minRatings: +$("minRatings").value, maxStars: +$("maxStars").value, limit: S.defaults.limit,
-    categories: [...document.querySelectorAll("#cats input:checked")].map((i) => i.value) };
+  return { signal, minRatings: +$("minRatings").value, maxStars: +$("maxStars").value, minLowShare: +$("minLow").value, categories: [...cats], limit: S.defaults.limit };
 }
-const gap = (a) => Math.round((a.ratingCount * (5 - a.rating)) / 4);
+const unhappy = (a) => signal === "recent" ? a.low : (5 - a.rating) / 4;
+const gap = (a) => Math.round(a.ratingCount * unhappy(a));
 
 function filter() {
   const o = opts();
-  $("maxStarsV").textContent = o.maxStars.toFixed(1);
-  const pass = S.apps.filter((a) => a.ratingCount >= o.minRatings && a.rating > 0 && a.rating <= o.maxStars && o.categories.includes(a.category))
-    .map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => b.gap - a.gap);
+  $("maxStarsV").textContent = o.maxStars.toFixed(2); $("minLowV").textContent = pct(o.minLowShare);
+  const ok = (a) => a.ratingCount >= o.minRatings && a.rating > 0 && cats.has(a.category) &&
+    (signal === "recent" ? a.low != null && a.low >= o.minLowShare : a.rating <= o.maxStars);
+  const pass = S.apps.filter(ok).map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => b.gap - a.gap);
   const ids = new Set(pass.map((a) => a.id));
-  $("passCount").textContent = `${pass.length} of ${S.apps.length} apps pass`;
-  $("ranked").innerHTML = pass.slice(0, 12).map((a, i) => `<tr><td>${i + 1}</td><td>${esc(a.name)}</td><td>${esc(a.category)}</td><td class="n">${fmt(a.ratingCount)}</td><td class="n">${a.rating.toFixed(1)}</td><td class="n">${fmt(a.gap)}</td></tr>`).join("");
-  const pts = (keep) => S.apps.filter((a) => a.ratingCount > 0 && a.rating > 0 && ids.has(a.id) === keep).map((a) => ({ x: a.ratingCount, y: +a.rating.toFixed(2), name: a.name }));
+  $("passCount").textContent = `${pass.length} of ${fmt(S.apps.length)} apps pass · top ${Math.min(S.defaults.limit, pass.length)} go to step 2`;
+  $("ranked").innerHTML = pass.slice(0, 60).map((a, i) => `<tr data-id="${a.id}"><td class="muted">${i + 1}</td>
+    <td>${esc(a.name)}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
+    <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(a.low) : a.rating.toFixed(2)}</span></td><td class="n">${fmt(a.gap)}</td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">No apps pass. Loosen the filter.</td></tr>`;
+  document.querySelectorAll("#ranked tr[data-id]").forEach((tr) => { tr.onmouseenter = () => highlight(tr.dataset.id); tr.onmouseleave = () => highlight(null); });
+
+  const yv = (a) => signal === "recent" ? Math.round(a.low * 100) : +a.rating.toFixed(2);
+  const base = S.apps.filter((a) => a.ratingCount > 0 && a.rating > 0 && cats.has(a.category) && (signal !== "recent" || a.low != null));
+  const pt = (a) => ({ x: a.ratingCount, y: yv(a), name: a.name, id: a.id });
   const data = { datasets: [
-    { label: "Other apps", data: pts(false), backgroundColor: "rgba(120,120,120,.28)", pointRadius: 3 },
-    { label: "Pass the filter", data: pts(true), backgroundColor: "#e8743b", pointRadius: 5 } ] };
-  if (chart) { chart.data = data; chart.update("none"); return; }
+    { label: "Highlighted", data: [], backgroundColor: "#18181b", pointRadius: 8, order: 0 },
+    { label: "Pass the filter", data: base.filter((a) => ids.has(a.id)).map(pt), backgroundColor: "#e8743b", pointRadius: 5, order: 1 },
+    { label: "Other apps", data: base.filter((a) => !ids.has(a.id)).map(pt), backgroundColor: "rgba(113,113,122,.25)", pointRadius: 3, order: 2 } ] };
+  const yScale = signal === "recent"
+    ? { min: 0, max: 100, title: { display: true, text: "Latest reviews that are 1–2★" }, ticks: { callback: (v) => v + "%" } }
+    : { min: Math.max(1, Math.floor(Math.min(...base.map((a) => a.rating), 5))), max: 5, title: { display: true, text: "Average stars" } };
+  $("chartNote").textContent = signal === "recent"
+    ? "Each dot is an app. Right = more ratings. Up = more 1–2★ in its latest reviews. Top-right is the target."
+    : "Each dot is an app. Right = more ratings. Down = lower average. Star averages are inflated, so 'Recent 1–2★ share' is the sharper signal.";
+  if (chart) { chart.data = data; chart.options.scales.y = yScale; chart.update("none"); return; }
   chart = new Chart($("chart"), { type: "scatter", data, options: { maintainAspectRatio: false, animation: false,
-    plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (c) => `${c.raw.name} · ${fmt(c.raw.x)} ratings · ${c.raw.y}★` } } },
+    plugins: { legend: { position: "bottom", labels: { filter: (l) => l.text !== "Highlighted", boxWidth: 10 } },
+      tooltip: { callbacks: { label: (c) => `${c.raw.name} · ${fmt(c.raw.x)} ratings · ${signal === "recent" ? c.raw.y + "% 1–2★" : c.raw.y + "★"}` } } },
     scales: { x: { type: "logarithmic", grid: { display: false }, title: { display: true, text: "Number of ratings (log scale)" },
-      ticks: { autoSkip: false, callback: (v) => [1e2, 1e3, 1e4, 1e5, 1e6, 1e7].includes(v) ? fmt(v) : "" } },
-      y: { min: 1, max: 5, title: { display: true, text: "Average rating" } } } } });
+      ticks: { autoSkip: false, callback: (v) => [1e2, 1e3, 1e4, 1e5, 1e6, 1e7].includes(v) ? fmt(v) : "" } }, y: yScale } } });
+}
+
+function highlight(id) {
+  if (!chart) return;
+  const all = [...chart.data.datasets[1].data, ...chart.data.datasets[2].data];
+  chart.data.datasets[0].data = id ? all.filter((p) => p.id === id) : [];
+  chart.update("none");
+  document.querySelectorAll("#ranked tr").forEach((tr) => tr.classList.toggle("hl", tr.dataset.id === id));
 }
 
 function renderGroups() {
   const gs = S.groups || [];
-  $("groups").innerHTML = gs.slice(0, 12).map((g, i) => `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
+  $("groups").innerHTML = gs.slice(0, 12).map((g) => `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
     <h3>${esc(g.job)}</h3><div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} · gap score ${fmt(g.gapScore)}</div>
-    ${g.apps.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> ${esc(a.name)} <span class="muted">${a.rating.toFixed(1)}★ · ${fmt(a.ratingCount)}</span></label>`).join("")}
-  </div>`).join("");
-  const c = S.companions || [];
-  $("companions").textContent = c.length ? `Removed as companion apps: ${c.map((x) => x.name).join(", ")}` : "";
+    ${g.apps.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> ${esc(a.name)}
+      <span class="m">${a.low != null ? pct(a.low) + " 1–2★" : a.rating.toFixed(1) + "★"}</span></label>`).join("")}</div>`).join("")
+    || `<p class="muted">Not sorted yet.</p>`;
+  $("companions").textContent = S.companions?.length ? `Removed as companion apps: ${S.companions.join(", ")}` : "";
   document.querySelectorAll(".g").forEach((el) => el.onclick = (e) => {
     const job = el.dataset.job, g = gs.find((x) => x.job === job);
     if (chosen !== job) { chosen = job; picked = new Set(g.apps.slice(0, S.defaults.analyzeMax).map((a) => a.id)); }
@@ -139,7 +202,7 @@ async function run(path, payload) {
   document.querySelectorAll("button").forEach((b) => (b.disabled = true));
   $("log").hidden = false; $("log").textContent = "Starting…";
   await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-  while (true) {
+  for (;;) {
     await new Promise((r) => setTimeout(r, 800));
     const j = await (await fetch("/api/job")).json();
     $("log").textContent = j.log.join("\n"); $("log").scrollTop = 1e9;
@@ -149,8 +212,10 @@ async function run(path, payload) {
   await load();
 }
 
-["minRatings", "maxStars"].forEach((id) => $(id).addEventListener("input", filter));
-$("cats").addEventListener("change", filter);
+$("signal").onclick = (e) => { if (e.target.dataset.v && !e.target.disabled) { signal = e.target.dataset.v; renderControls(); filter(); } };
+$("cats").onclick = (e) => { const c = e.target.dataset.c; if (!c) return; cats.has(c) ? cats.delete(c) : cats.add(c); renderControls(); filter(); };
+["minRatings", "maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", filter));
+$("recentBtn").onclick = () => run("/api/recent", {});
 $("classifyBtn").onclick = () => { chosen = null; picked = new Set(); run("/api/classify", opts()); };
 $("analyzeBtn").onclick = () => run("/api/analyze", { job: chosen, appIds: [...picked] });
 load();

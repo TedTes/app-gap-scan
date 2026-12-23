@@ -11,8 +11,8 @@ Only the labelling step uses a model. Scoring and counting are plain code, so th
 ## Requirements
 
 - Node.js 18 or newer (`node -v`)
-- No npm packages needed
-- A Claude API key for the labelling step
+- `npm install` once (TypeScript tooling only: `tsx`, `typescript`)
+- A Claude API key for the Claude steps
 
 ## 1. Add your Claude key
 
@@ -36,34 +36,39 @@ Every line should say `OK`. The Apple feeds are public but unofficial, so this c
 ### In the browser (recommended)
 
 ```bash
-npm run collect   # once: ~1,000 apps from the App Store charts (free, ~3 min)
+npm install       # once
+npm run collect   # ~1,000 apps from the App Store charts (free, ~3 min)
 npm run ui        # opens http://localhost:4321
 ```
 
 Start `npm run ui` in the same terminal where you set the key. Then on the page:
 
-1. **Filter.** Set minimum ratings and maximum stars. The chart and table update instantly. Plain code, free.
+1. **Filter.** Click **Check recent reviews** once (free, ~8 min): for every app with 5K+ ratings it reads the latest ~50 reviews and measures the share that are 1–2★. Then set the minimum ratings and the 1–2★ threshold. The chart and list update instantly.
 2. **Sort into jobs.** One Claude call removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do, e.g. "ai chat assistant".
 3. **Read the reviews.** Pick a job and its apps (top 5 are pre-selected). Reviews are fetched, Claude tags each one, code counts.
-4. **Results.** Problems ranked by how many reviews mention them, and how many of the apps share each one. "Open full report" shows everything.
+4. **Results.** Problems ranked by how many reviews mention them, and how many of the apps share each one.
+
+**Why recent 1–2★ share and not average stars?** App Store averages are inflated: among popular apps the median is about 4.75★. Lifetime averages hide apps that are getting worse now. The share of 1–2★ in the latest reviews doesn't. You can still switch to "Average stars" on the page.
 
 ### In the terminal
 
 | Step | What it does | Uses Claude? |
 |---|---|---|
 | `npm run collect` | Top free + paid apps per category, plus details | no |
-| `npm run score` | Keeps apps with 20K+ ratings and ≤4.0 stars, ranks by gap score | no |
+| `npm run recent` | Share of 1–2★ in each app's latest ~50 reviews (`-- --force` to redo) | no |
+| `npm run score` | Keeps apps with 20K+ ratings and 30%+ recent 1–2★, ranks by gap score | no |
 | `npm run classify` | Removes companion apps, groups the top 40 by job | **yes**, one call |
 | `npm run analyze` | Reviews for the top job's apps, then labels and counts | **yes** |
 | `npm run report` | Rebuilds `report.html` | no |
+| `npm run typecheck` | TypeScript type check | no |
 
 `npm run analyze -- --job="ai chat assistant"` picks a specific job.
 
-**Gap score** = number of ratings × (5 − stars) ÷ 4. Lots of ratings and low stars both push it up.
+**Gap score** = number of ratings × share of recent reviews that are 1–2★. Lots of users and lots of recent complaints both push it up.
 
 ## Settings
 
-Edit `src/config.js`: categories, how many apps get their reviews read, scoring weights, model. `COUNTRY=ca npm run all` scans another store.
+Edit `src/config.ts`: categories, how many apps get their reviews read, scoring weights, model. `COUNTRY=ca npm run all` scans another store.
 
 ## Cost and time
 

@@ -1,0 +1,90 @@
+// Local UI: npm run ui → http://localhost:4321
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import * as pipeline from "./pipeline.ts";
+import { countThemes } from "./report.ts";
+import { hasRecent } from "./score.ts";
+import { CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS, MODEL } from "./config.ts";
+import type { App, ClassifiedApp, JobGroup, LabelledGroup, Log } from "./types.ts";
+
+const PORT = Number(process.env.PORT || 4321);
+const here = path.dirname(fileURLToPath(import.meta.url));
+const read = <T>(f: string): T | null => (fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, "utf8")) as T) : null);
+
+// One background job at a time; the page polls /api/job for its log.
+let job = { running: false, name: "", log: [] as string[], error: null as string | null };
+function start(name: string, fn: (log: Log) => Promise<unknown>): boolean {
+  if (job.running) return false;
+  job = { running: true, name, log: [], error: null };
+  const log: Log = (m) => { job.log.push(String(m)); console.log("  " + m); };
+  fn(log)
+    .catch((e: Error) => { job.error = e.message; log("Error: " + e.message); })
+    .finally(() => { job.running = false; });
+  return true;
+}
+
+function state() {
+  const apps = read<App[]>("data/apps.json") || [];
+  const labelled = read<LabelledGroup[]>("data/labelled.json") || [];
+  const recentCount = apps.filter(hasRecent).length;
+  return {
+    defaults: {
+      minRatings: MIN_RATINGS, maxStars: MAX_STARS, minLowShare: MIN_LOW_SHARE, limit: CLASSIFY_TOP, analyzeMax: ANALYZE_MAX,
+      signal: recentCount ? SIGNAL : "stars", categories: Object.keys(CATEGORIES), model: MODEL,
+    },
+    hasKey: !!process.env.ANTHROPIC_API_KEY,
+    recent: { checked: recentCount, eligible: apps.filter((a) => a.ratingCount >= RECENT_MIN_RATINGS).length },
+    apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount, low: hasRecent(a) ? a.recent!.share : null })),
+    groups: (read<JobGroup[]>("data/groups.json") || []).map((g) => ({
+      job: g.job, gapScore: g.gapScore,
+      apps: g.apps.map((a) => ({ id: a.id, name: a.name, rating: a.rating, ratingCount: a.ratingCount, gapScore: a.gapScore, low: a.recent?.share ?? null })),
+    })),
+    companions: (read<ClassifiedApp[]>("data/classified.json") || []).filter((a) => a.kind === "companion").map((a) => a.name),
+    results: labelled.map((g) => ({
+      job: g.category,
+      reviews: g.reviews.length,
+      apps: new Set(g.reviews.map((r) => r.appId)).size,
+      themes: countThemes(g),
+    })),
+  };
+}
+
+const body = (req: http.IncomingMessage) =>
+  new Promise<any>((res) => {
+    let d = "";
+    req.on("data", (c) => (d += c));
+    req.on("end", () => { try { res(JSON.parse(d || "{}")); } catch { res({}); } });
+  });
+const send = (res: http.ServerResponse, code: number, data: unknown, type = "application/json") => {
+  res.writeHead(code, { "content-type": type });
+  res.end(type === "application/json" ? JSON.stringify(data) : String(data));
+};
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", "http://x");
+  try {
+    if (req.method === "GET" && url.pathname === "/") return send(res, 200, fs.readFileSync(path.join(here, "ui.html"), "utf8"), "text/html; charset=utf-8");
+    if (req.method === "GET" && url.pathname === "/api/state") return send(res, 200, state());
+    if (req.method === "GET" && url.pathname === "/api/job") return send(res, 200, job);
+    if (req.method === "GET" && url.pathname === "/report") {
+      if (!fs.existsSync("report.html")) pipeline.report(() => {});
+      return send(res, 200, fs.readFileSync("report.html", "utf8"), "text/html; charset=utf-8");
+    }
+    if (req.method === "POST") {
+      const b = await body(req);
+      const jobs: Record<string, [string, (log: Log) => Promise<unknown>]> = {
+        "/api/collect": ["Collecting apps", (log) => pipeline.collect(log)],
+        "/api/recent": ["Checking recent reviews", (log) => pipeline.recent({ force: !!b.force }, log)],
+        "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
+        "/api/analyze": ["Analyzing reviews", (log) => pipeline.analyze(b, log)],
+      };
+      const j = jobs[url.pathname];
+      if (j) return send(res, start(j[0], j[1]) ? 202 : 409, { running: job.running });
+    }
+    send(res, 404, { error: "not found" });
+  } catch (e) {
+    send(res, 500, { error: (e as Error).message });
+  }
+}).listen(PORT, "127.0.0.1", () => console.log(`\n  App gap scan UI → http://localhost:${PORT}\n  (Ctrl+C to stop)\n`));

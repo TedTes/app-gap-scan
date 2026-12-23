@@ -1,17 +1,17 @@
-import { CHART_FEEDS, CATEGORIES, MODEL } from "./config.js";
-import * as apple from "./apple.js";
-import * as pipeline from "./pipeline.js";
-import { ask } from "./claude.js";
-import { getJSON, sleep } from "./util.js";
+import { CHART_FEEDS, CATEGORIES, MODEL } from "./config.ts";
+import * as apple from "./apple.ts";
+import * as pipeline from "./pipeline.ts";
+import { ask } from "./claude.ts";
+import { getJSON, sleep } from "./util.ts";
 
-const log = (m) => console.log("  " + m);
-const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=").slice(1).join("=");
+const log = (m: string) => console.log("  " + m);
+const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=").slice(1).join("=");
 
-const steps = {
+const steps: Record<string, () => Promise<unknown>> = {
   // Check every endpoint before a long run.
   async doctor() {
     const g = Object.values(CATEGORIES)[0];
-    const checks = [
+    const checks: [string, string, (j: any) => boolean][] = [
       ["Charts feed (by category)", apple.chartUrl(CHART_FEEDS[0], g, 2), (j) => !!j?.feed?.entry],
       ["Charts fallback (overall)", apple.fallbackUrl("top-free"), (j) => !!j?.feed?.results],
       ["Lookup API", apple.lookupUrl(["284882215"]), (j) => j?.resultCount > 0],
@@ -24,14 +24,18 @@ const steps = {
     }
     if (!process.env.ANTHROPIC_API_KEY) return console.log("FAIL Claude API (ANTHROPIC_API_KEY not set)");
     try { await ask("Reply with OK.", "ping", { maxTokens: 5 }); console.log(`OK   Claude API (${MODEL})`); }
-    catch (e) { console.log(`FAIL Claude API: ${e.message}`); }
+    catch (e) { console.log(`FAIL Claude API: ${(e as Error).message}`); }
   },
 
   collect: () => pipeline.collect(log),
+  recent: () => pipeline.recent({ force: process.argv.includes("--force") }, log),
 
   async score() {
     const ranked = pipeline.score({}, log);
-    console.table(ranked.slice(0, 15).map((a) => ({ app: a.name, category: a.category, ratings: a.ratingCount, stars: a.rating.toFixed(1), gapScore: a.gapScore })));
+    console.table(ranked.slice(0, 15).map((a) => ({
+      app: a.name, category: a.category, ratings: a.ratingCount, stars: a.rating.toFixed(1),
+      recentLow: a.recent ? Math.round(a.recent.share * 100) + "%" : "–", gapScore: a.gapScore,
+    })));
   },
 
   async classify() {
@@ -41,10 +45,10 @@ const steps = {
   },
 
   analyze: () => pipeline.analyze({ job: arg("job") }, log),
-  report: () => pipeline.report(log),
+  report: async () => pipeline.report(log),
 
   async all() {
-    for (const s of ["collect", "score", "classify", "analyze"]) {
+    for (const s of ["collect", "recent", "score", "classify", "analyze"]) {
       console.log(`\n== ${s} ==`);
       await steps[s]();
     }
@@ -52,7 +56,7 @@ const steps = {
 };
 
 const name = process.argv[2];
-if (!steps[name]) {
+if (!name || !steps[name]) {
   console.log(`Usage: npm run <step>\nSteps: ${Object.keys(steps).join(", ")}, ui`);
   process.exit(1);
 }

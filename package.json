@@ -7,13 +7,20 @@
     "node": ">=18"
   },
   "scripts": {
-    "doctor": "node src/cli.js doctor",
-    "ui": "node src/server.js",
-    "collect": "node src/cli.js collect",
-    "score": "node src/cli.js score",
-    "classify": "node src/cli.js classify",
-    "analyze": "node src/cli.js analyze",
-    "report": "node src/cli.js report",
-    "all": "node src/cli.js all"
+    "doctor": "tsx src/cli.ts doctor",
+    "ui": "tsx src/server.ts",
+    "collect": "tsx src/cli.ts collect",
+    "recent": "tsx src/cli.ts recent",
+    "score": "tsx src/cli.ts score",
+    "classify": "tsx src/cli.ts classify",
+    "analyze": "tsx src/cli.ts analyze",
+    "report": "tsx src/cli.ts report",
+    "all": "tsx src/cli.ts all",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   }
 }

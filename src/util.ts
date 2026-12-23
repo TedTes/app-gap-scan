@@ -1,0 +1,37 @@
+import fs from "node:fs";
+import path from "node:path";
+
+export const DATA = path.resolve("data");
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const has = (name: string) => fs.existsSync(path.join(DATA, name));
+
+export function save(name: string, obj: unknown): void {
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.writeFileSync(path.join(DATA, name), JSON.stringify(obj, null, 2));
+}
+
+export function load<T>(name: string): T {
+  const p = path.join(DATA, name);
+  if (!fs.existsSync(p)) throw new Error(`data/${name} not found. Run the earlier step first.`);
+  return JSON.parse(fs.readFileSync(p, "utf8")) as T;
+}
+
+export type JSONResult = { ok: true; status: number; json: any } | { ok: false; status: number; error?: string };
+
+export async function getJSON(url: string, { tries = 3 } = {}): Promise<JSONResult> {
+  for (let i = 1; i <= tries; i++) {
+    try {
+      const res = await fetch(url, { headers: { "user-agent": "app-gap-scan/1.0" } });
+      if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) return { ok: false, status: res.status };
+      return { ok: true, status: res.status, json: JSON.parse(await res.text()) };
+    } catch (e) {
+      if (i === tries) return { ok: false, status: 0, error: String((e as Error).message ?? e) };
+      await sleep(1500 * i);
+    }
+  }
+  return { ok: false, status: 0 };
+}
+
+export const chunk = <T>(arr: T[], n: number): T[][] =>
+  Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));

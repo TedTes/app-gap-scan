@@ -1,0 +1,158 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>App gap scan</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--ink:#1d1d1f;--sub:#6e6e73;--line:#e8e8ed;--bg:#fafafa;--accent:#e8743b;--ok:#1d8a5f}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 4px}.sub{color:var(--sub);margin:0 0 14px;font-size:14px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px}
+.step{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;text-align:center;line-height:22px;margin-right:8px}
+.row{display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+label{font-size:14px;color:var(--sub)}select,input[type=range]{vertical-align:middle}
+.cats label{margin-right:12px;color:var(--ink)}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:9px 16px;background:var(--ink);color:#fff;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--sub);font-weight:600}.n{text-align:right;white-space:nowrap}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.g{border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}.g.on{border-color:var(--accent);box-shadow:0 0 0 2px #e8743b33}
+.g h3{margin:0;font-size:15px}.g .meta{color:var(--sub);font-size:13px;margin-bottom:6px}.g label{display:block;color:var(--ink);font-size:13px}
+pre{background:#f4f4f6;border-radius:10px;padding:12px;font-size:12.5px;max-height:220px;overflow:auto;margin:12px 0 0;white-space:pre-wrap}
+.bar{height:8px;background:var(--accent);border-radius:4px}.muted{color:var(--sub)}.warn{color:#b3261e}
+.ex{color:var(--sub);font-style:italic}
+</style></head>
+<body><main>
+<h1>Where are many users unhappy?</h1>
+<p class="sub" id="summary">Loading…</p>
+<p class="warn" id="keywarn" hidden>ANTHROPIC_API_KEY isn't set in the terminal that started this page. Steps 2 and 3 need it.</p>
+
+<section>
+  <h2><span class="step">1</span>Filter: lots of users, clearly unhappy</h2>
+  <p class="sub">Plain code, instant, free. Orange dots pass the filter.</p>
+  <div class="row">
+    <label>Min ratings <select id="minRatings"></select></label>
+    <label>Max stars <input type="range" id="maxStars" min="2.5" max="4.6" step="0.1"> <b id="maxStarsV"></b></label>
+    <span class="muted" id="passCount"></span>
+  </div>
+  <div class="row cats" id="cats" style="margin-top:10px"></div>
+  <div style="height:340px;margin-top:12px"><canvas id="chart"></canvas></div>
+  <table style="margin-top:12px"><thead><tr><th>#</th><th>App</th><th>Category</th><th class="n">Ratings</th><th class="n">Stars</th><th class="n">Gap score</th></tr></thead><tbody id="ranked"></tbody></table>
+</section>
+
+<section>
+  <h2><span class="step">2</span>Sort the top apps into jobs</h2>
+  <p class="sub">Claude removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do. One call.</p>
+  <button id="classifyBtn">Sort top <span id="limitV"></span> apps with Claude</button>
+  <div id="groups" class="groups" style="margin-top:14px"></div>
+  <p class="sub" id="companions" style="margin-top:10px"></p>
+</section>
+
+<section>
+  <h2><span class="step">3</span>Read the reviews</h2>
+  <p class="sub">Fetches recent reviews for the selected apps. Claude builds one problem list and tags every review; code does the counting.</p>
+  <button id="analyzeBtn" disabled>Analyze selected job</button> <span class="muted" id="sel"></span>
+  <pre id="log" hidden></pre>
+</section>
+
+<section id="resultsBox" hidden>
+  <h2><span class="step">4</span>What they complain about</h2>
+  <p class="sub" id="resultsSub"></p>
+  <table><thead><tr><th>Problem</th><th style="width:22%"></th><th class="n">Reviews</th><th class="n">1–2★</th><th class="n">Apps</th><th>Example</th></tr></thead><tbody id="results"></tbody></table>
+  <p style="margin-top:14px"><button class="ghost" onclick="window.open('/report','_blank')">Open full report</button></p>
+</section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n).toLocaleString();
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let S, chart, chosen = null, picked = new Set();
+
+async function load() {
+  S = await (await fetch("/api/state")).json();
+  $("keywarn").hidden = S.hasKey;
+  $("summary").textContent = S.apps.length ? `${fmt(S.apps.length)} App Store apps collected · model ${S.defaults.model}` : "No data yet: run npm run collect first.";
+  if (!$("minRatings").options.length) {
+    for (const v of [1000, 5000, 10000, 20000, 50000, 100000]) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
+    $("maxStars").value = S.defaults.maxStars;
+    $("cats").innerHTML = S.defaults.categories.map((c) => `<label><input type="checkbox" value="${esc(c)}" checked> ${esc(c)}</label>`).join("");
+    $("limitV").textContent = S.defaults.limit;
+  }
+  filter(); renderGroups(); renderResults();
+}
+
+function opts() {
+  return { minRatings: +$("minRatings").value, maxStars: +$("maxStars").value, limit: S.defaults.limit,
+    categories: [...document.querySelectorAll("#cats input:checked")].map((i) => i.value) };
+}
+const gap = (a) => Math.round((a.ratingCount * (5 - a.rating)) / 4);
+
+function filter() {
+  const o = opts();
+  $("maxStarsV").textContent = o.maxStars.toFixed(1);
+  const pass = S.apps.filter((a) => a.ratingCount >= o.minRatings && a.rating > 0 && a.rating <= o.maxStars && o.categories.includes(a.category))
+    .map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => b.gap - a.gap);
+  const ids = new Set(pass.map((a) => a.id));
+  $("passCount").textContent = `${pass.length} of ${S.apps.length} apps pass`;
+  $("ranked").innerHTML = pass.slice(0, 12).map((a, i) => `<tr><td>${i + 1}</td><td>${esc(a.name)}</td><td>${esc(a.category)}</td><td class="n">${fmt(a.ratingCount)}</td><td class="n">${a.rating.toFixed(1)}</td><td class="n">${fmt(a.gap)}</td></tr>`).join("");
+  const pts = (keep) => S.apps.filter((a) => a.ratingCount > 0 && a.rating > 0 && ids.has(a.id) === keep).map((a) => ({ x: a.ratingCount, y: +a.rating.toFixed(2), name: a.name }));
+  const data = { datasets: [
+    { label: "Other apps", data: pts(false), backgroundColor: "rgba(120,120,120,.28)", pointRadius: 3 },
+    { label: "Pass the filter", data: pts(true), backgroundColor: "#e8743b", pointRadius: 5 } ] };
+  if (chart) { chart.data = data; chart.update("none"); return; }
+  chart = new Chart($("chart"), { type: "scatter", data, options: { maintainAspectRatio: false, animation: false,
+    plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (c) => `${c.raw.name} · ${fmt(c.raw.x)} ratings · ${c.raw.y}★` } } },
+    scales: { x: { type: "logarithmic", grid: { display: false }, title: { display: true, text: "Number of ratings (log scale)" },
+      ticks: { autoSkip: false, callback: (v) => [1e2, 1e3, 1e4, 1e5, 1e6, 1e7].includes(v) ? fmt(v) : "" } },
+      y: { min: 1, max: 5, title: { display: true, text: "Average rating" } } } } });
+}
+
+function renderGroups() {
+  const gs = S.groups || [];
+  $("groups").innerHTML = gs.slice(0, 12).map((g, i) => `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
+    <h3>${esc(g.job)}</h3><div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} · gap score ${fmt(g.gapScore)}</div>
+    ${g.apps.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> ${esc(a.name)} <span class="muted">${a.rating.toFixed(1)}★ · ${fmt(a.ratingCount)}</span></label>`).join("")}
+  </div>`).join("");
+  const c = S.companions || [];
+  $("companions").textContent = c.length ? `Removed as companion apps: ${c.map((x) => x.name).join(", ")}` : "";
+  document.querySelectorAll(".g").forEach((el) => el.onclick = (e) => {
+    const job = el.dataset.job, g = gs.find((x) => x.job === job);
+    if (chosen !== job) { chosen = job; picked = new Set(g.apps.slice(0, S.defaults.analyzeMax).map((a) => a.id)); }
+    if (e.target.dataset.id) e.target.checked ? picked.add(e.target.dataset.id) : picked.delete(e.target.dataset.id);
+    renderGroups();
+  });
+  $("analyzeBtn").disabled = !chosen || !picked.size;
+  $("sel").textContent = chosen ? `${picked.size} app${picked.size === 1 ? "" : "s"} in "${chosen}"` : "Pick a job above";
+}
+
+function renderResults() {
+  const r = (S.results || [])[0];
+  $("resultsBox").hidden = !r;
+  if (!r) return;
+  $("resultsSub").textContent = `"${r.job}" · ${fmt(r.reviews)} recent reviews from ${r.apps} apps`;
+  const max = Math.max(...r.themes.map((t) => t.reviews), 1);
+  $("results").innerHTML = r.themes.map((t) => `<tr><td>${esc(t.label)}</td><td><div class="bar" style="width:${(100 * t.reviews / max).toFixed(0)}%"></div></td>
+    <td class="n">${fmt(t.reviews)}</td><td class="n">${fmt(t.lowStar)}</td><td class="n">${t.apps} / ${r.apps}</td><td class="ex">${esc((t.example || "").slice(0, 90))}</td></tr>`).join("");
+}
+
+async function run(path, payload) {
+  document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  $("log").hidden = false; $("log").textContent = "Starting…";
+  await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+  while (true) {
+    await new Promise((r) => setTimeout(r, 800));
+    const j = await (await fetch("/api/job")).json();
+    $("log").textContent = j.log.join("\n"); $("log").scrollTop = 1e9;
+    if (!j.running) break;
+  }
+  document.querySelectorAll("button").forEach((b) => (b.disabled = false));
+  await load();
+}
+
+["minRatings", "maxStars"].forEach((id) => $(id).addEventListener("input", filter));
+$("cats").addEventListener("change", filter);
+$("classifyBtn").onclick = () => { chosen = null; picked = new Set(); run("/api/classify", opts()); };
+$("analyzeBtn").onclick = () => run("/api/analyze", { job: chosen, appIds: [...picked] });
+load();
+</script>
+</body></html>

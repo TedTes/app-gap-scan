@@ -33,23 +33,33 @@ Every line should say `OK`. The Apple feeds are public but unofficial, so this c
 
 ## 3. Run
 
-All at once:
+### In the browser (recommended)
 
 ```bash
-npm run all
+npm run collect   # once: ~1,000 apps from the App Store charts (free, ~3 min)
+npm run ui        # opens http://localhost:4321
 ```
 
-Or step by step (each step saves to `data/`, so you can stop and resume):
+Start `npm run ui` in the same terminal where you set the key. Then on the page:
+
+1. **Filter.** Set minimum ratings and maximum stars. The chart and table update instantly. Plain code, free.
+2. **Sort into jobs.** One Claude call removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do, e.g. "ai chat assistant".
+3. **Read the reviews.** Pick a job and its apps (top 5 are pre-selected). Reviews are fetched, Claude tags each one, code counts.
+4. **Results.** Problems ranked by how many reviews mention them, and how many of the apps share each one. "Open full report" shows everything.
+
+### In the terminal
 
 | Step | What it does | Uses Claude? |
 |---|---|---|
-| `npm run collect` | Top free + paid apps in each category, plus their details | no |
-| `npm run score` | Ranks apps: many ratings × low rating, boosted if paid or not updated in a year | no |
-| `npm run reviews` | Recent reviews for the top 10 apps only | no |
-| `npm run label` | Builds one problem list per category, then tags every review | **yes** |
-| `npm run report` | Counts themes and writes `report.html` | no |
+| `npm run collect` | Top free + paid apps per category, plus details | no |
+| `npm run score` | Keeps apps with 20K+ ratings and ≤4.0 stars, ranks by gap score | no |
+| `npm run classify` | Removes companion apps, groups the top 40 by job | **yes**, one call |
+| `npm run analyze` | Reviews for the top job's apps, then labels and counts | **yes** |
+| `npm run report` | Rebuilds `report.html` | no |
 
-Then open `report.html` in your browser.
+`npm run analyze -- --job="ai chat assistant"` picks a specific job.
+
+**Gap score** = number of ratings × (5 − stars) ÷ 4. Lots of ratings and low stars both push it up.
 
 ## Settings
 
@@ -58,7 +68,7 @@ Edit `src/config.js`: categories, how many apps get their reviews read, scoring 
 ## Cost and time
 
 - Apple feeds: free, no key. The script pauses between requests to be polite, so a full run takes roughly 10–15 minutes.
-- Claude: about 1,000 reviews per run. Expect roughly $1–2 on Sonnet; `npm run label` prints the exact tokens used.
+- Claude: sorting is one small call; analyzing 5 apps reads up to ~2,500 reviews. Expect well under $2 per analysis. The exact tokens used are printed after each step.
 
 ## Limits
 

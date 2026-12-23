@@ -26,16 +26,16 @@ async function labelBatch(themes, batch) {
   return { rows: parseJSON(text), usage };
 }
 
-export async function labelCategory(category, apps) {
+export async function labelCategory(category, apps, log = console.log) {
   const all = apps.flatMap((a) => a.reviews.map((r) => ({ ...r, appId: a.id })));
-  console.log(`  ${category}: ${all.length} reviews from ${apps.length} apps`);
+  log(`${category}: ${all.length} reviews from ${apps.length} apps`);
   const tokens = { input: 0, output: 0 };
   const add = (u) => { tokens.input += u?.input_tokens || 0; tokens.output += u?.output_tokens || 0; };
 
   const { themes, usage } = await buildTaxonomy(category, all);
   add(usage);
   const valid = new Set(themes.map((t) => t.id));
-  console.log(`    themes: ${themes.map((t) => t.id).join(", ")}`);
+  log(`themes: ${themes.map((t) => t.label).join(" · ")}`);
 
   const labels = {};
   for (const batch of chunk(all, LABEL_BATCH)) {
@@ -44,11 +44,10 @@ export async function labelCategory(category, apps) {
       add(usage);
       for (const row of rows) labels[String(row.id)] = (row.themes || []).filter((t) => valid.has(t));
     } catch (e) {
-      console.warn(`    batch skipped: ${e.message}`);
+      log(`batch skipped: ${e.message}`);
     }
-    process.stdout.write(`    labelled ${Object.keys(labels).length}/${all.length}\r`);
+    log(`labelled ${Object.keys(labels).length}/${all.length}`);
   }
-  console.log("");
   return {
     category,
     themes,

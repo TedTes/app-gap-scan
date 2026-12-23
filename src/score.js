@@ -1,24 +1,30 @@
-import { MIN_RATINGS, WEIGHTS } from "./config.js";
+import { MIN_RATINGS, MAX_STARS, STALE_MONTHS } from "./config.js";
 
 const monthsSince = (iso) => (iso ? (Date.now() - new Date(iso).getTime()) / (30.44 * 864e5) : 0);
 
-// Plain code, no model: "many users" × "unhappy", boosted if neglected or paid.
-export function scoreApp(app) {
-  if (app.ratingCount < MIN_RATINGS || !app.rating) return { ...app, score: 0, reasons: ["too few ratings"] };
-  const demand = Math.log10(app.ratingCount);
-  const unhappy = Math.max(0, 5 - app.rating);
-  const months = monthsSince(app.lastUpdate);
-  const stale = months > WEIGHTS.staleMonths ? WEIGHTS.stale : 1;
-  const paid = app.price > 0 ? WEIGHTS.paid : 1;
-  const reasons = [
-    `${app.ratingCount.toLocaleString()} ratings`,
-    `${app.rating.toFixed(1)} stars`,
-    ...(stale > 1 ? [`no update in ${Math.round(months)} months`] : []),
-    ...(paid > 1 ? [`paid ($${app.price})`] : []),
-  ];
-  return { ...app, monthsSinceUpdate: Math.round(months), score: +(demand * unhappy * stale * paid).toFixed(2), reasons };
+// gapScore = ratings weighted by how far the app sits below 5 stars.
+// A 3.0-star app with 100K ratings scores 50K; a 4.5-star app with 100K scores 12.5K.
+export const gapScore = (a) => Math.round((a.ratingCount * (5 - a.rating)) / 4);
+
+export function filterRank(apps, { minRatings = MIN_RATINGS, maxStars = MAX_STARS, categories = null } = {}) {
+  return apps
+    .filter((a) => a.ratingCount >= minRatings && a.rating > 0 && a.rating <= maxStars)
+    .filter((a) => !categories || categories.includes(a.category))
+    .map((a) => {
+      const months = Math.round(monthsSince(a.lastUpdate));
+      return { ...a, gapScore: gapScore(a), monthsSinceUpdate: months, stale: months > STALE_MONTHS };
+    })
+    .sort((a, b) => b.gapScore - a.gapScore);
 }
 
-export function rank(apps) {
-  return apps.map(scoreApp).sort((a, b) => b.score - a.score);
+// Group classified apps by the job they do; real products only.
+export function groupByJob(classified) {
+  const groups = {};
+  for (const a of classified) {
+    if (a.kind !== "product") continue;
+    (groups[a.job] ||= { job: a.job, apps: [], gapScore: 0 });
+    groups[a.job].apps.push(a);
+    groups[a.job].gapScore += a.gapScore;
+  }
+  return Object.values(groups).sort((a, b) => (b.apps.length > 1) - (a.apps.length > 1) || b.gapScore - a.gapScore);
 }

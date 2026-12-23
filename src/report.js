@@ -28,16 +28,16 @@ export function renderHTML({ apps, candidates, labelled, generated }) {
     .map((a) => ({ x: a.ratingCount, y: +a.rating.toFixed(2), name: a.name, genre: a.genre, top: top.has(a.id) }));
   const totalReviews = labelled.reduce((s, c) => s + c.reviews.length, 0);
 
-  const candRows = candidates.map((c, i) => `<tr><td>${i + 1}</td><td>${esc(c.name)}</td><td>${esc(c.category || c.genre)}</td>
+  const candRows = candidates.map((c, i) => `<tr><td>${i + 1}</td><td>${esc(c.name)}</td><td>${esc(c.job || c.category)}</td>
     <td class="n">${c.ratingCount.toLocaleString()}</td><td class="n">${c.rating.toFixed(1)}</td>
-    <td class="n">${c.price ? "$" + c.price : "free"}</td><td class="n">${c.monthsSinceUpdate}</td><td class="n">${c.score}</td></tr>`).join("");
+    <td class="n">${c.price ? "$" + c.price : "free"}</td><td class="n">${(c.gapScore ?? 0).toLocaleString()}</td></tr>`).join("");
 
   const catBlocks = labelled.map((cat) => {
     const rows = countThemes(cat).map((t) => `<tr><td>${esc(t.label)}</td><td class="n">${t.reviews}</td>
       <td class="n">${t.lowStar}</td><td class="n">${t.apps} / ${new Set(cat.reviews.map((r) => r.appId)).size}</td>
       <td class="ex">${esc(t.example || "")}</td></tr>`).join("");
     return `<h2>${esc(cat.category)}: what users complain about</h2>
-      <p class="sub">${cat.reviews.length} recent reviews. "Apps" = how many of the scanned apps share the complaint.</p>
+      <p class="sub">${cat.reviews.length} recent reviews. "Apps" = how many of these apps share the complaint.</p>
       <table><thead><tr><th>Problem</th><th>Reviews</th><th>1–2★</th><th>Apps</th><th>Shortest 1–2★ example</th></tr></thead>
       <tbody>${rows}</tbody></table>`;
   }).join("");
@@ -55,8 +55,9 @@ th{font-weight:600;color:#555}.n{text-align:right;white-space:nowrap}.ex{color:#
 <p class="sub">${apps.length} App Store apps scanned · ${totalReviews} reviews read · ${esc(generated)}</p>
 <div class="box" style="height:460px"><canvas id="c"></canvas></div>
 <p class="sub">Each dot is an app. Right = more ratings (demand). Down = lower average rating. Orange = the ${candidates.length} apps whose reviews were read.</p>
-<h2>Top candidates</h2>
-<table><thead><tr><th>#</th><th>App</th><th>Category</th><th class="n">Ratings</th><th class="n">Stars</th><th class="n">Price</th><th class="n">Months since update</th><th class="n">Score</th></tr></thead><tbody>${candRows}</tbody></table>
+<h2>Apps analyzed</h2>
+<p class="sub">Gap score = ratings weighted by how far the app sits below 5 stars.</p>
+<table><thead><tr><th>#</th><th>App</th><th>Job</th><th class="n">Ratings</th><th class="n">Stars</th><th class="n">Price</th><th class="n">Gap score</th></tr></thead><tbody>${candRows}</tbody></table>
 ${catBlocks}
 <script>
 const pts=${JSON.stringify(points)};

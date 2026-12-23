@@ -13,13 +13,12 @@ export const CATEGORIES = {
 export const CHART_FEEDS = ["topfreeapplications", "toppaidapplications"];
 export const CHART_LIMIT = 100;
 
-// Scoring: which apps look like "many users, unhappy".
-export const MIN_RATINGS = 1000;      // ignore tiny apps
-export const TOP_CANDIDATES = 10;     // how many apps get their reviews read
-export const WEIGHTS = {
-  staleMonths: 12, stale: 1.3,        // not updated in 12+ months
-  paid: 1.5,                          // people paid and are still unhappy
-};
+// Filter: "many users" AND "clearly unhappy" are hard limits, not a blend.
+export const MIN_RATINGS = 20000;     // only apps lots of people use
+export const MAX_STARS = 4.0;         // only apps people are visibly unhappy with
+export const CLASSIFY_TOP = 40;       // how many filtered apps Claude sorts into jobs
+export const STALE_MONTHS = 12;
+export const ANALYZE_MAX = 5;          // apps per job whose reviews get read by default       // flagged as "not updated recently"
 
 // Reviews
 export const REVIEW_PAGES = 10;       // ~50 reviews per page, max 10 pages

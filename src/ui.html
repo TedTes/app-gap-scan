@@ -68,6 +68,15 @@ tbody tr.hl{background:var(--accent-soft)}.n{text-align:right;white-space:nowrap
 .g{border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:#fff}.g.on{border-color:var(--accent);box-shadow:0 0 0 3px #e8743b26}
 .g h3{margin:0;font-size:14px}.g .meta{color:var(--sub);font-size:12px;margin:2px 0 8px}.g label{display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0}
 .g label span.m{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}
+.g .ghead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.g .opp{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#fdebe1;color:var(--accent);white-space:nowrap}
+.g .opp.hard{background:#f1f1f3;color:var(--sub)}.g .opp.mid{background:#fff4e5;color:#b45309}
+.g .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:var(--sub);margin:4px 0 8px;padding:8px;background:var(--bg);border-radius:8px}
+.g .stats b{color:var(--ink);font-weight:600}
+.g .stats .wide{grid-column:1/-1}
+.g .bigtag{font-size:10px;font-weight:700;color:#6b7280;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:4px}
+.g .more{font-size:12px;color:var(--accent);background:none;border:0;padding:4px 0;cursor:pointer}
+.g .fill{margin-top:8px;width:100%}
 pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-size:12px;max-height:200px;overflow:auto;margin:12px 0 0;white-space:pre-wrap}
 .bar{height:8px;background:var(--accent);border-radius:4px}.muted{color:var(--sub)}.warn{color:#b3261e;margin-top:8px}
 .ex{color:var(--sub);font-style:italic}.note{font-size:12px;color:var(--sub);margin-top:8px}
@@ -274,7 +283,8 @@ section.panel{margin-top:12px}
 
 <section class="panel" data-panel="jobs">
   <div class="head"><div><h2>Pick a group, then analyze its apps</h2>
-    <p class="sub" id="jobsSub">The model removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div></div>
+    <p class="sub" id="jobsSub">The model removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div>
+    <button class="ghost small" id="fillAll" hidden></button></div>
   <div id="groups" class="groups"></div>
   <p class="note" id="companions"></p>
   <p class="note" id="chosenApps"></p>
@@ -305,6 +315,9 @@ const fmt = (n) => Number(n).toLocaleString();
 const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const RATING_STEPS = [100, 500, 1000, 5000, 10000, 20000, 50000, 100000];
+const ago = (iso) => { const h = Math.round((Date.now() - new Date(iso)) / 36e5); return h < 1 ? "just now" : h < 24 ? h + "h ago" : Math.round(h / 24) + "d ago"; };
+let expanded = new Set();
+const fmtK = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n));
 let query = "", stars = [1, 2], progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), busy = null;
 let tab = { filter: "filter", jobs: "jobs", reviews: "jobs", results: "results" }[(location.hash || "#filter").slice(1)] || "filter";
 const closePops = () => document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
@@ -543,23 +556,55 @@ function highlight(id) {
 
 function renderGroups() {
   const gs = S.groups || [];
-  $("groups").innerHTML = gs.slice(0, 12).map((g) => `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
-    <h3>${esc(g.job.charAt(0).toUpperCase() + g.job.slice(1))}</h3><div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} · score ${fmt(g.gapScore)}</div>
-    ${g.apps.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> ${esc(a.name)}
-      <span class="m">${share(a) != null ? pct(share(a)) + " " + starLabel() : a.rating.toFixed(1) + "★"}</span></label>`).join("")}</div>`).join("")
-    || `<p class="muted">Not grouped yet.</p>`;
+  const top = gs.slice(0, 16);
+  const card = (g) => {
+    const m = g.market, title = g.job.charAt(0).toUpperCase() + g.job.slice(1);
+    const shown = expanded.has(g.job) ? g.apps : g.apps.slice(0, 6);
+    const stats = m ? `<div class="stats">
+        <span><b>${fmt(m.apps)}</b> apps (${fmt(m.checked)} with reviews)</span><span><b>${fmtK(m.demand)}</b> ratings in total</span>
+        <span>typical app: <b>${m.typical != null ? pct(m.typical) : "–"}</b> ${starLabel()}</span><span>best app: <b>${m.best ? pct(m.best.share) : "–"}</b> ${starLabel()}</span>
+        ${m.best ? `<span class="wide">best: ${esc(m.best.name)}</span>` : ""}
+        ${m.big.length ? `<span class="wide">⚠ big players: ${esc(m.big.slice(0, 3).join(", "))}</span>` : ""}</div>` : "";
+    const badge = !m ? "" : m.opportunity == null ? `<span class="opp hard">too few reviews</span>`
+      : m.big.length ? `<span class="opp hard" title="A big company is in this market">hard to beat</span>`
+      : m.best.share >= 0.5 ? `<span class="opp" title="Even the best-rated competitor has ${pct(m.best.share)} ${starLabel()} recent reviews: nobody does this job well">open gap</span>`
+      : m.best.share >= 0.3 ? `<span class="opp mid" title="The best competitor still has ${pct(m.best.share)} ${starLabel()} recent reviews">some gap</span>`
+      : `<span class="opp hard" title="${esc(m.best.name)} keeps users happy (${pct(m.best.share)} ${starLabel()}): this job is already done well">solved</span>`;
+    return `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
+      <div class="ghead"><h3>${esc(title)}</h3>${badge}</div>
+      <div class="meta">${m ? `market filled ${ago(g.filled.at)}` : `${g.apps.length} app${g.apps.length > 1 ? "s" : ""} from the top 40 · score ${fmt(g.gapScore)}`}</div>
+      ${stats}
+      ${shown.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> <span class="nm">${esc(a.name)}${a.big ? '<span class="bigtag">BIG</span>' : ""}</span>
+        <span class="m">${share(a) != null ? pct(share(a)) + " " + starLabel() : a.ratingCount < 100 ? fmt(a.ratingCount) + " ratings" : "no recent reviews"}</span></label>`).join("")}
+      ${g.apps.length > 6 ? `<button class="more" data-more="${esc(g.job)}">${expanded.has(g.job) ? "Show fewer" : `+ ${g.apps.length - 6} more`}</button>` : ""}
+      ${m ? "" : `<button class="ghost small fill" data-fill="${esc(g.job)}" title="Searches the App Store for “${esc(g.job)}”, keeps the apps that do this job, checks their reviews. ~1 min.">Fill market: find competitors</button>`}
+    </div>`;
+  };
+  $("groups").innerHTML = top.map(card).join("") || `<p class="muted">Not grouped yet.</p>`;
+  const unfilled = top.filter((g) => !g.market).slice(0, 10);
+  $("fillAll").hidden = !unfilled.length || busy;
+  $("fillAll").textContent = `Fill ${unfilled.length === 1 ? "this market" : `all ${unfilled.length} markets`} (~${unfilled.length} min)`;
+  $("fillAll").onclick = () => run("/api/market/all", { jobs: unfilled.map((g) => g.job) }, { step: "jobs" });
   $("companions").textContent = S.companions?.length ? `Removed as companion apps: ${S.companions.join(", ")}` : "";
   document.querySelectorAll(".g").forEach((el) => el.onclick = (e) => {
     const job = el.dataset.job, g = gs.find((x) => x.job === job);
-    if (chosen !== job) { chosen = job; picked = new Set(g.apps.slice(0, S.defaults.analyzeMax).map((a) => a.id)); }
+    if (e.target.dataset.fill) { e.stopPropagation(); return run("/api/market", { job: e.target.dataset.fill }, { step: "jobs" }); }
+    if (e.target.dataset.more) { expanded.has(job) ? expanded.delete(job) : expanded.add(job); return renderGroups(); }
+    if (chosen !== job) {
+      chosen = job;
+      // Pre-pick the apps with the most unhappy users (members are sorted by that).
+      picked = new Set(g.apps.filter((a) => share(a) != null).slice(0, S.defaults.analyzeMax).map((a) => a.id));
+      if (!picked.size) picked = new Set(g.apps.slice(0, S.defaults.analyzeMax).map((a) => a.id));
+    }
     if (e.target.dataset.id) e.target.checked ? picked.add(e.target.dataset.id) : picked.delete(e.target.dataset.id);
     renderGroups();
   });
   const g = gs.find((x) => x.job === chosen);
-  $("chosenApps").textContent = g ? `Will analyze: ${g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ")}` : gs.length ? "Click a group to pick it. Its top apps are pre-selected." : "";
+  $("chosenApps").textContent = g ? `Will analyze: ${g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ")}` : gs.length ? "Click a group to pick it. Its apps with the most unhappy users are pre-selected. Fill a market first to compare against competitors." : "";
   $("jobsSub").textContent = !gs.length ? "Not grouped yet. Click “Group similar apps” in the bar at the bottom."
     : jobsOutdated() ? "These groups came from a different filter. Re-group to match the current one."
-    : "The model removed companion apps (banks, carriers, gyms, visa apps…) and grouped real products by what they do.";
+    : gs.some((g) => g.market) ? "Filled markets are ranked: open gap = even the best competitor has many unhappy users; solved = someone already does the job well. Bigger markets rank higher; markets with a big company rank lower."
+    : "Each group starts with the 1–2 apps from your top 40. Fill a market to pull in its competitors and see if anyone does the job well.";
   if (S && $("nextBtn")) tabStatus();
 }
 
@@ -613,7 +658,6 @@ async function run(path, payload, { step = tab, then = null } = {}) {
 }
 
 function renderRecentInfo() {
-  const ago = (iso) => { const h = Math.round((Date.now() - new Date(iso)) / 36e5); return h < 1 ? "just now" : h < 24 ? h + "h ago" : Math.round(h / 24) + "d ago"; };
   const r = S.recent;
   $("recentInfo").innerHTML = r.attempted
     ? `${fmt(S.apps.length)} apps · reviews checked ${r.lastChecked ? ago(r.lastChecked) : ""}<br>${fmt(r.checked)} have enough recent reviews`

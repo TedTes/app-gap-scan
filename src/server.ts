@@ -5,7 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as pipeline from "./pipeline.ts";
 import { countThemes } from "./report.ts";
-import { hasRecent } from "./score.ts";
+import { hasRecent, starShare } from "./score.ts";
+import { fillMarket, loadMarkets, marketStats, isBig } from "./market.ts";
 import { ALL_CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
 import * as llm from "./llm.ts";
 import type { App, ClassifiedApp, JobGroup, LabelledGroup, Log } from "./types.ts";
@@ -55,10 +56,7 @@ function state() {
     apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount,
       low: hasRecent(a) ? a.recent!.share : null, n: hasRecent(a) ? a.recent!.count : 0, hist: hasRecent(a) ? a.recent!.hist ?? null : null,
       ai: a.ai === "core", search: a.source === "search" })),
-    groups: (read<JobGroup[]>("data/groups.json") || []).map((g) => ({
-      job: g.job, gapScore: g.gapScore,
-      apps: g.apps.map((a) => ({ id: a.id, name: a.name, rating: a.rating, ratingCount: a.ratingCount, gapScore: a.gapScore, low: a.recent?.share ?? null, n: a.recent?.count ?? 0, hist: a.recent?.hist ?? null })),
-    })),
+    groups: groupsState(apps),
     companions: (read<ClassifiedApp[]>("data/classified.json") || []).filter((a) => a.kind === "companion").map((a) => a.name),
     results: labelled.map((g) => ({
       job: g.category, stars: g.stars ?? [1, 2], mood: g.mood ?? "unhappy",
@@ -67,6 +65,30 @@ function state() {
       themes: countThemes(g),
     })),
   };
+}
+
+// Each group with its members: its own apps plus its filled market, using fresh data from apps.json.
+function groupsState(apps: App[]) {
+  const groups = read<JobGroup[]>("data/groups.json") || [];
+  const markets = loadMarkets();
+  const meta = read<{ filter?: { stars?: number[] } }>("data/groups_meta.json");
+  const stars = meta?.filter?.stars?.length ? meta.filter.stars : [1, 2];
+  const byId = new Map(apps.map((a) => [a.id, a]));
+  const out = groups.map((g) => {
+    const own = new Set(g.apps.map((a) => a.id));
+    const m = markets[g.job];
+    const members = [...new Set([...g.apps.map((a) => a.id), ...(m?.ids || [])])].map((id) => byId.get(id)).filter((a): a is App => !!a);
+    const list = members.map((a) => {
+      const s = starShare(a, stars);
+      return { id: a.id, name: a.name, developer: a.developer, rating: a.rating, ratingCount: a.ratingCount, gapScore: Math.round(a.ratingCount * (s ?? 0)),
+        low: hasRecent(a) ? a.recent!.share : null, n: hasRecent(a) ? a.recent!.count : 0, hist: hasRecent(a) ? a.recent!.hist ?? null : null,
+        own: own.has(a.id), big: isBig(a) };
+    }).sort((a, b) => b.gapScore - a.gapScore);
+    return { job: g.job, gapScore: g.gapScore, apps: list, filled: m ? { at: m.filledAt, searched: m.searched, kept: m.kept } : null,
+      market: m ? marketStats(members, stars) : null };
+  });
+  // Filled markets first, by opportunity; the rest keep their order.
+  return out.sort((a, b) => (b.market?.opportunity ?? -1) - (a.market?.opportunity ?? -1));
 }
 
 const body = (req: http.IncomingMessage) =>
@@ -100,6 +122,11 @@ http.createServer(async (req, res) => {
         "/api/recent": ["Checking recent reviews", (log) => pipeline.recent({ force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
         "/api/analyze": ["Analyzing reviews", (log) => pipeline.analyze(b, log)],
+        "/api/market": [`Filling the "${String(b.job || "").slice(0, 40)}" market`, (log) => fillMarket(String(b.job || ""), log)],
+        "/api/market/all": ["Filling markets", async (log) => {
+          const jobs: string[] = Array.isArray(b.jobs) ? b.jobs.map(String) : [];
+          for (const [i, j] of jobs.entries()) { log(`— ${i + 1}/${jobs.length}: ${j}`); await fillMarket(j, log); }
+        }],
       };
       if (url.pathname === "/api/llm") {
         const id = String(b.provider) as llm.ProviderId;

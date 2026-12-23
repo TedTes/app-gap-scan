@@ -137,10 +137,11 @@ export function removeCategory(name: string): string[] {
 }
 
 // 2. Recent dissatisfaction: share of 1–2★ in each app's latest ~50 reviews. Free, no Claude.
-export async function recent({ force = false, aiOnly = false } = {}, log: Log = console.log): Promise<App[]> {
+export async function recent({ force = false, aiOnly = false, ids }: { force?: boolean; aiOnly?: boolean; ids?: string[] } = {}, log: Log = console.log): Promise<App[]> {
   const apps = load<App[]>("apps.json");
   const weekAgo = Date.now() - 7 * 864e5;
-  const todo = apps.filter((a) => a.ratingCount >= RECENT_MIN_RATINGS && (!aiOnly || a.ai === "core") &&
+  const only = ids ? new Set(ids) : null;
+  const todo = apps.filter((a) => a.ratingCount >= RECENT_MIN_RATINGS && (!aiOnly || a.ai === "core") && (!only || only.has(a.id)) &&
     (force || !a.recent || new Date(a.recent.checkedAt).getTime() < weekAgo));
   log(`Checking recent reviews for ${todo.length} ${aiOnly ? "AI " : ""}apps (${RECENT_MIN_RATINGS.toLocaleString()}+ ratings)…`);
   let done = 0;
@@ -191,7 +192,9 @@ export async function analyze({ job, appIds, stars }: { job?: string; appIds?: s
   const groups = load<JobGroup[]>("groups.json");
   const group = job ? groups.find((g) => g.job === job) : groups[0];
   if (!group) throw new Error(`No job group "${job}". Run classify first.`);
-  const chosen: ClassifiedApp[] = appIds?.length ? group.apps.filter((a) => appIds.includes(a.id)) : group.apps.slice(0, ANALYZE_MAX);
+  const all = load<App[]>("apps.json");
+  const pool: App[] = appIds?.length ? appIds.map((id) => group.apps.find((a) => a.id === id) ?? all.find((a) => a.id === id)).filter((a): a is App => !!a) : group.apps.slice(0, ANALYZE_MAX);
+  const chosen = pool;
   if (!chosen.length) throw new Error("No apps selected.");
   log(`Analyzing "${group.job}": ${chosen.map((a) => a.name).join(", ")}`);
   const withReviews = [];

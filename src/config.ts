@@ -47,3 +47,8 @@ export const LABEL_BATCH = 50;
 
 // Be polite to Apple: pause between requests.
 export const DELAY_MS = Number(process.env.DELAY_MS ?? 1200);
+
+// Markets: "Fill market" keeps the top results of an App Store search for a group's job.
+export const MARKET_SEARCH_KEEP = 60;
+// Developers that are hard to compete with (user lock-in, free bundled apps).
+export const BIG_DEVELOPERS = /^(Google|Microsoft|Apple|Meta|Facebook|Instagram|WhatsApp|Amazon|Yahoo|Oath|Adobe|Samsung|Spotify|Netflix|Intuit|PayPal|Snap|ByteDance|TikTok|Tencent|Alibaba|Dropbox|Zoom|Salesforce|Slack|X Corp|Twitter|LinkedIn)\b/i;

@@ -131,6 +131,8 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .tok{font:inherit;font-weight:600;color:var(--ink);background:var(--accent-soft);border:0;border-bottom:2px solid var(--accent);border-radius:6px 6px 2px 2px;padding:1px 8px;cursor:pointer}
 .tok:hover{background:#fbe1d0}.tok:after{content:" ▾";font-size:11px;color:#9a3f12}
 .tok:disabled{opacity:.6;cursor:default}
+.tok .sh{display:none}
+
 @media (max-width:640px){.sentence{font-size:15px;line-height:2}.pop{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:12px;min-width:0;width:auto}.mrow{min-width:0}.hright{width:100%}}
 
 /* action bar: filter sentence + next step */
@@ -183,7 +185,18 @@ section.panel{margin-top:12px}
 .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);margin-top:10px}
 .field input,.field select{font:inherit;font-size:13px;color:var(--ink);padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
 #popModel{width:min(360px,calc(100vw - 48px))}
-@media (max-width:640px){.actionbar{bottom:8px;padding:8px 8px 8px 12px}.stepper{display:none}.stepof{display:block}.nextbtn{flex:1;min-width:0}.nextbtn span{overflow:hidden;text-overflow:ellipsis;max-width:100%}.criteria{padding:10px 12px 12px}.criteria .searchbox{flex:1 1 100%;flex-wrap:wrap}.criteria .searchbox input,.criteria .searchbox:has(#storeSearch:not([hidden])) input{width:100%;flex:1 1 100%}}
+@media (max-width:640px){.actionbar{bottom:8px;padding:8px 8px 8px 12px}.stepper{display:none}.stepof{display:block}.nextbtn{flex:1;min-width:0}.nextbtn span{overflow:hidden;text-overflow:ellipsis;max-width:100%}.criteria{padding:8px 10px;gap:6px}.criteria .sentence{font-size:13px;line-height:1.6}.criteria .tok{padding:1px 5px}.criteria .tok:after{content:""}.criteria .searchbox input{padding:6px 8px;font-size:13px}#storeSearch{padding:5px 9px}#storeSearch .lg{display:none}}
+/* tighter screens: drop the connecting words and use short labels, so criteria + search fit one line */
+@media (max-width:1100px){
+  .criteria{flex-wrap:nowrap}
+  .criteria .sentence{flex:0 1 auto;white-space:nowrap;font-size:15px}
+  .criteria .fw{display:none}
+  .tok .lg{display:none}.tok .sh{display:inline}
+  .criteria .searchbox{flex:1 1 140px;min-width:0}
+  .criteria .searchbox input,.criteria .searchbox:has(#storeSearch:not([hidden])) input{width:auto;flex:1 1 auto;min-width:70px}
+}
+@media (max-width:640px){.criteria .sentence{font-size:13px}.criteria .searchbox{flex-basis:90px}}
+@media (max-width:380px){.criteria .sentence{font-size:12px}.criteria .tok{padding:1px 4px}.criteria .searchbox input,.criteria .searchbox:has(#storeSearch:not([hidden])) input{min-width:52px;padding:6px}}
 </style></head>
 <body><main>
 <header>
@@ -214,14 +227,14 @@ section.panel{margin-top:12px}
 
 <div class="criteria">
   <div class="sentence" id="sentence">
-    Show <span id="scopeAI">apps matching <b id="qText"></b></span><span id="scopeAll">apps in
+    <span class="fw">Show </span><span id="scopeAI" class="fw">apps matching <b id="qText"></b></span><span id="scopeAll"><span class="fw">apps in</span>
     <span class="dd"><button class="tok" data-pop="popScope" id="tokScope"></button>
       <div class="pop" id="popScope" hidden><div class="ptitle">Categories</div><div class="chips" id="catChips"></div></div></span></span>
-    with
+    <span class="fw">with</span>
     <span class="dd"><button class="tok" data-pop="popRatings" id="tokRatings"></button>
       <div class="pop" id="popRatings" hidden><div class="ptitle">At least this many ratings</div><div class="opts" id="ratingOpts"></div>
         <select id="minRatings" hidden></select></div></span>
-    where
+    <span class="fw">where</span>
     <span class="dd"><button class="tok" data-pop="popSignal" id="tokSignal"></button>
       <div class="pop" id="popSignal" hidden>
         <div class="ptitle">Measure by</div>
@@ -434,7 +447,7 @@ function renderControls() {
   $("sigHead").textContent = signal === "recent" ? `Recent ${starLabel()}` : "Stars";
   const q = query.trim();
   $("scopeAll").hidden = !!q; $("scopeAI").hidden = !q; $("qText").textContent = `“${q}”`;
-  $("storeSearch").hidden = !q; $("storeSearch").textContent = "+ App Store";
+  $("storeSearch").hidden = !q; $("storeSearch").innerHTML = '+<span class="lg"> App Store</span>';
   $("storeSearch").title = `Searches the App Store for “${q}”. Adds matching apps that aren't in your data yet, then checks their recent reviews. Free, about a minute.`;
   $("signalNote").textContent = signal === "recent"
     ? (isLowOnly() ? "Share of 1–2★ in each app's latest ~50 written reviews. Typical for popular apps: ~40%." : `Share of ${starLabel()} in each app's latest ~50 written reviews.`)
@@ -445,8 +458,14 @@ function renderControls() {
 function renderSentence() {
   const o = opts(), n = cats.size;
   $("tokScope").textContent = `${n} categor${n === 1 ? "y" : "ies"}`;
-  $("tokRatings").textContent = `${fmt(o.minRatings)}+ ratings`;
-  $("tokSignal").textContent = signal === "recent" ? `${pct(o.minLowShare)}+ of recent reviews are ${starLabel()}` : `the average is ≤ ${o.maxStars.toFixed(2)}★`;
+  // Long label for wide screens, short one when the row is tight (CSS picks).
+  const two = (long, short) => `<span class="lg">${long}</span><span class="sh">${short}</span>`;
+  const k = (n) => (n >= 1e6 ? n / 1e6 + "M" : n >= 1000 ? n / 1000 + "K" : String(n));
+  $("tokRatings").innerHTML = two(`${fmt(o.minRatings)}+ ratings`, `${k(o.minRatings)}+ ratings`);
+  $("tokSignal").innerHTML = signal === "recent"
+    ? two(`${pct(o.minLowShare)}+ of recent reviews are ${starLabel()}`, `${pct(o.minLowShare)}+ ${starLabel()}`)
+    : two(`the average is ≤ ${o.maxStars.toFixed(2)}★`, `≤ ${o.maxStars.toFixed(2)}★ avg`);
+  $("tokSignal").title = $("tokSignal").querySelector(".lg").textContent;
   document.querySelectorAll("#ratingOpts button").forEach((b) => b.classList.toggle("on", +b.dataset.r === o.minRatings));
 }
 
@@ -619,6 +638,10 @@ $("catChips").onclick = async (e) => {
 document.addEventListener("click", (e) => { if (!e.target.closest("#catChips")) { const m = $("catMenu"); if (m) m.hidden = true; } });
 ["minRatings", "maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", () => { filter(); tabStatus(); }));
 $("aiOnly").onchange = () => { renderControls(); filter(); tabStatus(); };
+// Shorter placeholder when the row is tight.
+const tight = matchMedia("(max-width:1100px)");
+const setPh = () => ($("q").placeholder = tight.matches ? "Search apps" : "Search all apps: ai, notes, vpn, budget…");
+setPh(); tight.addEventListener("change", setPh);
 // Search: filters the chart and list across all categories as you type.
 $("q").addEventListener("input", () => { query = $("q").value; renderControls(); filter(); tabStatus(); });
 $("storeSearch").onclick = () => run("/api/search", { term: query.trim() }, { step: "filter" });

@@ -217,6 +217,19 @@ section.panel{margin-top:12px}
 @media (max-width:380px){.criteria .sentence{font-size:12px}.criteria .tok{padding:1px 4px}.criteria .searchbox input,.criteria .searchbox:has(#storeSearch:not([hidden])) input{min-width:52px;padding:6px}}
 @media (max-width:640px){#dataPill{padding:5px 9px;font-size:12px;gap:6px}.pw1{display:none}#popRatings{width:auto}}
 @media (max-width:400px){.pw2{display:none}}
+/* Phones: search collapses to an icon; tapping it opens the box across the whole row. */
+.qicon,.qclose{display:none}
+@media (max-width:640px){
+  .criteria .searchbox{display:none}
+  .qicon{display:inline-grid;place-items:center;width:34px;height:34px;flex:none;margin-left:auto;padding:0;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:9px}
+  .qicon.active{border-color:var(--accent);color:var(--accent);background:#fdebe1}
+  .criteria .sentence{min-width:0;overflow-x:auto;scrollbar-width:none}.criteria .sentence::-webkit-scrollbar{display:none}
+  #q::-webkit-search-cancel-button{display:none}
+  .criteria.searching .sentence,.criteria.searching .qicon{display:none}
+  .criteria.searching .searchbox{display:flex;flex:1 1 100%;flex-wrap:nowrap}
+  .criteria.searching .searchbox input{flex:1 1 auto;width:auto;min-width:0;font-size:15px;padding:7px 10px}
+  .qclose{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;padding:0;font-size:20px;font-weight:400;background:#fff;color:var(--sub);border:1px solid var(--line);border-radius:9px}
+}
 </style></head>
 <body><main>
 <header>
@@ -270,8 +283,9 @@ section.panel{margin-top:12px}
       </div></span>
     <input type="checkbox" id="aiOnly" hidden>
   </div>
+  <button class="qicon keep" id="qOpen" aria-label="Search apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   <div class="searchbox"><input id="q" type="search" placeholder="Search all apps: ai, notes, vpn, budget…" autocomplete="off" aria-label="Search apps">
-    <button class="ghost small" id="storeSearch" hidden></button></div>
+    <button class="ghost small" id="storeSearch" hidden></button><button class="qclose keep" id="qClose" aria-label="Close search">×</button></div>
 </div>
 
 <section class="panel" data-panel="filter">
@@ -723,6 +737,16 @@ $("aiOnly").onchange = () => { renderControls(); filter(); tabStatus(); };
 const tight = matchMedia("(max-width:1180px)");
 const setPh = () => ($("q").placeholder = tight.matches ? "Search apps" : "Search all apps: ai, notes, vpn, budget…");
 setPh(); tight.addEventListener("change", setPh);
+// Phones: open / close the search row.
+const crit = document.querySelector(".criteria");
+const syncQIcon = () => $("qOpen").classList.toggle("active", !!query.trim());
+$("qOpen").onclick = () => { crit.classList.add("searching"); $("q").focus(); };
+$("qClose").onclick = () => {
+  $("q").value = ""; query = ""; crit.classList.remove("searching");
+  syncQIcon(); renderControls(); filter(); tabStatus();
+};
+$("q").addEventListener("blur", () => setTimeout(() => { if (!query.trim() && document.activeElement !== $("q")) crit.classList.remove("searching"); }, 150));
+$("q").addEventListener("input", syncQIcon);
 // Search: filters the chart and list across all categories as you type.
 $("q").addEventListener("input", () => { query = $("q").value; renderControls(); filter(); tabStatus(); });
 $("storeSearch").onclick = () => run("/api/search", { term: query.trim() }, { step: "filter" });

@@ -600,12 +600,12 @@ function renderGroups() {
         ${m.big.length ? `<span class="wide">⚠ big players: ${esc(m.big.slice(0, 3).join(", "))}</span>` : ""}</div>` : "";
     return `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
       <div class="ghead"><h3>${esc(title)}</h3></div>
-      <div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} pass your filter · ${fmtK(g.apps.reduce((n, a) => n + a.ratingCount, 0))} ratings${M ? ` · market filled ${ago(M.at)}` : ""}</div>
+      <div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} pass your filter · ${fmtK(g.apps.reduce((n, a) => n + a.ratingCount, 0))} ratings${M ? ` · niche scanned ${ago(M.at)}` : ""}</div>
       ${stats}
       ${shown.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> <span class="nm">${esc(a.name)}${a.big ? '<span class="bigtag">BIG</span>' : ""}</span>
         <span class="m">${share(a) != null ? pct(share(a)) + " " + starLabel() : a.rating.toFixed(1) + "★"}</span></label>`).join("")}
       ${g.apps.length > 6 ? `<button class="more" data-more="${esc(g.job)}">${expanded.has(g.job) ? "Show fewer" : `+ ${g.apps.length - 6} more`}</button>` : ""}
-      ${M ? "" : `<button class="ghost small fill" data-fill="${esc(g.job)}" title="Searches the App Store for “${esc(g.job)}”, keeps the apps that do this job, checks their reviews. ~1 min.">Fill market: find competitors</button>`}
+      ${M ? "" : `<button class="ghost small fill" data-fill="${esc(g.job)}" title="Searches the App Store for “${esc(g.job)}”, keeps the apps that do this job, checks their reviews. ~1 min.">Find all apps in this niche</button>`}
     </div>`;
   };
   $("groups").innerHTML = !N.labelled ? `<p class="muted">Niches aren't labelled yet. Click “Label niches” in the bar at the bottom: the model names each app's niche once, then groups follow your filter live.</p>`
@@ -614,7 +614,7 @@ function renderGroups() {
   if ($("allGroups")) $("allGroups").onclick = () => { showAllGroups = !showAllGroups; renderGroups(); };
   const unfilled = top.filter((g) => !S.markets?.[g.job]).slice(0, 10);
   $("fillAll").hidden = !N.labelled || !unfilled.length || !!busy;
-  $("fillAll").textContent = `Fill ${unfilled.length === 1 ? "this market" : `the top ${unfilled.length} markets`}`;
+  $("fillAll").textContent = unfilled.length === 1 ? "Find all apps in this niche" : `Find all apps for the top ${unfilled.length} niches`;
   $("fillAll").title = `About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`;
   $("fillAll").onclick = () => run("/api/market/all", { jobs: unfilled.map((g) => g.job) }, { step: "jobs" });
   $("labelNew").hidden = !N.labelled || !N.missing || !!busy;

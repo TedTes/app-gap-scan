@@ -20,6 +20,10 @@ export interface App {
   source?: "chart" | "search";
   /** Share of 1–2★ ratings in the latest reviews (filled by the `recent` step). */
   recent?: RecentSignal;
+  /** The job it does ("tv remote"), labelled once by the model; same words = same niche. */
+  job?: string;
+  /** "companion" = gives access to one company's service (bank, carrier…), not a product you'd switch from. */
+  kind?: "product" | "companion";
 }
 
 export interface RecentSignal {
@@ -55,7 +59,7 @@ export interface RankedApp extends App {
   stale: boolean;
 }
 
-export interface ClassifiedApp extends RankedApp {
+export interface ClassifiedApp extends Omit<RankedApp, "kind"> {
   kind: "product" | "companion" | "unknown";
   job: string;
 }

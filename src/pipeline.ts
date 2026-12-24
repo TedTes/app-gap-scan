@@ -5,6 +5,8 @@ import * as apple from "./apple.ts";
 import { filterRank, groupByJob } from "./score.ts";
 import { classify } from "./classify.ts";
 import { labelGroup } from "./label.ts";
+import { labelApps } from "./niches.ts";
+import * as llm from "./llm.ts";
 import { renderHTML } from "./report.ts";
 import { save, load, has, sleep, checkStop, StopError } from "./util.ts";
 import type { App, ClassifiedApp, FilterOptions, JobGroup, LabelledGroup, Log, RankedApp } from "./types.ts";
@@ -126,6 +128,7 @@ export async function searchTerm(term: string, log: Log = console.log): Promise<
   save("apps.json", apps);
   log(`${r.apps.length} results · ${fresh.length} new apps added.`);
   if (fresh.length) await recent({}, log);
+  if (fresh.length && llm.isReady()) await labelApps(log, { ids: fresh.map((a) => a.id) });
   log("Done.");
 }
 
@@ -189,11 +192,11 @@ export async function classifyTop(opts: FilterOptions = {}, log: Log = console.l
 
 // 5. Reviews for the chosen apps; Claude labels them with one shared problem list; code counts.
 export async function analyze({ job, appIds, stars }: { job?: string; appIds?: string[]; stars?: number[] } = {}, log: Log = console.log) {
-  const groups = load<JobGroup[]>("groups.json");
-  const group = job ? groups.find((g) => g.job === job) : groups[0];
-  if (!group) throw new Error(`No job group "${job}". Run classify first.`);
   const all = load<App[]>("apps.json");
-  const pool: App[] = appIds?.length ? appIds.map((id) => group.apps.find((a) => a.id === id) ?? all.find((a) => a.id === id)).filter((a): a is App => !!a) : group.apps.slice(0, ANALYZE_MAX);
+  // From the page: a niche and the picked apps. From the terminal: the first group of the last "classify" run.
+  const group: { job: string; apps: App[] } | undefined = job && appIds?.length ? { job, apps: [] as App[] } : has("groups.json") ? (job ? load<JobGroup[]>("groups.json").find((g) => g.job === job) : load<JobGroup[]>("groups.json")[0]) as { job: string; apps: App[] } | undefined : undefined;
+  if (!group) throw new Error(`No group "${job ?? ""}". Pick a group first.`);
+  const pool: App[] = appIds?.length ? appIds.map((id) => all.find((a) => a.id === id)).filter((a): a is App => !!a) : group.apps.slice(0, ANALYZE_MAX);
   const chosen = pool;
   if (!chosen.length) throw new Error("No apps selected.");
   log(`Analyzing "${group.job}": ${chosen.map((a) => a.name).join(", ")}`);

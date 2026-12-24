@@ -52,3 +52,7 @@ export const DELAY_MS = Number(process.env.DELAY_MS ?? 1200);
 export const MARKET_SEARCH_KEEP = 60;
 // Developers that are hard to compete with (user lock-in, free bundled apps).
 export const BIG_DEVELOPERS = /^(Google|Microsoft|Apple|Meta|Facebook|Instagram|WhatsApp|Amazon|Yahoo|Oath|Adobe|Samsung|Spotify|Netflix|Intuit|PayPal|Snap|ByteDance|TikTok|Tencent|Alibaba|Dropbox|Zoom|Salesforce|Slack|X Corp|Twitter|LinkedIn)\b/i;
+
+// Niches: every app with this many ratings gets its job labelled once (LABEL_NICHE_BATCH apps per model call).
+export const NICHE_MIN_RATINGS = 20;
+export const LABEL_NICHE_BATCH = 80;

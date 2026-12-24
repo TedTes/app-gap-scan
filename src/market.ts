@@ -7,7 +7,7 @@ import { ALL_CATEGORIES, BIG_DEVELOPERS, MARKET_SEARCH_KEEP } from "./config.ts"
 import { starShare } from "./score.ts";
 import { recent } from "./pipeline.ts";
 import { save, load, has, checkStop } from "./util.ts";
-import type { App, JobGroup, Log } from "./types.ts";
+import type { App, Log } from "./types.ts";
 
 export interface Market { term: string; ids: string[]; searched: number; kept: number; filledAt: string }
 export type Markets = Record<string, Market>;
@@ -15,9 +15,7 @@ export type Markets = Record<string, Market>;
 export const loadMarkets = (): Markets => (has("markets.json") ? load<Markets>("markets.json") : {});
 
 export async function fillMarket(job: string, log: Log = console.log): Promise<Market> {
-  const groups = has("groups.json") ? load<JobGroup[]>("groups.json") : [];
-  const group = groups.find((g) => g.job === job);
-  if (!group) throw new Error(`No group "${job}". Group the apps first.`);
+  if (!job.trim()) throw new Error("No niche given.");
   log(`Searching the App Store for "${job}"…`);
   const r = await apple.search(job);
   if (!r.ok) throw new Error(`App Store search failed (HTTP ${r.status}).`);
@@ -46,14 +44,15 @@ export async function fillMarket(job: string, log: Log = console.log): Promise<M
   let added = 0;
   for (const a of keep) {
     const had = byId.get(a.id);
-    if (had) { Object.assign(had, { ...a, category: had.category, source: had.source, recent: had.recent, ai: had.ai ?? a.ai }); continue; }
-    const app: App = { ...a, category: a.genreIds.map((g) => genreToCat[g]).find(Boolean) || null, source: "search" };
+    if (had) { Object.assign(had, { ...a, category: had.category, source: had.source, recent: had.recent, ai: had.ai ?? a.ai, job: had.job ?? job, kind: had.kind ?? "product" }); continue; }
+    // The model just confirmed these do the job, so they join the niche directly.
+    const app: App = { ...a, category: a.genreIds.map((g) => genreToCat[g]).find(Boolean) || null, source: "search", job, kind: "product" };
     apps.push(app); byId.set(app.id, app); added++;
   }
   save("apps.json", apps);
   log(`${added} new apps added`);
 
-  const ids = [...new Set([...group.apps.map((a) => a.id), ...keep.map((a) => a.id)])];
+  const ids = [...new Set([...apps.filter((a) => a.job === job && a.kind === "product").map((a) => a.id), ...keep.map((a) => a.id)])];
   await recent({ ids }, log);
   const market: Market = { term: job, ids, searched: results.length, kept: keep.length, filledAt: new Date().toISOString() };
   const markets = loadMarkets(); markets[job] = market; save("markets.json", markets);

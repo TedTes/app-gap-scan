@@ -68,6 +68,8 @@ tbody tr.hl{background:var(--accent-soft)}.n{text-align:right;white-space:nowrap
 .g{border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:#fff}.g.on{border-color:var(--accent);box-shadow:0 0 0 3px #e8743b26}
 .g h3{margin:0;font-size:14px}.g .meta{color:var(--sub);font-size:12px;margin:2px 0 8px}.g label{display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0}
 .g label span.m{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#allGroups{grid-column:1/-1;justify-self:center}
 .g .ghead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .g .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:var(--sub);margin:4px 0 8px;padding:8px;background:var(--bg);border-radius:8px}
 .g .stats b{color:var(--ink);font-weight:600}
@@ -287,9 +289,9 @@ section.panel{margin-top:12px}
 </section>
 
 <section class="panel" data-panel="jobs">
-  <div class="head"><div><h2>Pick a group, then analyze its apps</h2>
+  <div class="head"><div><h2>Groups by niche</h2>
     <p class="sub" id="jobsSub">The model removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div>
-    <button class="ghost small" id="fillAll" hidden></button></div>
+    <div class="hbtns"><button class="ghost small" id="labelNew" hidden></button><button class="ghost small" id="fillAll" hidden></button></div></div>
   <div id="groups" class="groups"></div>
   <p class="note" id="companions"></p>
   <p class="note" id="chosenApps"></p>
@@ -340,13 +342,21 @@ function show(name) {
   window.scrollTo({ top: 0 });
   if (S) tabStatus();
 }
-// The filter that produced the current jobs, compared with today's filter.
-function filterKey(o) {
-  return JSON.stringify({ signal: o.signal, minRatings: +o.minRatings, maxRatings: o.maxRatings ?? null, aiOnly: !!o.aiOnly,
-    threshold: o.signal === "recent" ? +o.minLowShare : +o.maxStars, stars: o.signal === "recent" ? [...(o.stars || [1, 2])].sort() : [],
-    query: (o.query || "").trim().toLowerCase(), categories: o.aiOnly || (o.query || "").trim() ? [] : [...(o.categories || [])].sort() });
+// Groups are built live from the apps that pass the filter: every app's niche was labelled once by the model.
+let lastPass = [], showAllGroups = false;
+function liveGroups() {
+  const by = new Map(), companions = [];
+  let unlabelled = 0;
+  for (const a of lastPass) {
+    if (!a.job) { unlabelled++; continue; }
+    if (a.kind === "companion") { companions.push(a.name); continue; }
+    if (!by.has(a.job)) by.set(a.job, { job: a.job, apps: [], gapScore: 0 });
+    const g = by.get(a.job); g.apps.push(a); g.gapScore += a.gap;
+  }
+  const opp = (g) => S.markets?.[g.job]?.stats?.opportunity ?? -1;
+  const groups = [...by.values()].sort((a, b) => opp(b) - opp(a) || b.gapScore - a.gapScore);
+  return { groups, companions, unlabelled };
 }
-const jobsOutdated = () => !!(S.groups.length && S.groupsMeta && filterKey(S.groupsMeta.filter) !== filterKey(opts()));
 
 // Stars → labels and direction
 const starLabel = (st = stars) => { const v = [...st].sort(); return v.length > 1 && v.at(-1) - v[0] === v.length - 1 ? `${v[0]}–${v.at(-1)}★` : v.map((x) => x + "★").join(","); };
@@ -362,11 +372,11 @@ function share(a, st = stars) {
 // Stepper, step statuses (as tooltips) and the next-action button.
 function tabStatus() {
   try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, bandsV: BANDS_VERSION, bandLo, bandHi, maxStars: o.maxStars, minLowShare: o.minLowShare, stars: o.stars, query: o.query })); } catch {}
-  const r = (S.results || [])[0], stale = jobsOutdated(), prog = progressText || "Running…";
+  const r = (S.results || [])[0], prog = progressText || "Running…", G = liveGroups(), N = S.niches;
   const pass = ($("passCount").textContent.split(" · ")[0] || "");
   const st = {
     filter: { text: pass, done: true },
-    jobs: { text: !S.groups.length ? "Not grouped yet" : stale ? `${S.groups.length} groups · outdated, the filter changed` : `${S.groups.length} groups`, done: S.groups.length && !stale, stale },
+    jobs: { text: !N.labelled ? "Niches not labelled yet" : `${G.groups.length} groups`, done: N.labelled > 0 },
     reviews: { text: chosen ? `"${chosen}" · ${picked.size} apps picked` : "Pick a group first", done: !!r },
     results: { text: r ? `${r.themes.length} themes · ${r.job}` : "Nothing yet", done: !!r },
   };
@@ -379,7 +389,7 @@ function tabStatus() {
       // Analyze needs a picked group: greyed out until then, and it names the group once picked.
       const lockedOut = !chosen && busy !== "reviews";
       b.disabled = lockedOut; b.classList.toggle("locked", lockedOut);
-      if (lockedOut) b.title = S.groups.length ? "Pick a group first" : "Group the apps first, then pick a group";
+      if (lockedOut) b.title = N.labelled ? "Pick a group first" : "Label niches first, then pick a group";
       b.querySelector("span").innerHTML = chosen ? `Analyze <em>· ${esc(chosen)}</em>` : "Analyze";
     }
   });
@@ -398,22 +408,22 @@ function tabStatus() {
 }
 
 function nextAction() {
-  const ready = S.llm.ready, stale = jobsOutdated(), m = moodOf();
-  const needModel = { label: "Set up a model →", cap: "grouping and analysis need an LLM", setup: true, run: () => openModel() };
+  const ready = S.llm.ready, m = moodOf(), N = S.niches, G = liveGroups();
+  const needModel = { label: "Set up a model →", cap: "niches and analysis need an LLM", setup: true, run: () => openModel() };
   if (tab === "results") return (S.results || []).length ? { label: "Open report ↗", cap: "everything on one page", run: () => window.open("/report", "_blank") } : { label: "Pick a group →", run: () => show("jobs") };
-  if (!S.groups.length || stale) {
+  if (!N.labelled) {
     if (!ready) return needModel;
-    return { label: stale ? "Re-group (filter changed) →" : "Group similar apps →", cap: "drops bank & carrier apps, groups the rest",
-      title: `One ${S.llm.label} call on the top ${S.defaults.limit} apps`, run: sortJobs };
+    return { label: "Label niches (one time) →", cap: `${fmt(N.missing)} apps · then groups update live`,
+      title: `${S.llm.label} reads each app's name and description once and names its niche`, run: labelNiches };
   }
-  if (tab === "filter") return { label: "Pick a group →", cap: `${S.groups.length} groups ready`, run: () => show("jobs") };
+  if (tab === "filter") return { label: `See ${G.groups.length} group${G.groups.length === 1 ? "" : "s"} →`, cap: "apps grouped by niche, live", run: () => show("jobs") };
   if (!chosen || !picked.size) return { label: "Pick a group ↓", cap: "click a group below", disabled: true };
   if (!ready) return needModel;
   return { label: `Analyze ${picked.size} app${picked.size === 1 ? "" : "s"} →`,
     cap: m === "loved" ? "finds what users love" : m === "mixed" ? "finds what users love and hate" : "finds what users complain about",
     title: `Reads recent reviews; ${S.llm.label} labels them; code counts`, run: analyze };
 }
-function sortJobs() { chosen = null; picked = new Set(); show("jobs"); run("/api/classify", opts(), { step: "jobs" }); }
+function labelNiches() { run("/api/label", {}, { step: "jobs" }); }
 function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked], stars: signal === "recent" ? stars : [1, 2] }, { step: "reviews", then: "results" }); }
 function openModel() { closePops(); $("popModel").hidden = false; renderModel(); }
 
@@ -536,9 +546,11 @@ function filter() {
   const ok = (a) => a.ratingCount >= o.minRatings && (o.maxRatings == null || a.ratingCount < o.maxRatings) && a.rating > 0 && inScope(a) &&
     (signal === "recent" ? (share(a) ?? -1) >= o.minLowShare : a.rating <= o.maxStars);
   const pass = S.apps.filter(ok).map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => b.gap - a.gap);
+  lastPass = pass;
+  if (S && $("groups")) queueMicrotask(renderGroups);
   const ids = new Set(pass.map((a) => a.id));
   const inCats = S.apps.filter(inScope).length;
-  $("passCount").textContent = `${pass.length} of ${fmt(inCats)} apps pass · top ${Math.min(S.defaults.limit, pass.length)} get grouped`;
+  $("passCount").textContent = `${pass.length} of ${fmt(inCats)} apps pass`;
   $("ranked").innerHTML = pass.slice(0, 60).map((a, i) => `<tr data-id="${a.id}"><td class="muted">${i + 1}</td>
     <td>${esc(a.name)}${a.ai ? '<span class="tag">AI</span>' : ""}${a.search ? '<span class="tag s">search</span>' : ""}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
     <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(share(a)) : a.rating.toFixed(2)}</span></td><td class="n hide-sm">${fmt(a.gap)}</td></tr>`).join("")
@@ -577,52 +589,57 @@ function highlight(id) {
 }
 
 function renderGroups() {
-  const gs = S.groups || [];
-  const top = gs.slice(0, 16);
+  const { groups: gs, companions, unlabelled } = liveGroups(), N = S.niches;
+  // A filter change can make the picked group disappear.
+  if (chosen && !gs.some((g) => g.job === chosen)) { chosen = null; picked = new Set(); }
+  const top = showAllGroups ? gs : gs.slice(0, 24);
   const card = (g) => {
-    const m = g.market, title = g.job.charAt(0).toUpperCase() + g.job.slice(1);
+    const M = S.markets?.[g.job], m = M?.stats, title = g.job.charAt(0).toUpperCase() + g.job.slice(1);
     const shown = expanded.has(g.job) ? g.apps : g.apps.slice(0, 6);
     const stats = m ? `<div class="stats">
-        <span><b>${fmt(m.apps)}</b> apps (${fmt(m.checked)} with reviews)</span><span><b>${fmtK(m.demand)}</b> ratings in total</span>
-        <span>typical app: <b>${m.typical != null ? pct(m.typical) : "–"}</b> ${starLabel()}</span><span>best app: <b>${m.best ? pct(m.best.share) : "–"}</b> ${starLabel()}</span>
+        <span><b>${fmt(m.apps)}</b> apps in the market (${fmt(m.checked)} with reviews)</span><span><b>${fmtK(m.demand)}</b> ratings in total</span>
+        <span>typical app: <b>${m.typical != null ? pct(m.typical) : "–"}</b> 1–2★</span><span>best app: <b>${m.best ? pct(m.best.share) : "–"}</b> 1–2★</span>
         ${m.best ? `<span class="wide">best: ${esc(m.best.name)}</span>` : ""}
         ${m.big.length ? `<span class="wide">⚠ big players: ${esc(m.big.slice(0, 3).join(", "))}</span>` : ""}</div>` : "";
     return `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
       <div class="ghead"><h3>${esc(title)}</h3></div>
-      <div class="meta">${m ? `market filled ${ago(g.filled.at)}` : `${g.apps.length} app${g.apps.length > 1 ? "s" : ""} from the top 40 · score ${fmt(g.gapScore)}`}</div>
+      <div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} pass your filter · ${fmtK(g.apps.reduce((n, a) => n + a.ratingCount, 0))} ratings${M ? ` · market filled ${ago(M.at)}` : ""}</div>
       ${stats}
       ${shown.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> <span class="nm">${esc(a.name)}${a.big ? '<span class="bigtag">BIG</span>' : ""}</span>
-        <span class="m">${share(a) != null ? pct(share(a)) + " " + starLabel() : a.ratingCount < 100 ? fmt(a.ratingCount) + " ratings" : "no recent reviews"}</span></label>`).join("")}
+        <span class="m">${share(a) != null ? pct(share(a)) + " " + starLabel() : a.rating.toFixed(1) + "★"}</span></label>`).join("")}
       ${g.apps.length > 6 ? `<button class="more" data-more="${esc(g.job)}">${expanded.has(g.job) ? "Show fewer" : `+ ${g.apps.length - 6} more`}</button>` : ""}
-      ${m ? "" : `<button class="ghost small fill" data-fill="${esc(g.job)}" title="Searches the App Store for “${esc(g.job)}”, keeps the apps that do this job, checks their reviews. ~1 min.">Fill market: find competitors</button>`}
+      ${M ? "" : `<button class="ghost small fill" data-fill="${esc(g.job)}" title="Searches the App Store for “${esc(g.job)}”, keeps the apps that do this job, checks their reviews. ~1 min.">Fill market: find competitors</button>`}
     </div>`;
   };
-  $("groups").innerHTML = top.map(card).join("") || `<p class="muted">Not grouped yet.</p>`;
-  const unfilled = top.filter((g) => !g.market).slice(0, 10);
-  $("fillAll").hidden = !unfilled.length || busy;
-  $("fillAll").textContent = `Fill ${unfilled.length === 1 ? "this market" : `all ${unfilled.length} markets`}`;
-  $("fillAll").title = `About ${unfilled.length} min. Searches the App Store for each group and checks the competitors' reviews.`;
+  $("groups").innerHTML = !N.labelled ? `<p class="muted">Niches aren't labelled yet. Click “Label niches” in the bar at the bottom: the model names each app's niche once, then groups follow your filter live.</p>`
+    : top.map(card).join("") + (gs.length > 24 ? `<button class="ghost small" id="allGroups">${showAllGroups ? "Show the top 24" : `Show all ${gs.length} groups`}</button>` : "")
+    || `<p class="muted">No app that passes your filter has a niche yet. Loosen the filter${N.missing ? ", or label the new apps" : ""}.</p>`;
+  if ($("allGroups")) $("allGroups").onclick = () => { showAllGroups = !showAllGroups; renderGroups(); };
+  const unfilled = top.filter((g) => !S.markets?.[g.job]).slice(0, 10);
+  $("fillAll").hidden = !N.labelled || !unfilled.length || !!busy;
+  $("fillAll").textContent = `Fill ${unfilled.length === 1 ? "this market" : `the top ${unfilled.length} markets`}`;
+  $("fillAll").title = `About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`;
   $("fillAll").onclick = () => run("/api/market/all", { jobs: unfilled.map((g) => g.job) }, { step: "jobs" });
-  $("companions").textContent = S.companions?.length ? `Removed as companion apps: ${S.companions.join(", ")}` : "";
+  $("labelNew").hidden = !N.labelled || !N.missing || !!busy;
+  $("labelNew").textContent = `Label ${fmt(N.missing)} new app${N.missing === 1 ? "" : "s"}`;
+  $("labelNew").onclick = labelNiches;
+  $("companions").textContent = companions.length ? `Not grouped (companion apps: banks, carriers…): ${companions.slice(0, 12).join(", ")}${companions.length > 12 ? ` and ${companions.length - 12} more` : ""}` : "";
   document.querySelectorAll(".g").forEach((el) => el.onclick = (e) => {
     const job = el.dataset.job, g = gs.find((x) => x.job === job);
     if (e.target.dataset.fill) { e.stopPropagation(); return run("/api/market", { job: e.target.dataset.fill }, { step: "jobs" }); }
     if (e.target.dataset.more) { expanded.has(job) ? expanded.delete(job) : expanded.add(job); return renderGroups(); }
     if (chosen !== job) {
       chosen = job;
-      // Pre-pick the apps with the most unhappy users (members are sorted by that).
-      picked = new Set(g.apps.filter((a) => share(a) != null).slice(0, S.defaults.analyzeMax).map((a) => a.id));
-      if (!picked.size) picked = new Set(g.apps.slice(0, S.defaults.analyzeMax).map((a) => a.id));
+      // Pre-pick the apps with the most unhappy users (they're sorted by that).
+      picked = new Set(g.apps.slice(0, S.defaults.analyzeMax).map((a) => a.id));
     }
     if (e.target.dataset.id) e.target.checked ? picked.add(e.target.dataset.id) : picked.delete(e.target.dataset.id);
     renderGroups();
   });
   const g = gs.find((x) => x.job === chosen);
-  $("chosenApps").textContent = g ? `Will analyze: ${g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ")}` : gs.length ? "Click a group to pick it. Its apps with the most unhappy users are pre-selected. Fill a market first to compare against competitors." : "";
-  $("jobsSub").textContent = !gs.length ? "Not grouped yet. Click “Group similar apps” in the bar at the bottom."
-    : jobsOutdated() ? "These groups came from a different filter. Re-group to match the current one."
-    : gs.some((g) => g.market) ? "Filled markets come first, sorted by how unhappy even the best competitor's users are, weighted by market size."
-    : "Each group starts with the 1–2 apps from your top 40. Fill a market to pull in its competitors and see if anyone does the job well.";
+  $("chosenApps").textContent = g ? `Will analyze: ${g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ")}` : gs.length ? "Click a group to pick it. Its apps with the most unhappy users are pre-selected." : "";
+  $("jobsSub").textContent = !N.labelled ? ""
+    : `Apps that pass your filter, grouped by niche. Change the filter above and the groups follow.${unlabelled ? ` ${unlabelled} passing apps have no niche yet.` : ""}`;
   if (S && $("nextBtn")) tabStatus();
 }
 

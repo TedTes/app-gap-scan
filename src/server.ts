@@ -7,9 +7,10 @@ import * as pipeline from "./pipeline.ts";
 import { countThemes } from "./report.ts";
 import { hasRecent, starShare } from "./score.ts";
 import { fillMarket, loadMarkets, marketStats, isBig } from "./market.ts";
+import { labelApps, needsLabel } from "./niches.ts";
 import { ALL_CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
 import * as llm from "./llm.ts";
-import type { App, ClassifiedApp, JobGroup, LabelledGroup, Log } from "./types.ts";
+import type { App, LabelledGroup, Log } from "./types.ts";
 import { stopFlag, StopError } from "./util.ts";
 
 const PORT = Number(process.env.PORT || 4321);
@@ -44,7 +45,6 @@ function state() {
     categories: pipeline.getCategories(),
     allCategories: Object.keys(ALL_CATEGORIES),
     llm: llm.status(),
-    groupsMeta: read<{ filter: unknown; at: string }>("data/groups_meta.json"),
     recent: {
       checked: recentCount,
       attempted: apps.filter((a) => a.recent).length,
@@ -55,9 +55,9 @@ function state() {
     ai: { tagged: apps.some((a) => a.ai !== undefined), core: apps.filter((a) => a.ai === "core").length, fromSearch: apps.filter((a) => a.source === "search").length },
     apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount,
       low: hasRecent(a) ? a.recent!.share : null, n: hasRecent(a) ? a.recent!.count : 0, hist: hasRecent(a) ? a.recent!.hist ?? null : null,
-      ai: a.ai === "core", search: a.source === "search" })),
-    groups: groupsState(apps),
-    companions: (read<ClassifiedApp[]>("data/classified.json") || []).filter((a) => a.kind === "companion").map((a) => a.name),
+      ai: a.ai === "core", search: a.source === "search", job: a.job ?? null, kind: a.kind ?? null, dev: a.developer, big: isBig(a) })),
+    markets: marketsState(apps),
+    niches: { labelled: apps.filter((a) => a.job).length, missing: apps.filter(needsLabel).length },
     results: labelled.map((g) => ({
       job: g.category, stars: g.stars ?? [1, 2], mood: g.mood ?? "unhappy",
       reviews: g.reviews.length,
@@ -67,28 +67,15 @@ function state() {
   };
 }
 
-// Each group with its members: its own apps plus its filled market, using fresh data from apps.json.
-function groupsState(apps: App[]) {
-  const groups = read<JobGroup[]>("data/groups.json") || [];
+// Filled markets, keyed by niche: members = every app labelled with that niche + the market's search results.
+function marketsState(apps: App[]) {
   const markets = loadMarkets();
-  const meta = read<{ filter?: { stars?: number[] } }>("data/groups_meta.json");
-  const stars = meta?.filter?.stars?.length ? meta.filter.stars : [1, 2];
   const byId = new Map(apps.map((a) => [a.id, a]));
-  const out = groups.map((g) => {
-    const own = new Set(g.apps.map((a) => a.id));
-    const m = markets[g.job];
-    const members = [...new Set([...g.apps.map((a) => a.id), ...(m?.ids || [])])].map((id) => byId.get(id)).filter((a): a is App => !!a);
-    const list = members.map((a) => {
-      const s = starShare(a, stars);
-      return { id: a.id, name: a.name, developer: a.developer, rating: a.rating, ratingCount: a.ratingCount, gapScore: Math.round(a.ratingCount * (s ?? 0)),
-        low: hasRecent(a) ? a.recent!.share : null, n: hasRecent(a) ? a.recent!.count : 0, hist: hasRecent(a) ? a.recent!.hist ?? null : null,
-        own: own.has(a.id), big: isBig(a) };
-    }).sort((a, b) => b.gapScore - a.gapScore);
-    return { job: g.job, gapScore: g.gapScore, apps: list, filled: m ? { at: m.filledAt, searched: m.searched, kept: m.kept } : null,
-      market: m ? marketStats(members, stars) : null };
-  });
-  // Filled markets first, by opportunity; the rest keep their order.
-  return out.sort((a, b) => (b.market?.opportunity ?? -1) - (a.market?.opportunity ?? -1));
+  return Object.fromEntries(Object.entries(markets).map(([job, m]) => {
+    const ids = new Set([...apps.filter((a) => a.job === job && a.kind === "product").map((a) => a.id), ...m.ids]);
+    const members = [...ids].map((id) => byId.get(id)).filter((a): a is App => !!a);
+    return [job, { at: m.filledAt, ids: [...ids], stats: marketStats(members, [1, 2]) }];
+  }));
 }
 
 const body = (req: http.IncomingMessage) =>
@@ -122,6 +109,7 @@ http.createServer(async (req, res) => {
         "/api/recent": ["Checking recent reviews", (log) => pipeline.recent({ force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
         "/api/analyze": ["Analyzing reviews", (log) => pipeline.analyze(b, log)],
+        "/api/label": ["Labelling niches", (log) => labelApps(log)],
         "/api/market": [`Filling the "${String(b.job || "").slice(0, 40)}" market`, (log) => fillMarket(String(b.job || ""), log)],
         "/api/market/all": ["Filling markets", async (log) => {
           const jobs: string[] = Array.isArray(b.jobs) ? b.jobs.map(String) : [];

@@ -368,7 +368,7 @@ function tabStatus() {
   $("actionbar").hidden = !(tab === "jobs" || busy || failedStep);
   // "Group by niche" above the table.
   const gb = $("groupBtn");
-  gb.textContent = !N.labelled ? "Group by niche →" : `Group by niche (${G.groups.length}) →`;
+  gb.textContent = !N.labelled ? "Group by niche →" : `See ${G.groups.length} group${G.groups.length === 1 ? "" : "s"} →`;
   gb.title = !N.labelled ? `First time: ${S.llm.label || "the model"} labels each app's niche once (${fmt(N.missing)} apps)` : "";
   gb.disabled = !!busy;
   $("reportBtn").hidden = !r;

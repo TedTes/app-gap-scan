@@ -666,13 +666,17 @@ async function run(path, payload, { step = tab, then = null } = {}) {
     j = await (await fetch("/api/job")).json();
     $("jobName").textContent = j.name || "Log";
     $("log").textContent = j.log.join("\n"); $("log").scrollTop = 1e9;
-    const m = [...j.log].reverse().map((l) => l.match(/(\d+)\/(\d+)/)).find(Boolean);
+    const line = [...j.log].reverse().find((l) => /(\d+)\/(\d+)/.test(l)) || "";
+    const m = line.match(/(\d+)\/(\d+)/);
+    // Say what is being counted, not just the numbers.
+    const what = /^labelled/.test(line) ? (/review/i.test(j.name || "") ? "Tagging reviews" : "Labelling apps")
+      : /^checked/.test(line) ? "Checking apps' reviews" : /^—/.test(line) ? "Filling market" : (j.name || "Running");
     const secs = (Date.now() - t0) / 1000;
     if (j.running && m && +m[2] > 0) {
       const p = Math.min(1, +m[1] / +m[2]), left = p > 0.03 ? secs / p - secs : null;
       bar.classList.remove("indet"); bar.style.width = (p * 100).toFixed(1) + "%";
       if (step === "filter" && m[1] !== lastCount && Date.now() - lastRefresh > 2500) { lastCount = m[1]; lastRefresh = Date.now(); refreshLive(); }
-      progressText = `${m[1]}/${m[2]}` + (left != null ? ` · ~${left >= 60 ? Math.ceil(left / 60) + " min" : Math.max(1, Math.round(left)) + "s"} left` : "");
+      progressText = `${what} ${m[1]}/${m[2]}` + (left != null ? ` · ~${left >= 60 ? Math.ceil(left / 60) + " min" : Math.max(1, Math.round(left)) + "s"} left` : "");
     } else if (j.running) {
       progressText = /Stopping/.test(j.log.at(-1) || "") ? "Stopping…" : `${j.name || "Running"} · ${Math.round(secs)}s`;
     }

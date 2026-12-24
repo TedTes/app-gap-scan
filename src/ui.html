@@ -164,7 +164,12 @@ p.small{font-size:12px;margin:8px 0 0}
 /* bottom bar: steps + next action, pinned to the bottom of the window */
 .actionbar{position:sticky;bottom:12px;z-index:15;margin-top:16px;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 28px rgba(0,0,0,.10)}
 .act{display:flex;align-items:center;gap:10px;flex:1}
-.act .stepper{margin-right:auto}
+.act{justify-content:flex-end}.actionbar[hidden]{display:none}
+/* Just the button, floating bottom-right: no strip behind it. */
+.actionbar{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;pointer-events:none}.actionbar .act>*{pointer-events:auto}
+.actionbar .nextbtn{box-shadow:0 8px 24px rgba(0,0,0,.18)}.actionbar .actctl{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+a.back{display:inline-block;font-size:13px;color:var(--sub);cursor:pointer;margin-bottom:6px;text-decoration:none}a.back:hover{color:var(--ink)}
 .stepof{display:none;font-size:12px;color:var(--sub);white-space:nowrap}
 .split-btn{display:inline-flex}
 .nextbtn{position:relative;overflow:hidden;border-radius:9px 0 0 9px;white-space:nowrap;padding:9px 14px}
@@ -181,17 +186,7 @@ section.panel{margin-top:12px}
 .searchbox input{flex:1;min-width:180px;font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}
 .searchbox input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #e8743b22}
 .allcats{font-weight:600;color:var(--ink);padding:1px 8px;border-radius:6px;background:var(--bg)}
-/* stepper + next button */
-.stepper{display:flex;align-items:center;gap:2px}
-.sp{display:flex;align-items:center;gap:6px;background:none;color:var(--sub);font-weight:500;font-size:13px;padding:6px 8px;border-radius:8px;position:relative}
-.sp:hover{background:var(--bg);color:var(--ink)}
-.sp.locked,.sp:disabled{opacity:.45;cursor:not-allowed;background:none}
-.sp em{font-style:normal;color:var(--accent);font-weight:600;display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
-.sp i{font-style:normal;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e4e4e7;color:#71717a;font-size:11px;font-weight:700}
-.sp.done i{background:var(--accent);color:#fff}.sp.on{color:var(--ink);background:var(--bg)}.sp.on i{background:var(--ink);color:#fff}
-.sp.stale i{background:#fef3c7;color:#b45309;box-shadow:inset 0 0 0 1.5px #f59e0b}
-.sp.busy i{animation:pulse 1s ease-in-out infinite;background:var(--accent);color:#fff}
-.sp+.sp:before{content:"";width:10px;height:1px;background:var(--line);position:absolute;left:-6px;top:50%}
+/* next button */
 .nextbtn{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;border-radius:9px;padding:7px 14px;min-width:190px}
 .nextbtn small{font-weight:400;font-size:11px;opacity:.75;margin-top:2px}.nextbtn small:empty{display:none}
 .starpick{display:inline-flex;gap:4px}.starpick button{background:#fff;color:var(--ink);border:1px solid var(--line);padding:3px 8px;font-weight:600;font-size:12px}
@@ -206,7 +201,7 @@ section.panel{margin-top:12px}
 .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);margin-top:10px}
 .field input,.field select{font:inherit;font-size:13px;color:var(--ink);padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
 #popModel{width:min(360px,calc(100vw - 48px))}
-@media (max-width:640px){.actionbar{bottom:8px;padding:8px 8px 8px 12px}.stepper{display:none}.stepof{display:block}.nextbtn{flex:1;min-width:0}.nextbtn span{overflow:hidden;text-overflow:ellipsis;max-width:100%}.criteria{padding:8px 10px;gap:6px}.criteria .sentence{font-size:13px;line-height:1.6}.criteria .tok{padding:1px 5px}.criteria .tok:after{content:""}.criteria .searchbox input{padding:6px 8px;font-size:13px}#storeSearch{padding:5px 9px}#storeSearch .lg{display:none}}
+@media (max-width:640px){.actionbar{bottom:8px;padding:8px 8px 8px 12px}.nextbtn{flex:1;min-width:0}.nextbtn span{overflow:hidden;text-overflow:ellipsis;max-width:100%}.criteria{padding:8px 10px;gap:6px}.criteria .sentence{font-size:13px;line-height:1.6}.criteria .tok{padding:1px 5px}.criteria .tok:after{content:""}.criteria .searchbox input{padding:6px 8px;font-size:13px}#storeSearch{padding:5px 9px}#storeSearch .lg{display:none}}
 /* tighter screens: drop the connecting words and use short labels, so criteria + search fit one line */
 @media (max-width:1180px){
   .criteria{flex-wrap:nowrap}
@@ -281,7 +276,7 @@ section.panel{margin-top:12px}
   <div class="split">
     <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
     <div>
-      <div class="head" style="margin-bottom:8px"><b id="passCount"></b></div>
+      <div class="head listhead"><b id="passCount"></b><button class="small" id="groupBtn">Group by niche →</button></div>
       <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n">Ratings</th><th class="n" id="sigHead"></th><th class="n hide-sm">Score</th></tr></thead><tbody id="ranked"></tbody></table></div>
       <p class="note">Score = ratings × share of recent reviews with the chosen stars. Hover a row to find the app on the chart.</p>
     </div>
@@ -289,7 +284,7 @@ section.panel{margin-top:12px}
 </section>
 
 <section class="panel" data-panel="jobs">
-  <div class="head"><div><h2>Groups by niche</h2>
+  <div class="head"><div><a class="back" data-go="filter">← All apps</a><h2>Groups by niche</h2>
     <p class="sub" id="jobsSub">The model removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div>
     <div class="hbtns"><button class="ghost small" id="labelNew" hidden></button><button class="ghost small" id="fillAll" hidden></button></div></div>
   <div id="groups" class="groups"></div>
@@ -298,19 +293,13 @@ section.panel{margin-top:12px}
 </section>
 
 <section class="panel" data-panel="results" id="resultsBox">
-  <div class="head"><div><h2 id="resultsTitle">Problems, ranked</h2><p class="sub" id="resultsSub"></p></div></div>
-  <p class="muted" id="noResults">No results yet. Group similar apps, pick a group, then analyze it.</p>
+  <div class="head"><div><a class="back" data-go="jobs">← Groups</a><h2 id="resultsTitle">Problems, ranked</h2><p class="sub" id="resultsSub"></p></div>
+    <button class="ghost small" id="reportBtn" hidden>Open report ↗</button></div>
+  <p class="muted" id="noResults">No results yet. Group by niche, pick a group, then analyze it.</p>
   <div class="tablewrap"><table id="resultsTable"><thead><tr><th>Theme</th><th style="width:20%" class="hide-sm"></th><th class="n">Reviews</th><th class="n" id="resStarsHead">1–2★</th><th class="n">Apps</th><th class="hide-sm">Example</th></tr></thead><tbody id="results"></tbody></table></div>
 </section>
-<div class="actionbar" id="actionbar">
-  <span class="stepof" id="stepOf"></span>
+<div class="actionbar" id="actionbar" hidden>
   <div class="act">
-    <nav class="stepper" id="stepper" aria-label="Steps">
-      <button class="sp keep" data-go="filter" data-k="filter"><i>1</i><span>Filter</span></button>
-      <button class="sp keep" data-go="jobs" data-k="jobs"><i>2</i><span>Group</span></button>
-      <button class="sp keep" data-go="jobs" data-k="reviews"><i>3</i><span>Analyze</span></button>
-      <button class="sp keep" data-go="results" data-k="results"><i>4</i><span>Results</span></button>
-    </nav>
     <span class="actctl" id="actCtl" hidden><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span>
     <button class="nextbtn" id="nextBtn"><span id="nextText">…</span><small id="nextCap"></small><i class="abar" id="actBar"></i></button>
   </div>
@@ -373,29 +362,14 @@ function share(a, st = stars) {
 function tabStatus() {
   try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, bandsV: BANDS_VERSION, bandLo, bandHi, maxStars: o.maxStars, minLowShare: o.minLowShare, stars: o.stars, query: o.query })); } catch {}
   const r = (S.results || [])[0], prog = progressText || "Running…", G = liveGroups(), N = S.niches;
-  const pass = ($("passCount").textContent.split(" · ")[0] || "");
-  const st = {
-    filter: { text: pass, done: true },
-    jobs: { text: !N.labelled ? "Niches not labelled yet" : `${G.groups.length} groups`, done: N.labelled > 0 },
-    reviews: { text: chosen ? `"${chosen}" · ${picked.size} apps picked` : "Pick a group first", done: !!r },
-    results: { text: r ? `${r.themes.length} themes · ${r.job}` : "Nothing yet", done: !!r },
-  };
-  const here = tab === "jobs" ? (chosen ? "reviews" : "jobs") : tab;
-  document.querySelectorAll(".sp").forEach((b) => {
-    const k = b.dataset.k, s2 = st[k];
-    b.className = "sp keep" + (s2.done ? " done" : "") + (s2.stale ? " stale" : "") + (k === here ? " on" : "") + (busy === k ? " busy" : "");
-    b.title = (busy === k ? prog : s2.text) || "";
-    if (k === "reviews") {
-      // Analyze needs a picked group: greyed out until then, and it names the group once picked.
-      const lockedOut = !chosen && busy !== "reviews";
-      b.disabled = lockedOut; b.classList.toggle("locked", lockedOut);
-      if (lockedOut) b.title = N.labelled ? "Pick a group first" : "Label niches first, then pick a group";
-      b.querySelector("span").innerHTML = chosen ? `Analyze <em>· ${esc(chosen)}</em>` : "Analyze";
-    }
-  });
-
-  const order = ["filter", "jobs", "reviews", "results"];
-  $("stepOf").textContent = `Step ${Math.max(order.indexOf(busy), order.indexOf(here)) + 1} of 4`;
+  // Bottom bar: only on the groups page (Analyze), or anywhere while a job runs or after one failed.
+  $("actionbar").hidden = !(tab === "jobs" || busy || failedStep);
+  // "Group by niche" above the table.
+  const gb = $("groupBtn");
+  gb.textContent = !N.labelled ? "Group by niche →" : `Group by niche (${G.groups.length}) →`;
+  gb.title = !N.labelled ? `First time: ${S.llm.label || "the model"} labels each app's niche once (${fmt(N.missing)} apps)` : "";
+  gb.disabled = !!busy;
+  $("reportBtn").hidden = !r;
   const btn = $("nextBtn"), next = nextAction();
   $("nextText").textContent = busy ? prog : next.label;
   $("nextCap").textContent = busy ? "" : next.cap || "";
@@ -410,20 +384,24 @@ function tabStatus() {
 function nextAction() {
   const ready = S.llm.ready, m = moodOf(), N = S.niches, G = liveGroups();
   const needModel = { label: "Set up a model →", cap: "niches and analysis need an LLM", setup: true, run: () => openModel() };
-  if (tab === "results") return (S.results || []).length ? { label: "Open report ↗", cap: "everything on one page", run: () => window.open("/report", "_blank") } : { label: "Pick a group →", run: () => show("jobs") };
   if (!N.labelled) {
     if (!ready) return needModel;
     return { label: "Label niches (one time) →", cap: `${fmt(N.missing)} apps · then groups update live`,
       title: `${S.llm.label} reads each app's name and description once and names its niche`, run: labelNiches };
   }
-  if (tab === "filter") return { label: `See ${G.groups.length} group${G.groups.length === 1 ? "" : "s"} →`, cap: "apps grouped by niche, live", run: () => show("jobs") };
   if (!chosen || !picked.size) return { label: "Pick a group ↓", cap: "click a group below", disabled: true };
   if (!ready) return needModel;
   return { label: `Analyze ${picked.size} app${picked.size === 1 ? "" : "s"} →`,
     cap: m === "loved" ? "finds what users love" : m === "mixed" ? "finds what users love and hate" : "finds what users complain about",
     title: `Reads recent reviews; ${S.llm.label} labels them; code counts`, run: analyze };
 }
-function labelNiches() { run("/api/label", {}, { step: "jobs" }); }
+function labelNiches() { run("/api/label", {}, { step: "jobs", then: "jobs" }); }
+function groupClick() {
+  if (busy) return;
+  if (S.niches.labelled) return show("jobs");
+  if (!S.llm.ready) return openModel();
+  labelNiches();
+}
 function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked], stars: signal === "recent" ? stars : [1, 2] }, { step: "reviews", then: "results" }); }
 function openModel() { closePops(); $("popModel").hidden = false; renderModel(); }
 
@@ -769,12 +747,9 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); });
 $("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted >= S.recent.eligible }, { step: "filter" }); };
 $("nextBtn").onclick = () => { if (!busy) nextAction().run?.(); };
-$("stepper").onclick = (e) => {
-  const b = e.target.closest(".sp"); if (!b || b.disabled) return;
-  show(b.dataset.go);
-  // Analyze: jump to the picked group, its apps ready to run.
-  if (b.dataset.k === "reviews") document.querySelector(".g.on")?.scrollIntoView({ block: "center", behavior: "smooth" });
-};
+$("groupBtn").onclick = groupClick;
+$("reportBtn").onclick = () => window.open("/report", "_blank");
+document.querySelectorAll("a.back").forEach((a) => (a.onclick = () => show(a.dataset.go)));
 $("starPick").onclick = (e) => {
   const v = +e.target.dataset.s; if (!v) return;
   const next = stars.includes(v) ? stars.filter((x) => x !== v) : [...stars, v].sort();

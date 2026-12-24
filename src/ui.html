@@ -407,7 +407,7 @@ function nextAction() {
     return { label: "Label niches (one time) →", cap: `${fmt(N.missing)} apps · then groups update live`,
       title: `${S.llm.label} reads each app's name and description once and names its niche`, run: labelNiches };
   }
-  if (!chosen || !picked.size) return { label: "Pick a group ↓", cap: "click a group below", disabled: true };
+  if (!chosen || !picked.size) return { label: "Pick a group ↑", cap: "click a group above", disabled: true };
   if (!ready) return needModel;
   return { label: `Analyze ${picked.size} app${picked.size === 1 ? "" : "s"} →`,
     cap: m === "loved" ? "finds what users love" : m === "mixed" ? "finds what users love and hate" : "finds what users complain about",

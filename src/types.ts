@@ -38,6 +38,7 @@ export type Signal = "recent" | "stars";
 
 export interface FilterOptions {
   minRatings?: number;
+  maxRatings?: number | null; // exclusive upper bound; null/undefined = no limit
   signal?: Signal;
   maxStars?: number;      // used when signal = "stars"
   minLowShare?: number;   // used when signal = "recent", 0–1: minimum share of reviews with the chosen stars

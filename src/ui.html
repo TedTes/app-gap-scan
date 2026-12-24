@@ -132,7 +132,13 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 .mrow .muted{font-size:12px}
 .prow{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}.prow[hidden]{display:none}.prow input{flex:1;min-width:120px}
 .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#ratingOpts{grid-template-columns:repeat(2,1fr)}
+.bands{display:flex;flex-direction:column;gap:3px;min-width:240px}
+.bands button{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.bands button{color:var(--ink)}.bands button small{color:var(--sub);font-size:12px}
+.criteria .pop{white-space:normal}#popRatings{width:280px;min-width:0}
+.bands button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.bands button.on small{color:#d4d4d8}
+.bands button:not(.on):hover{background:var(--bg)}
+p.small{font-size:12px;margin:8px 0 0}
 .opts button{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500;padding:6px 8px}.opts button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 #popScope{width:min(460px,calc(100vw - 48px))}
 #popScope .menu{position:static;box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0 0;margin-top:10px;min-width:0;grid-template-columns:repeat(2,1fr);width:100%}
@@ -210,7 +216,7 @@ section.panel{margin-top:12px}
 }
 @media (max-width:640px){.criteria .sentence{font-size:13px}.criteria .searchbox{flex-basis:90px}}
 @media (max-width:380px){.criteria .sentence{font-size:12px}.criteria .tok{padding:1px 4px}.criteria .searchbox input,.criteria .searchbox:has(#storeSearch:not([hidden])) input{min-width:52px;padding:6px}}
-@media (max-width:640px){#dataPill{padding:5px 9px;font-size:12px;gap:6px}.pw1{display:none}}
+@media (max-width:640px){#dataPill{padding:5px 9px;font-size:12px;gap:6px}.pw1{display:none}#popRatings{width:auto}}
 @media (max-width:400px){.pw2{display:none}}
 </style></head>
 <body><main>
@@ -247,8 +253,8 @@ section.panel{margin-top:12px}
       <div class="pop" id="popScope" hidden><div class="ptitle">Categories</div><div class="chips" id="catChips"></div></div></span></span>
     <span class="fw">with</span>
     <span class="dd"><button class="tok" data-pop="popRatings" id="tokRatings"></button>
-      <div class="pop" id="popRatings" hidden><div class="ptitle">At least this many ratings</div><div class="opts" id="ratingOpts"></div>
-        <select id="minRatings" hidden></select></div></span>
+      <div class="pop" id="popRatings" hidden><div class="ptitle">Number of ratings</div><div class="bands" id="ratingOpts"></div>
+        <p class="muted small">Pick one range, or click a neighbour to widen it. Apps under 20 ratings rarely have enough recent reviews to score.</p></div></span>
     <span class="fw">where</span>
     <span class="dd"><button class="tok" data-pop="popSignal" id="tokSignal"></button>
       <div class="pop" id="popSignal" hidden>
@@ -313,7 +319,13 @@ const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString();
 const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const RATING_STEPS = [100, 500, 1000, 5000, 10000, 20000, 50000, 100000];
+// Ratings ranges: [from, to) — the last has no upper limit. The filter is one or more neighbouring ranges.
+const BANDS = [[0, 100], [100, 500], [500, 1000], [1000, 5000], [5000, 10000], [10000, 50000], [50000, 100000],
+  [100000, 500000], [500000, 1000000], [1000000, null]];
+let bandLo = 3, bandHi = 6; // 1,000–100,000 by default: skips tiny apps and the giants
+// Old saved filters used 5 wider ranges; start fresh rather than misread them.
+const BANDS_VERSION = 2;
+const bandOf = (n) => Math.max(0, BANDS.findIndex(([a, b]) => n >= a && (b == null || n < b)));
 const ago = (iso) => { const h = Math.round((Date.now() - new Date(iso)) / 36e5); return h < 1 ? "just now" : h < 24 ? h + "h ago" : Math.round(h / 24) + "d ago"; };
 let expanded = new Set();
 const fmtK = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n));
@@ -330,7 +342,7 @@ function show(name) {
 }
 // The filter that produced the current jobs, compared with today's filter.
 function filterKey(o) {
-  return JSON.stringify({ signal: o.signal, minRatings: +o.minRatings, aiOnly: !!o.aiOnly,
+  return JSON.stringify({ signal: o.signal, minRatings: +o.minRatings, maxRatings: o.maxRatings ?? null, aiOnly: !!o.aiOnly,
     threshold: o.signal === "recent" ? +o.minLowShare : +o.maxStars, stars: o.signal === "recent" ? [...(o.stars || [1, 2])].sort() : [],
     query: (o.query || "").trim().toLowerCase(), categories: o.aiOnly || (o.query || "").trim() ? [] : [...(o.categories || [])].sort() });
 }
@@ -349,7 +361,7 @@ function share(a, st = stars) {
 
 // Stepper, step statuses (as tooltips) and the next-action button.
 function tabStatus() {
-  try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, minRatings: o.minRatings, maxStars: o.maxStars, minLowShare: o.minLowShare, stars: o.stars, query: o.query })); } catch {}
+  try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, bandsV: BANDS_VERSION, bandLo, bandHi, maxStars: o.maxStars, minLowShare: o.minLowShare, stars: o.stars, query: o.query })); } catch {}
   const r = (S.results || [])[0], stale = jobsOutdated(), prog = progressText || "Running…";
   const pass = ($("passCount").textContent.split(" · ")[0] || "");
   const st = {
@@ -433,15 +445,14 @@ async function load() {
   renderRecentInfo();
   if (!signal) {
     signal = S.defaults.signal;
-    for (const v of RATING_STEPS) $("minRatings").add(new Option(fmt(v) + "+", v, false, v === S.defaults.minRatings));
-    $("ratingOpts").innerHTML = RATING_STEPS.map((v) => `<button data-r="${v}">${fmt(v)}+</button>`).join("");
     $("maxStars").value = S.defaults.maxStars; $("minLow").value = S.defaults.minLowShare;
     // Remember the filter between visits (this browser only).
     try {
       const saved = JSON.parse(localStorage.getItem("gapscan.filter") || "null");
       if (saved) {
         if (saved.signal) signal = saved.signal;
-        if (saved.minRatings) $("minRatings").value = saved.minRatings;
+        if (saved.bandsV === BANDS_VERSION && Number.isInteger(saved.bandLo) && Number.isInteger(saved.bandHi)) { bandLo = saved.bandLo; bandHi = saved.bandHi; }
+        else if (saved.minRatings) { bandLo = bandOf(saved.minRatings); bandHi = BANDS.length - 1; }
         if (saved.maxStars) $("maxStars").value = saved.maxStars;
         if (saved.minLowShare) $("minLow").value = saved.minLowShare;
         $("aiOnly").checked = false;
@@ -489,20 +500,32 @@ function renderSentence() {
   // Long label for wide screens, short one when the row is tight (CSS picks).
   const two = (long, short) => `<span class="lg">${long}</span><span class="sh">${short}</span>`;
   const k = (n) => (n >= 1e6 ? n / 1e6 + "M" : n >= 1000 ? n / 1000 + "K" : String(n));
-  $("tokRatings").innerHTML = two(`${fmt(o.minRatings)}+ ratings`, `${k(o.minRatings)}+ ratings`);
+  const rng = (f) => (o.maxRatings == null ? `${f(o.minRatings)}+ ratings` : `${f(o.minRatings)}–${f(o.maxRatings)} ratings`);
+  $("tokRatings").innerHTML = two(rng(fmt), rng(k));
   $("tokSignal").innerHTML = signal === "recent"
     ? two(`${pct(o.minLowShare)}+ of recent reviews are ${starLabel()}`, `${pct(o.minLowShare)}+ ${starLabel()}`)
     : two(`the average is ≤ ${o.maxStars.toFixed(2)}★`, `≤ ${o.maxStars.toFixed(2)}★ avg`);
   $("tokSignal").title = $("tokSignal").querySelector(".lg").textContent;
-  document.querySelectorAll("#ratingOpts button").forEach((b) => b.classList.toggle("on", +b.dataset.r === o.minRatings));
+  renderBands(o);
 }
 
 function opts() {
-  return { signal, minRatings: +$("minRatings").value, maxStars: +$("maxStars").value, minLowShare: +$("minLow").value, categories: [...cats], aiOnly: false, query: query.trim(), stars: [...stars], limit: S.defaults.limit };
+  return { signal, minRatings: BANDS[bandLo][0], maxRatings: BANDS[bandHi][1], maxStars: +$("maxStars").value, minLowShare: +$("minLow").value, categories: [...cats], aiOnly: false, query: query.trim(), stars: [...stars], limit: S.defaults.limit };
 }
 const unhappy = (a) => signal === "recent" ? share(a) : (5 - a.rating) / 4;
 const gap = (a) => Math.round(a.ratingCount * unhappy(a));
 
+// The ranges menu, with how many apps in scope fall in each range (before the other filters).
+function renderBands(o) {
+  const words = o.query.toLowerCase().split(/\s+/).filter(Boolean);
+  const inScope = (a) => (words.length ? matchesQ(a, words) : cats.has(a.category));
+  const scoped = S.apps.filter(inScope);
+  $("ratingOpts").innerHTML = BANDS.map(([a, b], i) => {
+    const n = scoped.filter((x) => x.ratingCount >= a && (b == null || x.ratingCount < b)).length;
+    return `<button data-b="${i}" class="${i >= bandLo && i <= bandHi ? "on" : ""}"><span>${b == null ? fmt(a) + "+" : fmt(a) + " – " + fmt(b)}</span><small>${fmt(n)} apps</small></button>`;
+  }).join("");
+}
+const matchesQ = (a, words) => { const hay = `${a.name} ${a.category || ""}`; return words.every((w) => (w === "ai" && a.ai) || (w.length <= 2 ? new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(hay) : hay.toLowerCase().includes(w))); };
 function filter() {
   const o = opts();
   $("maxStarsV").textContent = o.maxStars.toFixed(2); $("minLowV").textContent = pct(o.minLowShare);
@@ -510,7 +533,7 @@ function filter() {
   const words = o.query.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (a) => { const hay = `${a.name} ${a.category || ""}`; return words.every((w) => (w === "ai" && a.ai) || (w.length <= 2 ? new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(hay) : hay.toLowerCase().includes(w))); };
   const inScope = (a) => (words.length ? matches(a) : cats.has(a.category));
-  const ok = (a) => a.ratingCount >= o.minRatings && a.rating > 0 && inScope(a) &&
+  const ok = (a) => a.ratingCount >= o.minRatings && (o.maxRatings == null || a.ratingCount < o.maxRatings) && a.rating > 0 && inScope(a) &&
     (signal === "recent" ? (share(a) ?? -1) >= o.minLowShare : a.rating <= o.maxStars);
   const pass = S.apps.filter(ok).map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => b.gap - a.gap);
   const ids = new Set(pass.map((a) => a.id));
@@ -660,7 +683,7 @@ function renderRecentInfo() {
   const missing = Math.max(0, r.eligible - r.attempted);
   if (r.attempted && missing) $("recentInfo").innerHTML += `<br><b>${fmt(missing)} smaller apps not checked yet</b>`;
   $("recentBtn").textContent = !r.attempted ? "Check" : missing ? `Check ${fmt(missing)}` : "Re-check";
-  $("recentBtn").title = "Reads the latest ~50 reviews of every app with 100+ ratings (apps with under 10 recent reviews are skipped). Free, no model.";
+  $("recentBtn").title = "Reads the latest ~50 reviews of every app with 20+ ratings (apps with under 10 recent reviews are skipped). Free, no model.";
   const fresh = r.lastChecked && Date.now() - new Date(r.lastChecked) < 7 * 864e5;
   // Phones drop "App Store" and then the age, so the pill stays beside the title.
   $("dataPillText").innerHTML = busy ? esc(progressText || "Updating…")
@@ -694,7 +717,7 @@ $("catChips").onclick = async (e) => {
   }
 };
 document.addEventListener("click", (e) => { if (!e.target.closest("#catChips")) { const m = $("catMenu"); if (m) m.hidden = true; } });
-["minRatings", "maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", () => { filter(); tabStatus(); }));
+["maxStars", "minLow"].forEach((id) => $(id).addEventListener("input", () => { filter(); tabStatus(); }));
 $("aiOnly").onchange = () => { renderControls(); filter(); tabStatus(); };
 // Shorter placeholder when the row is tight.
 const tight = matchMedia("(max-width:1180px)");
@@ -703,7 +726,16 @@ setPh(); tight.addEventListener("change", setPh);
 // Search: filters the chart and list across all categories as you type.
 $("q").addEventListener("input", () => { query = $("q").value; renderControls(); filter(); tabStatus(); });
 $("storeSearch").onclick = () => run("/api/search", { term: query.trim() }, { step: "filter" });
-$("ratingOpts").onclick = (e) => { const v = e.target.dataset.r; if (!v) return; $("minRatings").value = v; filter(); renderSentence(); tabStatus(); };
+$("ratingOpts").onclick = (e) => {
+  const b = e.target.closest("[data-b]"); if (!b) return;
+  const i = +b.dataset.b;
+  if (i === bandLo - 1) bandLo = i;                 // widen down
+  else if (i === bandHi + 1) bandHi = i;            // widen up
+  else if (i === bandLo && bandLo < bandHi) bandLo++; // shrink from the bottom
+  else if (i === bandHi && bandLo < bandHi) bandHi--; // shrink from the top
+  else bandLo = bandHi = i;                         // start over with this range
+  filter(); renderSentence(); tabStatus();
+};
 // Popovers: one open at a time; click outside closes.
 document.addEventListener("click", (e) => {
   const opener = e.target.closest("[data-pop], #dataPill");
@@ -713,7 +745,8 @@ document.addEventListener("click", (e) => {
     document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
     el.hidden = !open; return;
   }
-  if (!inside) document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
+  // A click that re-rendered its own menu leaves a detached target: that's still inside.
+  if (!inside && e.target.isConnected) document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); });
 $("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted >= S.recent.eligible }, { step: "filter" }); };

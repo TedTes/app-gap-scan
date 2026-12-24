@@ -39,7 +39,7 @@ export function filterRank(apps: App[], opts: FilterOptions = {}): RankedApp[] {
   const stars = opts.stars?.length ? opts.stars : DEFAULT_STARS;
   const signal = opts.signal ?? (apps.some(hasRecent) ? SIGNAL : "stars");
   return apps
-    .filter((a) => a.ratingCount >= minRatings && a.rating > 0)
+    .filter((a) => a.ratingCount >= minRatings && (opts.maxRatings == null || a.ratingCount < opts.maxRatings) && a.rating > 0)
     .filter((a) => (opts.query?.trim() ? matchesQuery(a, opts.query) : opts.aiOnly ? a.ai === "core" : !categories || (a.category !== null && categories.includes(a.category))))
     .filter((a) => { if (signal !== "recent") return a.rating <= maxStars; const sh = starShare(a, stars); return sh !== null && sh >= minLowShare; })
     .map((a) => {

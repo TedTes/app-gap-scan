@@ -549,11 +549,9 @@ function filter() {
   lastPass = pass;
   if (S && $("groups")) queueMicrotask(renderGroups);
   const ids = new Set(pass.map((a) => a.id));
-  // Denominator = apps in scope AND in the ratings range; say how many of them can't be scored.
+  // Denominator = apps in scope AND in the ratings range.
   const inRange = S.apps.filter((a) => inScope(a) && a.ratingCount >= o.minRatings && (o.maxRatings == null || a.ratingCount < o.maxRatings) && a.rating > 0);
-  const unscored = signal === "recent" ? inRange.filter((a) => share(a) == null).length : 0;
-  $("passCount").textContent = `${pass.length} of ${fmt(inRange.length)} apps pass` + (unscored ? ` · ${fmt(unscored)} have too few recent reviews to score` : "");
-  $("passCount").title = unscored ? "Apps need at least 10 recent written reviews for a 1–2★ share. Small apps often don't have that many." : "";
+  $("passCount").textContent = `${pass.length} of ${fmt(inRange.length)} apps pass`;
   $("ranked").innerHTML = pass.slice(0, 60).map((a, i) => `<tr data-id="${a.id}"><td class="muted">${i + 1}</td>
     <td>${esc(a.name)}${a.ai ? '<span class="tag">AI</span>' : ""}${a.search ? '<span class="tag s">search</span>' : ""}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
     <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(share(a)) : a.rating.toFixed(2)}</span></td><td class="n hide-sm">${fmt(a.gap)}</td></tr>`).join("")

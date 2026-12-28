@@ -5,6 +5,23 @@
 :root{--ink:#18181b;--sub:#71717a;--line:#e4e4e7;--bg:#f6f6f7;--card:#fff;--accent:#e8743b;--accent-soft:#fdf0e8}
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
+/* Past runs: a sidebar on wide screens, a drawer (☰) on narrower ones */
+#sidebar{position:fixed;top:0;left:0;bottom:0;width:256px;background:#fff;border-right:1px solid var(--line);padding:18px 12px;overflow-y:auto;z-index:40}
+.sbhead{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 10px;font-size:12px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
+.sbhead b{font-weight:600}
+.sbclose,.sbopen{display:none;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--ink);font-size:16px;line-height:1;padding:6px 9px}
+#histList .empty{font-size:13px;color:var(--sub);padding:6px 8px;margin:0}
+.hrun{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:8px 10px;margin-bottom:2px;cursor:pointer;font:inherit;color:var(--ink)}
+.hrun:hover{background:var(--bg)}.hrun.on{border-color:var(--accent);background:#fdebe1}
+.hrun b{font-size:13px;display:block}.hrun .muted{font-size:12px;display:block;margin-top:2px;line-height:1.35}
+@media (min-width:1101px){body{padding-left:256px}}
+@media (max-width:1100px){
+  #sidebar{transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.18);width:300px;max-width:85vw}
+  body.sbon #sidebar{transform:none}
+  .sbshade{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:39}
+  .sbclose,.sbopen{display:inline-block}
+  .sbopen{flex:none}
+}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
 .titlebox{flex:1 1 auto;min-width:0}.hright{flex:none}
 #dataPillText{white-space:nowrap}
@@ -69,10 +86,6 @@ tbody tr.hl{background:var(--accent-soft)}.n{text-align:right;white-space:nowrap
 .g h3{margin:0;font-size:14px}.g .meta{color:var(--sub);font-size:12px;margin:2px 0 8px}.g label{display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0}
 .g label span.m{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}
 .hbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-#popHist{left:auto;right:0;width:420px;max-height:420px;overflow:auto;padding:10px}
-.hrun{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit;color:var(--ink)}
-.hrun:hover{background:var(--bg)}.hrun.on{border-color:var(--accent);background:#fdebe1}
-.hrun b{font-size:13px}.hrun .muted{font-size:12px;display:block;margin-top:2px}
 #allGroups{grid-column:1/-1;justify-self:center}
 .g .ghead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .g .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:var(--sub);margin:4px 0 8px;padding:8px;background:var(--bg);border-radius:8px}
@@ -219,7 +232,7 @@ section.panel{margin-top:12px}
 }
 @media (max-width:640px){.criteria .sentence{font-size:13px}.criteria .searchbox{flex-basis:90px}}
 @media (max-width:380px){.criteria .sentence{font-size:12px}.criteria .tok{padding:1px 4px}.criteria .searchbox input,.criteria .searchbox:has(#storeSearch:not([hidden])) input{min-width:52px;padding:6px}}
-@media (max-width:640px){#dataPill{padding:5px 9px;font-size:12px;gap:6px}.pw1{display:none}#popRatings,#popHist{width:auto}}
+@media (max-width:640px){#dataPill{padding:5px 9px;font-size:12px;gap:6px}.pw1{display:none}#popRatings{width:auto}}
 @media (max-width:400px){.pw2{display:none}}
 /* Phones: search collapses to an icon; tapping it opens the box across the whole row. */
 .qicon,.qclose{display:none}
@@ -235,8 +248,15 @@ section.panel{margin-top:12px}
   .qclose{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;padding:0;font-size:20px;font-weight:400;background:#fff;color:var(--sub);border:1px solid var(--line);border-radius:9px}
 }
 </style></head>
-<body><main>
+<body>
+<aside id="sidebar" aria-label="Past runs">
+  <div class="sbhead"><b>Past runs</b><button class="sbclose keep" id="sbClose" aria-label="Close">×</button></div>
+  <div id="histList"></div>
+</aside>
+<div class="sbshade" id="sbShade" hidden></div>
+<main>
 <header>
+  <button class="sbopen keep" id="sbOpen" aria-label="Past runs">☰</button>
   <div class="titlebox"><h1 id="title">Where are many users unhappy?</h1>
     <div class="sub"><span id="summary">Loading… · </span>
       <span class="dd"><button class="mchip keep" data-pop="popModel" id="modelChip">Model</button>
@@ -314,9 +334,7 @@ section.panel{margin-top:12px}
 
 <section class="panel" data-panel="results" id="resultsBox">
   <div class="head"><div><div class="titlerow"><a class="back" data-go="jobs">← Groups</a><h2 id="resultsTitle">Problems, ranked</h2></div><p class="sub" id="resultsSub"></p></div>
-    <div class="hbtns"><span class="dd"><button class="ghost small keep" data-pop="popHist" id="histBtn" hidden>History</button>
-      <div class="pop histpop" id="popHist" hidden><div class="ptitle">Past runs</div><div id="histList"></div></div></span>
-      <button class="ghost small" id="reportBtn" hidden>Open report ↗</button></div></div>
+    <button class="ghost small" id="reportBtn" hidden>Open report ↗</button></div>
   <p class="muted" id="noResults">No results yet. Group by niche, pick a group, then analyze it.</p>
   <div class="tablewrap"><table id="resultsTable"><thead><tr><th>Theme</th><th style="width:20%" class="hide-sm"></th><th class="n">Reviews</th><th class="n" id="resStarsHead">1–2★</th><th class="n">Apps</th><th class="hide-sm">Example</th></tr></thead><tbody id="results"></tbody></table></div>
 </section>
@@ -352,6 +370,9 @@ function show(name) {
   tab = next;
   document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.dataset.panel !== tab));
   if (tab === "filter" && chart) chart.resize();
+  // The open run is highlighted only while its results are on screen.
+  const cur = (S && S.results || [])[0];
+  document.querySelectorAll(".hrun").forEach((b) => b.classList.toggle("on", tab === "results" && !!cur && b.dataset.run === cur.runId));
   window.scrollTo({ top: 0 });
   if (S) tabStatus();
 }
@@ -648,9 +669,7 @@ function renderGroups() {
 
 function renderHistory(currentId) {
   const runs = S.runs || [];
-  $("histBtn").hidden = !runs.length;
-  $("histBtn").textContent = `History (${runs.length}) ▾`;
-  $("histList").innerHTML = runs.map((x) => {
+  $("histList").innerHTML = !runs.length ? `<p class="empty">No runs yet. Pick a group and analyze it: each run is kept here.</p>` : runs.map((x) => {
     const when = new Date(x.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     const names = x.apps.map((a) => a.name.split(/[:\-–|]/)[0].trim()).join(", ");
     return `<button class="hrun ${x.id === currentId ? "on" : ""}" data-run="${esc(x.id)}"><b>${esc(x.job.charAt(0).toUpperCase() + x.job.slice(1))}</b>
@@ -660,7 +679,7 @@ function renderHistory(currentId) {
 }
 function renderResults() {
   const r = (S.results || [])[0];
-  renderHistory(r && r.runId);
+  renderHistory(tab === "results" && r ? r.runId : null);
   $("noResults").hidden = !!r; $("resultsTable").hidden = !r;
   if (!r) { $("resultsSub").textContent = ""; return; }
   $("resultsTitle").textContent = r.mood === "loved" ? "What users love, ranked" : r.mood === "mixed" ? "What users love and hate, ranked" : "Problems, ranked";
@@ -802,10 +821,14 @@ $("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) =
 $("nextBtn").onclick = () => { if (!busy) nextAction().run?.(); };
 $("groupBtn").onclick = groupClick;
 $("reportBtn").onclick = () => window.open("/report", "_blank");
+const sb = (open) => { document.body.classList.toggle("sbon", open); $("sbShade").hidden = !open; };
+$("sbOpen").onclick = () => sb(true);
+$("sbClose").onclick = $("sbShade").onclick = () => sb(false);
 $("histList").onclick = (e) => {
   const b = e.target.closest("[data-run]"); if (!b || busy) return;
-  document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
-  if (b.classList.contains("on")) return;
+  sb(false);
+  const current = (S.results || [])[0];
+  if (current && current.runId === b.dataset.run) return show("results");
   run("/api/runs/open", { id: b.dataset.run }, { step: "results", then: "results" });
 };
 document.querySelectorAll("a.back").forEach((a) => (a.onclick = () => show(a.dataset.go)));

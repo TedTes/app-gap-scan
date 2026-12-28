@@ -32,6 +32,8 @@ export interface RecentSignal {
   share: number;     // low / count
   /** How many of the latest reviews had 1★, 2★, 3★, 4★, 5★ (index 0 = 1★). Missing in data from older versions. */
   hist?: [number, number, number, number, number];
+  /** Each checked review as [date "YYYY-MM-DD", stars], newest first. Missing in data checked before dates were kept. */
+  dated?: [string, number][];
   checkedAt: string;
 }
 

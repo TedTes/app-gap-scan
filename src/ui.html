@@ -67,6 +67,9 @@ section{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 .ctl{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:13px}.ctl b{color:var(--ink);min-width:40px}
 .ctl[hidden]{display:none}
 select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.seg.wins{flex-wrap:wrap}.seg.wins button{white-space:nowrap}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.cov{color:var(--sub);font-size:12px;white-space:nowrap}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
 .seg button{background:#fff;color:var(--sub);border:0;border-radius:0;padding:5px 10px;font-weight:500}.seg button.on{background:var(--ink);color:#fff}
 .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:relative}
@@ -334,8 +337,10 @@ section.panel{margin-top:12px}
         <span class="seg" id="signal"><button data-v="recent">Recent reviews</button><button data-v="stars">Average stars</button></span>
         <div id="thrRecentBox">
           <div class="prow"><span>Stars that count</span><span class="starpick" id="starPick"></span></div>
+          <div class="prow"><span>Reviews from</span><span class="seg wins" id="winPick"><button data-w="0" title="Each app's latest ~50 reviews, however old">Latest 50</button><button data-w="30">30 days</button><button data-w="90">90 days</button><button data-w="180">6 months</button><button data-w="365">1 year</button></span></div>
+          <p class="note warn-note" id="winNote" hidden></p>
           <div class="prow presets" id="presets"><button data-p="1,2">Unhappy 1–2★</button><button data-p="3">Lukewarm 3★</button><button data-p="4,5">Loved 4–5★</button></div>
-          <div class="prow" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.95" step="0.05"> <b id="minLowV"></b> of latest reviews are <b id="starsV">1–2★</b></div>
+          <div class="prow" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.95" step="0.05"> <b id="minLowV"></b> of <span id="winWords">latest reviews</span> are <b id="starsV">1–2★</b></div>
           <p class="note warn-note" id="histNote" hidden>Other star ranges need the full breakdown of recent reviews. Open the data menu (top right) and click Re-check: free, about 9 min.</p>
         </div>
         <div class="prow" id="thrStars">At most <input type="range" id="maxStars" min="2.5" max="4.8" step="0.05"> <b id="maxStarsV"></b> stars on average</div>
@@ -353,7 +358,7 @@ section.panel{margin-top:12px}
     <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
     <div>
       <div class="head listhead"><b id="passCount"></b><button class="small" id="groupBtn">Group by niche →</button></div>
-      <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n">Ratings</th><th class="n" id="sigHead"></th><th class="n hide-sm">Score</th></tr></thead><tbody id="ranked"></tbody></table></div>
+      <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n">Ratings</th><th class="n" id="sigHead"></th><th class="n hide-sm" title="How far back the checked reviews go">Covers</th><th class="n hide-sm">Score</th></tr></thead><tbody id="ranked"></tbody></table></div>
       <p class="note">Score = ratings × share of recent reviews with the chosen stars. Hover a row to find the app on the chart.</p>
     </div>
   </div>
@@ -396,6 +401,9 @@ const bandOf = (n) => Math.max(0, BANDS.findIndex(([a, b]) => n >= a && (b == nu
 const ago = (iso) => { const h = Math.round((Date.now() - new Date(iso)) / 36e5); return h < 1 ? "just now" : h < 24 ? h + "h ago" : Math.round(h / 24) + "d ago"; };
 let expanded = new Set();
 const fmtK = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n));
+// Time window for recent reviews: 0 = each app's latest ~50, else only reviews from the last N days.
+const WINDOWS = [30, 90, 180, 365], WIN_MIN = 10;
+let win = 0;
 let query = "", stars = [1, 2], progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), busy = null;
 let tab = { filter: "filter", jobs: "jobs", reviews: "jobs", results: "results" }[(location.hash || "#filter").slice(1)] || "filter";
 const closePops = () => document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
@@ -435,13 +443,41 @@ const isLowOnly = (st = stars) => st.length === 2 && st.includes(1) && st.includ
 // Share of an app's latest reviews with the chosen stars (null when unknown)
 function share(a, st = stars) {
   if (a.low == null) return null;
+  if (win) {
+    if (!a.win) return null; // checked before dates were kept
+    const h = a.win[WINDOWS.indexOf(win)], n = h.reduce((s, x) => s + x, 0);
+    return n < WIN_MIN ? null : st.reduce((s, x) => s + (h[x - 1] || 0), 0) / n;
+  }
   if (a.hist && a.n) return st.reduce((s, x) => s + (a.hist[x - 1] || 0), 0) / a.n;
   return isLowOnly(st) ? a.low : null;
 }
 
+// Review dates
+const winText = () => ({ 30: "30 days", 90: "90 days", 180: "6 months", 365: "year" })[win];
+const winShort = () => ({ 30: "30d", 90: "90d", 180: "6mo", 365: "1y" })[win];
+const dayFmt = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const spanText = ([a, b]) => `${dayFmt(a)} – ${dayFmt(b)}`;
+function covers(a) {
+  if (!a.span) return "–";
+  const d = Math.max(1, Math.round((Date.now() - Date.parse(a.span[0] + "T12:00:00")) / 864e5));
+  return d < 14 ? `${d} day${d === 1 ? "" : "s"}` : d < 60 ? `${Math.round(d / 7)} wk` : d < 730 ? `${Math.round(d / 30.4)} mo` : `${(d / 365).toFixed(1)} yr`;
+}
+const spanTip = (a) => a.span ? `${a.n} reviews from ${spanText(a.span)}` : a.low != null ? "Checked before review dates were kept" : "";
+// Apps in the current scope and ratings range that have recent reviews but no dates yet.
+function undated() {
+  const o = opts(), words = o.query.toLowerCase().split(/\s+/).filter(Boolean);
+  return S.apps.filter((a) => a.low != null && !a.win && (words.length ? matchesQ(a, words) : cats.has(a.category)) &&
+    a.ratingCount >= o.minRatings && (o.maxRatings == null || a.ratingCount < o.maxRatings)).map((a) => a.id);
+}
+function renderWinNote() {
+  const n = win && signal === "recent" ? undated().length : 0;
+  $("winNote").hidden = !n;
+  if (n) $("winNote").innerHTML = `${fmt(n)} app${n === 1 ? " here was" : "s here were"} checked before review dates were kept, so ${n === 1 ? "it's" : "they're"} left out. <button class="linkbtn" id="winCheck">Check ${n === 1 ? "it" : "them"} again</button> (free).`;
+}
+
 // Stepper, step statuses (as tooltips) and the next-action button.
 function tabStatus() {
-  try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, bandsV: BANDS_VERSION, bandLo, bandHi, maxStars: o.maxStars, minLowShare: o.minLowShare, stars: o.stars, query: o.query })); } catch {}
+  try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, bandsV: BANDS_VERSION, bandLo, bandHi, maxStars: o.maxStars, minLowShare: o.minLowShare, stars: o.stars, query: o.query, win })); } catch {}
   const r = (S.results || [])[0], prog = progressText || "Running…", G = liveGroups(), N = S.niches;
   // Bottom bar: only on the groups page (Analyze), or anywhere while a job runs or after one failed.
   $("actionbar").hidden = !(tab === "jobs" || busy || failedStep);
@@ -527,6 +563,7 @@ async function load() {
         $("aiOnly").checked = false;
         if (Array.isArray(saved.stars) && saved.stars.length) stars = saved.stars;
         if (saved.query) { query = saved.query; $("q").value = query; }
+        if (WINDOWS.includes(saved.win)) win = saved.win;
       }
     } catch {}
   }
@@ -544,6 +581,8 @@ function renderControls() {
   $("thrRecentBox").hidden = signal !== "recent"; $("thrStars").hidden = signal !== "stars";
   $("starPick").innerHTML = [1, 2, 3, 4, 5].map((v) => `<button data-s="${v}" class="${stars.includes(v) ? "on" : ""}">${v}★</button>`).join("");
   $("starsV").textContent = starLabel();
+  $("winWords").textContent = win ? "reviews in that time" : "latest reviews";
+  document.querySelectorAll("#winPick button").forEach((b) => b.classList.toggle("on", +b.dataset.w === win));
   $("histNote").hidden = signal !== "recent" || isLowOnly() || S.recent.withHist > 0;
   const m = signal === "recent" ? moodOf() : "unhappy";
   $("title").textContent = m === "loved" ? "What do users love?" : m === "mixed" ? "What do users say?" : "Where are many users unhappy?";
@@ -558,9 +597,10 @@ function renderControls() {
   $("storeSearch").hidden = !q; $("storeSearch").innerHTML = '+<span class="lg"> App Store</span>';
   $("storeSearch").title = `Searches the App Store for “${q}”. Adds matching apps that aren't in your data yet, then checks their recent reviews. Free, about a minute.`;
   $("signalNote").textContent = signal === "recent"
-    ? (isLowOnly() ? "Share of 1–2★ in each app's latest ~50 written reviews. Typical for popular apps: ~40%." : `Share of ${starLabel()} in each app's latest ~50 written reviews.`)
+    ? (win ? `Share of ${starLabel()} among each app's reviews from the last ${winText()}. Apps with fewer than ${WIN_MIN} reviews in that time are left out.`
+      : isLowOnly() ? "Share of 1–2★ in each app's latest ~50 written reviews, however old. Typical for popular apps: ~40%." : `Share of ${starLabel()} in each app's latest ~50 written reviews, however old.`)
     : "Lifetime App Store average. Inflated: the median popular app has ~4.75★.";
-  renderRecentInfo(); renderSentence();
+  renderRecentInfo(); renderSentence(); renderWinNote();
 }
 
 function renderSentence() {
@@ -572,7 +612,7 @@ function renderSentence() {
   const rng = (f) => (o.maxRatings == null ? `${f(o.minRatings)}+ ratings` : `${f(o.minRatings)}–${f(o.maxRatings)} ratings`);
   $("tokRatings").innerHTML = two(rng(fmt), rng(k));
   $("tokSignal").innerHTML = signal === "recent"
-    ? two(`${pct(o.minLowShare)}+ of recent reviews are ${starLabel()}`, `${pct(o.minLowShare)}+ ${starLabel()}`)
+    ? two(win ? `${pct(o.minLowShare)}+ of reviews in the last ${winText()} are ${starLabel()}` : `${pct(o.minLowShare)}+ of recent reviews are ${starLabel()}`, `${pct(o.minLowShare)}+ ${starLabel()}${win ? " · " + winShort() : ""}`)
     : two(`the average is ≤ ${o.maxStars.toFixed(2)}★`, `≤ ${o.maxStars.toFixed(2)}★ avg`);
   $("tokSignal").title = $("tokSignal").querySelector(".lg").textContent;
   renderBands(o);
@@ -599,6 +639,7 @@ function filter() {
   const o = opts();
   $("maxStarsV").textContent = o.maxStars.toFixed(2); $("minLowV").textContent = pct(o.minLowShare);
   if ($("tokScope")) renderSentence();
+  renderWinNote();
   const words = o.query.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (a) => { const hay = `${a.name} ${a.category || ""}`; return words.every((w) => (w === "ai" && a.ai) || (w.length <= 2 ? new RegExp("\\b" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(hay) : hay.toLowerCase().includes(w))); };
   const inScope = (a) => (words.length ? matches(a) : cats.has(a.category));
@@ -613,29 +654,29 @@ function filter() {
   $("passCount").textContent = `${pass.length} of ${fmt(inRange.length)} apps pass`;
   $("ranked").innerHTML = pass.slice(0, 60).map((a, i) => `<tr data-id="${a.id}"><td class="muted">${i + 1}</td>
     <td>${esc(a.name)}${a.ai ? '<span class="tag">AI</span>' : ""}${a.search ? '<span class="tag s">search</span>' : ""}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
-    <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(share(a)) : a.rating.toFixed(2)}</span></td><td class="n hide-sm">${fmt(a.gap)}</td></tr>`).join("")
-    || `<tr><td colspan="5" class="muted">${words.length ? "No matching apps pass. Loosen the filter, or search the App Store above." : "No apps pass. Loosen the filter."}</td></tr>`;
+    <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(share(a)) : a.rating.toFixed(2)}</span></td><td class="n hide-sm"><span class="cov" title="${esc(spanTip(a))}">${covers(a)}</span></td><td class="n hide-sm">${fmt(a.gap)}</td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">${words.length ? "No matching apps pass. Loosen the filter, or search the App Store above." : "No apps pass. Loosen the filter."}</td></tr>`;
   document.querySelectorAll("#ranked tr[data-id]").forEach((tr) => { tr.onmouseenter = () => highlight(tr.dataset.id); tr.onmouseleave = () => highlight(null); });
 
   const yv = (a) => signal === "recent" ? Math.round(share(a) * 100) : +a.rating.toFixed(2);
   const base = S.apps.filter((a) => a.ratingCount > 0 && a.rating > 0 && inScope(a) && (signal !== "recent" || share(a) != null));
-  const pt = (a) => ({ x: a.ratingCount, y: yv(a), name: a.name, id: a.id });
+  const pt = (a) => ({ x: a.ratingCount, y: yv(a), name: a.name, id: a.id, span: a.span });
   const data = { datasets: [
     { label: "Highlighted", data: [], backgroundColor: "#18181b", pointRadius: 8, order: 0 },
     { label: "Pass the filter", data: base.filter((a) => ids.has(a.id)).map(pt), backgroundColor: "#e8743b", pointRadius: 5, order: 1 },
     { label: "Other apps", data: base.filter((a) => !ids.has(a.id)).map(pt), backgroundColor: "rgba(113,113,122,.25)", pointRadius: 3, order: 2 } ] };
   const yScale = signal === "recent"
-    ? { min: 0, max: 100, title: { display: true, text: `Latest reviews that are ${starLabel()}` }, ticks: { callback: (v) => v + "%" } }
+    ? { min: 0, max: 100, title: { display: true, text: win ? `Reviews in the last ${winText()} that are ${starLabel()}` : `Latest reviews that are ${starLabel()}` }, ticks: { callback: (v) => v + "%" } }
     : { min: Math.max(1, Math.floor(Math.min(...base.map((a) => a.rating), 5))), max: 5, title: { display: true, text: "Average stars" } };
   $("chartNote").textContent = signal === "recent"
-    ? `Each dot is an app. Right = more ratings. Up = more ${starLabel()} in its latest reviews. Top-right is the target.`
+    ? `Each dot is an app. Right = more ratings. Up = more ${starLabel()} in its ${win ? "reviews from the last " + winText() : "latest reviews"}. Top-right is the target.`
     : "Each dot is an app. Right = more ratings. Down = lower average. Star averages are inflated, so 'Recent 1–2★ share' is the sharper signal.";
   if (chart) { chart.data = data; chart.options.scales.y = yScale; chart.update("none"); return; }
   const small = matchMedia("(max-width:640px)").matches;
   Chart.defaults.font.size = small ? 10 : 12;
   chart = new Chart($("chart"), { type: "scatter", data, options: { maintainAspectRatio: false, animation: false,
     plugins: { legend: { position: "bottom", labels: { filter: (l) => l.text !== "Highlighted", boxWidth: 10 } },
-      tooltip: { callbacks: { label: (c) => `${c.raw.name} · ${fmt(c.raw.x)} ratings · ${signal === "recent" ? c.raw.y + "% " + starLabel() : c.raw.y + "★"}` } } },
+      tooltip: { callbacks: { label: (c) => `${c.raw.name} · ${fmt(c.raw.x)} ratings · ${signal === "recent" ? c.raw.y + "% " + starLabel() : c.raw.y + "★"}${c.raw.span ? " · reviews " + spanText(c.raw.span) : ""}` } } },
     scales: { x: { type: "logarithmic", grid: { display: false }, title: { display: true, text: "Number of ratings (log scale)" },
       ticks: { autoSkip: false, callback: (v) => [1e2, 1e3, 1e4, 1e5, 1e6, 1e7].includes(v) ? fmt(v) : "" } }, y: yScale } } });
 }
@@ -825,6 +866,8 @@ function flash(text, keep = false) {
   if (!keep) setTimeout(() => tabStatus(), 3500);
 }
 
+$("winPick").onclick = (e) => { const w = e.target.closest("[data-w]"); if (!w) return; win = +w.dataset.w; renderControls(); filter(); tabStatus(); };
+$("winNote").onclick = (e) => { if (!e.target.closest("#winCheck")) return; document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { ids: undated() }, { step: "filter" }); };
 $("signal").onclick = (e) => { if (e.target.dataset.v && !e.target.disabled) { signal = e.target.dataset.v; renderControls(); filter(); tabStatus(); } };
 $("catChips").onclick = async (e) => {
   const t = e.target;

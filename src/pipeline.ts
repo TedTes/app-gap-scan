@@ -157,7 +157,8 @@ export async function recent({ force = false, aiOnly = false, ids }: { force?: b
     const r = await apple.reviews(a.id, 1);
     const low = r.filter((x) => x.rating <= 2).length;
     const hist = [1, 2, 3, 4, 5].map((s) => r.filter((x) => x.rating === s).length) as [number, number, number, number, number];
-    a.recent = { count: r.length, low, share: r.length ? low / r.length : 0, hist, checkedAt: new Date().toISOString() };
+    const dated = r.filter((x) => x.date).map((x) => [x.date!.slice(0, 10), x.rating] as [string, number]);
+    a.recent = { count: r.length, low, share: r.length ? low / r.length : 0, hist, dated, checkedAt: new Date().toISOString() };
     done++;
     // Save before logging, so the UI's live refresh always sees what the counter says.
     if (done % 10 === 0 || done === todo.length) { save("apps.json", apps); log(`checked ${done}/${todo.length}`); }

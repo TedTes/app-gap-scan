@@ -90,6 +90,8 @@ Search terms and AI categories are in `src/config.ts` (`AI_SEARCH_TERMS`, `AI_CA
 
 **Any star range.** In the "where …" part of the filter, pick which stars count: **Unhappy 1–2★**, **Lukewarm 3★**, **Loved 4–5★**, or any mix. The analysis follows: low stars → problems users have, high stars → what users love, mixed → both side by side. `npm run score -- --stars=4,5` does the same in the terminal. (Data from before this version only knows 1–2★; one Re-check of recent reviews stores the full breakdown.)
 
+**Review dates.** An app's latest ~50 reviews can cover 2 days (a big app) or 2 years (a small one). The **Covers** column shows how far back they go; hover it or a dot for the dates. In the "where …" part, **Reviews from** limits the share to the last 30 days, 90 days, 6 months or 1 year, so old, already-fixed complaints don't count. Apps with fewer than 10 reviews in that time are left out. Apps checked before dates were kept show a note with **Check them again** (free).
+
 ## Settings
 
 Edit `src/config.ts`: categories, how many apps get their reviews read, scoring weights, model. `COUNTRY=ca npm run all` scans another store.

@@ -35,6 +35,21 @@ function start(name: string, fn: (log: Log) => Promise<unknown>): boolean {
   return true;
 }
 
+// Review dates: the span the checked reviews cover, and star counts within each time window.
+const WINDOWS = [30, 90, 180, 365];
+function byDate(a: App): { span?: [string, string]; win?: number[][] } {
+  const d = hasRecent(a) ? a.recent!.dated : undefined;
+  if (!d?.length) return {};
+  const days = d.map(([t]) => t).sort();
+  const now = Date.now();
+  const win = WINDOWS.map((w) => {
+    const h = [0, 0, 0, 0, 0];
+    for (const [t, s] of d) if ((now - Date.parse(t)) / 864e5 <= w && s >= 1 && s <= 5) h[s - 1]++;
+    return h;
+  });
+  return { span: [days[0], days.at(-1)!], win };
+}
+
 function state() {
   const apps = read<App[]>("data/apps.json") || [];
   const labelled = read<LabelledGroup[]>("data/labelled.json") || [];
@@ -57,7 +72,7 @@ function state() {
     ai: { tagged: apps.some((a) => a.ai !== undefined), core: apps.filter((a) => a.ai === "core").length, fromSearch: apps.filter((a) => a.source === "search").length },
     apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount,
       low: hasRecent(a) ? a.recent!.share : null, n: hasRecent(a) ? a.recent!.count : 0, hist: hasRecent(a) ? a.recent!.hist ?? null : null,
-      ai: a.ai === "core", search: a.source === "search", job: a.job ?? null, kind: a.kind ?? null, dev: a.developer, big: isBig(a) })),
+      ai: a.ai === "core", search: a.source === "search", job: a.job ?? null, kind: a.kind ?? null, dev: a.developer, big: isBig(a), ...byDate(a) })),
     markets: marketsState(apps),
     niches: { labelled: apps.filter((a) => a.job).length, missing: apps.filter(needsLabel).length },
     runs: listRuns(),
@@ -110,7 +125,7 @@ http.createServer(async (req, res) => {
         "/api/categories/add": ["Adding " + b.name, (log) => pipeline.addCategory(String(b.name), log)],
         "/api/search": [`Searching "${String(b.term || "").slice(0, 40)}"`, (log) => pipeline.searchTerm(String(b.term || ""), log)],
         "/api/ai": [b.recheck ? "Re-checking AI apps" : "Finding AI apps", (log) => pipeline.findAI(log, { recheck: !!b.recheck })],
-        "/api/recent": ["Checking recent reviews", (log) => pipeline.recent({ force: !!b.force }, log)],
+        "/api/recent": ["Checking recent reviews", (log) => pipeline.recent(Array.isArray(b.ids) ? { force: true, ids: b.ids.map(String) } : { force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
         "/api/analyze": ["Analyzing reviews", (log) => pipeline.analyze(b, log)],
         "/api/runs/open": ["Opening a past run", async (log) => { const m = openRun(String(b.id || "")); pipeline.report(log); log(`opened ${m.job} (${m.at.slice(0, 10)})`); }],

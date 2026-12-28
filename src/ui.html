@@ -6,27 +6,53 @@
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
 /* Past runs: a sidebar on wide screens, a drawer (☰) on narrower ones */
-#sidebar{position:fixed;top:0;left:0;bottom:0;width:256px;background:#fff;border-right:1px solid var(--line);padding:18px 12px;overflow-y:auto;z-index:40}
-.sbhead{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 10px;font-size:12px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
-.sbhead b{font-weight:600}
-.sbclose,.sbopen{display:none;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--ink);font-size:16px;line-height:1;padding:6px 9px}
-#histList .empty{font-size:13px;color:var(--sub);padding:6px 8px;margin:0}
-.hnrow{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;border-radius:6px;padding:7px 8px;cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--ink);text-align:left}
-.hnrow:hover{background:var(--bg)}
-.hnname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hncount{font-size:11px;font-weight:600;color:var(--sub);background:var(--bg);border-radius:999px;padding:1px 7px}
-.chev{display:inline-block;width:12px;color:var(--sub);transition:transform .15s}.hn.open .chev{transform:rotate(90deg)}
-.hrun{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;border:0;border-left:2px solid var(--line);border-radius:0 6px 6px 0;margin-left:14px;width:calc(100% - 14px);padding:6px 10px;cursor:pointer;font:inherit;font-size:13px;color:var(--ink);text-align:left}
-.hrun span{color:var(--sub);font-size:12px;white-space:nowrap}
-.hrun:hover{background:var(--bg)}
-.hrun.on{border-left-color:var(--accent);background:#fdebe1;font-weight:600}
-@media (min-width:1101px){body{padding-left:256px}}
+/* Past runs sidebar: resizable (drag its edge), collapsible to a rail; a drawer (☰) below 1100px */
+:root{--sbw:264px}
+#sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sbw);z-index:40;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#fffaf6 0%,#fff 38%);border-right:1px solid var(--line)}
+.sbhead{display:flex;align-items:center;gap:10px;padding:18px 14px 12px}
+.sbmark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--ink);color:#fff;font-weight:700;font-size:13px;flex:none;
+  box-shadow:inset 0 -2px 0 var(--accent)}
+.sbtitle{flex:1;min-width:0;line-height:1.15}.sbtitle b{display:block;font-size:14px}.sbtitle small{color:var(--sub);font-size:12px}
+.sbbtn{display:grid;place-items:center;width:28px;height:28px;flex:none;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--sub);font-size:14px;line-height:1;padding:0}
+.sbbtn:hover{color:var(--ink);border-color:#d4d4d8}
+#histList{flex:1;overflow-y:auto;padding:4px 10px 18px}
+#histList .empty{font-size:13px;color:var(--sub);padding:10px 6px;margin:0;line-height:1.5}
+.hn{margin-bottom:4px}
+.hnrow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:10px;padding:7px 8px;cursor:pointer;font:inherit;color:var(--ink);text-align:left}
+.hnrow:hover{background:rgba(0,0,0,.035)}
+.hn.open>.hnrow{background:rgba(0,0,0,.035)}
+.mono{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.02em;flex:none}
+.hnname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600}
+.hncount{font-size:11px;font-weight:600;color:var(--sub);min-width:20px;text-align:center;border:1px solid var(--line);border-radius:999px;padding:0 6px;background:#fff}
+.hruns{position:relative;margin:2px 0 6px 21px;padding-left:12px;border-left:1.5px dashed #e2dcd6}
+.hrun{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;background:none;border:0;border-radius:8px;padding:6px 8px;cursor:pointer;font:inherit;font-size:12.5px;color:#3f3f46;text-align:left}
+.hrun:before{content:"";position:absolute;left:-16.5px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#fff;border:1.5px solid #d4cfc9}
+.hrun .chip{font-size:11px;color:var(--sub);background:#fff;border:1px solid var(--line);border-radius:999px;padding:0 7px;white-space:nowrap}
+.hrun:hover{background:rgba(0,0,0,.04)}
+.hrun.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 0 rgba(0,0,0,.04),0 0 0 1px #f3c9b0}
+.hrun.on:before{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 3px #fbe3d5}
+.sbgrip{position:absolute;top:0;right:-4px;bottom:0;width:8px;cursor:col-resize;z-index:2}
+.sbgrip:after{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background .15s}
+.sbgrip:hover:after,body.sbdrag .sbgrip:after{background:var(--accent)}
+body.sbdrag{cursor:col-resize;user-select:none}
+/* collapsed rail */
+body.sbmini{--sbw:64px}
+body.sbmini .sbtitle,body.sbmini .hnname,body.sbmini .hncount,body.sbmini .hruns,body.sbmini #histList .empty,body.sbmini .sbgrip{display:none}
+body.sbmini .sbhead{flex-direction:column;padding:16px 0 10px}
+body.sbmini #histList{padding:4px 8px}
+body.sbmini .hnrow{justify-content:center;padding:6px 0}
+.sbclose,.sbopen{display:none}
+@media (min-width:1101px){body{padding-left:var(--sbw)}}
 @media (max-width:1100px){
-  #sidebar{transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.18);width:300px;max-width:85vw}
+  #sidebar{width:300px;max-width:85vw;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.18)}
   body.sbon #sidebar{transform:none}
   .sbshade{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:39}
-  .sbclose,.sbopen{display:inline-block}
-  .sbopen{flex:none}
+  .sbgrip,#sbMini{display:none!important}
+  .sbclose{display:grid}
+  .sbopen{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;background:#fff;border:1px solid var(--line);border-radius:9px;cursor:pointer;color:var(--ink);font-size:16px}
+  body.sbmini{--sbw:264px}
+  body.sbmini .sbtitle,body.sbmini .hnname,body.sbmini .hncount,body.sbmini .hruns{display:revert}
 }
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
 .titlebox{flex:1 1 auto;min-width:0}.hright{flex:none}
@@ -256,8 +282,10 @@ section.panel{margin-top:12px}
 </style></head>
 <body>
 <aside id="sidebar" aria-label="Past runs">
-  <div class="sbhead"><b>Past runs</b><button class="sbclose keep" id="sbClose" aria-label="Close">×</button></div>
+  <div class="sbhead"><span class="sbmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></span><span class="sbtitle"><b>Past runs</b><small id="sbCount"></small></span>
+    <button class="sbbtn keep" id="sbMini" title="Collapse">«</button><button class="sbbtn sbclose keep" id="sbClose" aria-label="Close">×</button></div>
   <div id="histList"></div>
+  <div class="sbgrip" id="sbGrip" title="Drag to resize · double-click to reset"></div>
 </aside>
 <div class="sbshade" id="sbShade" hidden></div>
 <main>
@@ -675,25 +703,36 @@ function renderGroups() {
 
 // Past runs as a menu: one entry per niche (newest first), its runs nested under it as one-line items.
 let openNiches = new Set(), nichesTouched = false;
+// A niche gets its own soft colour and two-letter mark, the same every time.
+function nicheStyle(job) {
+  let h = 0; for (const c of job) h = (h * 31 + c.charCodeAt(0)) % 360;
+  const words = job.split(/\s+/);
+  const mark = (words.length > 1 ? words[0][0] + words[1][0] : job.slice(0, 2)).toUpperCase();
+  return { mark, css: `background:hsl(${h} 70% 93%);color:hsl(${h} 45% 34%)` };
+}
+const whenShort = (iso) => {
+  const d = new Date(iso), now = new Date(), t = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const days = Math.floor((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+  return days === 0 ? `Today, ${t}` : days === 1 ? `Yesterday, ${t}` : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + `, ${t}`;
+};
 function renderHistory(currentId) {
   const runs = S.runs || [];
-  if (!runs.length) { $("histList").innerHTML = `<p class="empty">No runs yet. Pick a group and analyze it: each run is kept here.</p>`; return; }
+  $("sbCount").textContent = runs.length ? `${runs.length} run${runs.length === 1 ? "" : "s"} · ${new Set(runs.map((x) => x.job)).size} niche${new Set(runs.map((x) => x.job)).size === 1 ? "" : "s"}` : "none yet";
+  if (!runs.length) { $("histList").innerHTML = `<p class="empty">Pick a group and analyze it. Every run is kept here, by niche.</p>`; return; }
   const byNiche = new Map();
   for (const x of runs) { if (!byNiche.has(x.job)) byNiche.set(x.job, []); byNiche.get(x.job).push(x); }
   const cur = runs.find((x) => x.id === ((S.results || [])[0] || {}).runId);
-  // Until the user opens or closes one, the niche of the current run (or the newest) is open.
   if (!nichesTouched) openNiches = new Set([cur ? cur.job : runs[0].job]);
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const short = (n) => n.split(/[:\-–|]/)[0].trim();
   $("histList").innerHTML = [...byNiche].map(([job, list]) => {
-    const open = openNiches.has(job);
+    const open = openNiches.has(job), st = nicheStyle(job);
     return `<div class="hn ${open ? "open" : ""}">
-      <button class="hnrow" data-niche="${esc(job)}"><span class="chev">›</span><span class="hnname">${esc(cap(job))}</span><span class="hncount">${list.length}</span></button>
-      ${open ? list.map((x) => {
-        const when = new Date(x.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      <button class="hnrow" data-niche="${esc(job)}" title="${esc(cap(job))} · ${list.length} run${list.length === 1 ? "" : "s"}"><span class="mono" style="${st.css}">${esc(st.mark)}</span><span class="hnname">${esc(cap(job))}</span><span class="hncount">${list.length}</span></button>
+      ${open ? `<div class="hruns">${list.map((x) => {
         const tip = `${x.apps.map((a) => short(a.name)).join(", ")} · ${fmt(x.reviews)} reviews${x.topTheme ? ` · Top: ${x.topTheme}` : ""}`;
-        return `<button class="hrun ${x.id === currentId ? "on" : ""}" data-run="${esc(x.id)}" title="${esc(tip)}">${when}<span>${x.apps.length} app${x.apps.length === 1 ? "" : "s"}</span></button>`;
-      }).join("") : ""}
+        return `<button class="hrun ${x.id === currentId ? "on" : ""}" data-run="${esc(x.id)}" title="${esc(tip)}">${whenShort(x.at)}<span class="chip">${x.apps.length} app${x.apps.length === 1 ? "" : "s"}</span></button>`;
+      }).join("")}</div>` : ""}
     </div>`;
   }).join("");
 }
@@ -841,11 +880,31 @@ $("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) =
 $("nextBtn").onclick = () => { if (!busy) nextAction().run?.(); };
 $("groupBtn").onclick = groupClick;
 $("reportBtn").onclick = () => window.open("/report", "_blank");
+// Sidebar width and collapsed state are remembered in this browser.
+const SBW = { min: 200, max: 440, def: 264 };
+let sbPrefs = { w: SBW.def, mini: false };
+try { sbPrefs = { ...sbPrefs, ...JSON.parse(localStorage.getItem("gapscan.sidebar") || "{}") }; } catch {}
+const saveSb = () => { try { localStorage.setItem("gapscan.sidebar", JSON.stringify(sbPrefs)); } catch {} };
+const applySb = () => {
+  document.documentElement.style.setProperty("--sbw", sbPrefs.w + "px");
+  document.body.classList.toggle("sbmini", sbPrefs.mini);
+  $("sbMini").textContent = sbPrefs.mini ? "»" : "«"; $("sbMini").title = sbPrefs.mini ? "Expand" : "Collapse";
+};
+applySb();
+$("sbMini").onclick = () => { sbPrefs.mini = !sbPrefs.mini; saveSb(); applySb(); };
+$("sbGrip").addEventListener("dblclick", () => { sbPrefs.w = SBW.def; saveSb(); applySb(); });
+$("sbGrip").addEventListener("pointerdown", (e) => {
+  e.preventDefault(); document.body.classList.add("sbdrag");
+  const move = (ev) => { sbPrefs.w = Math.max(SBW.min, Math.min(SBW.max, Math.round(ev.clientX))); applySb(); };
+  const up = () => { document.body.classList.remove("sbdrag"); removeEventListener("pointermove", move); removeEventListener("pointerup", up); saveSb(); if (chart) chart.resize(); };
+  addEventListener("pointermove", move); addEventListener("pointerup", up);
+});
 const sb = (open) => { document.body.classList.toggle("sbon", open); $("sbShade").hidden = !open; };
 $("sbOpen").onclick = () => sb(true);
 $("sbClose").onclick = $("sbShade").onclick = () => sb(false);
 $("histList").onclick = (e) => {
   const n = e.target.closest("[data-niche]");
+  if (n && sbPrefs.mini && innerWidth > 1100) { sbPrefs.mini = false; saveSb(); applySb(); nichesTouched = true; openNiches.add(n.dataset.niche); return renderHistory(tab === "results" ? ((S.results || [])[0] || {}).runId : null); }
   if (n) { nichesTouched = true; const j = n.dataset.niche; openNiches.has(j) ? openNiches.delete(j) : openNiches.add(j); return renderHistory(tab === "results" ? ((S.results || [])[0] || {}).runId : null); }
   const b = e.target.closest("[data-run]"); if (!b || busy) return;
   sb(false);

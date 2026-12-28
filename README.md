@@ -76,6 +76,7 @@ Start `npm run ui` in the same terminal where you set the key. The top card hold
 | `npm run ai` | Find and tag AI apps (charts, descriptions, App Store search) | no |
 | `npm run recent` | Share of 1–2★ in each app's latest ~50 reviews (`-- --force` to redo) | no |
 | `npm run grossing` | Which apps are on Apple's top-grossing chart (top 200) of each category | no |
+| `npm run watch` | Re-check watched niches (ratings, recent reviews) and record what changed | no |
 | `npm run categories -- --add=Travel` | Add a category (`--remove=Finance` to remove; no flag lists them) | no |
 | `npm run score` | Keeps apps with 20K+ ratings and 60%+ recent 1–2★, ranks by gap score | no |
 | `npm run classify` | Removes companion apps, groups the top 40 by job | **LLM**, one call |
@@ -102,9 +103,32 @@ Search terms and AI categories are in `src/config.ts` (`AI_SEARCH_TERMS`, `AI_CA
 - **Group cards** show the niche's total unhappy reviews a month, a 12-month trend line of the unhappy share (rising, steady, falling) and how many apps carry each flag.
 - **Results** add three panels from the same model call that tags themes (a few more output tokens, no extra calls except two small grouping calls): **Want to switch** (reviews where people left, cancelled or want an alternative), **What they ask for** (feature requests, grouped) and **Who's asking** (what reviewers say they are, grouped). Plus a **reviews per month** chart with the unhappy share. Runs from before this version don't have these panels.
 
+**Best openings.** Groups are sorted by a 0–100 score (switch to "Most unhappy users" above the groups). Hover the score for its parts:
+- demand 40%: unhappy reviews a month in the niche (log scale, ~1,000/mo = full marks)
+- money 20%: an app on a top-grossing chart (half marks until you've checked top-grossing)
+- weak best competitor 25%: the best app's own unhappy share, from the filled market (**Find all apps in this niche**), or the group's lowest
+- switching 15%: share of analyzed reviews that want to switch (half marks until the niche is analyzed)
+- big players (Google, Microsoft…) in the niche: × 0.7
+
+It's a way to sort, not a verdict. The parts are there so you can disagree with it.
+
+**Deeper check for busy apps.** When an app's latest 50 reviews cover under 90 days, the check reads more pages (up to 200 reviews, `RECENT_MAX_PAGES` in config), so the monthly numbers and trends rest on real dates instead of estimates. It's slower for big apps, but still free.
+
+**Analyze follows the time window.** With **Reviews from: 90 days** (or any window) in the filter, Analyze reads only reviews from that time, so themes, switching and requests match what the filter measured. The groups page says so under the cards.
+
+**Google Play reviews.** Tick **Also read Google Play reviews** under the groups before Analyze. Each app is matched on Google Play by name and developer, and up to 500 of its newest reviews are added (same time window). This uses the unofficial `google-play-scraper` library: it reads Google's public pages and can break when Google changes them. If it fails, Analyze goes on with App Store reviews only. The results line shows how many came from Google Play.
+
+**Growth over time.** Every check saves each app's rating count (`data/history.json`, one entry a week, about six months kept). Once two checks are 14+ days apart, group cards show **Growth: +N ratings/mo**, including big apps the review feed can't show. Nothing to do; it builds up as you use the app.
+
+**Watchlist.** Click ☆ on a group to watch the niche. The sidebar lists watched niches with their unhappy reviews a month, the change since the previous re-check (↑/↓) and new spiking apps. **Re-check** refreshes their apps' ratings and recent reviews (free). It says "due" after 7 days. To run it on a schedule without the page open, use `npm run watch`, e.g. weekly with cron: `0 9 * * 1 cd /path/to/app-gap-scan && npm run watch`.
+
+**Other countries.** Data menu → **Store country**. Each country keeps its own data (`data/ca/`, `data/gb/`…; the US stays in `data/`). A new country starts empty: click **Collect apps** at the top. Some gaps are local.
+
+**Niche brief.** On results, **Niche brief ↗** opens one clean page for that run: key numbers, what to build first (top problems and requests), the ranked themes, who's asking, reviews per month and the apps. **Save as PDF** to share it or turn it into a post.
+
 ## Settings
 
-Edit `src/config.ts`: categories, how many apps get their reviews read, scoring weights, model. `COUNTRY=ca npm run all` scans another store.
+Edit `src/config.ts`: categories, how many apps get their reviews read, scoring weights, model. Pick the store country in the data menu, or `COUNTRY=ca npm run all` in the terminal.
 
 ## Cost and time
 

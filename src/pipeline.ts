@@ -1,17 +1,19 @@
 // The steps, shared by the terminal commands (cli.ts) and the browser UI (server.ts).
 import fs from "node:fs";
-import { ALL_CATEGORIES, DEFAULT_CATEGORIES, AI_CATEGORIES, AI_SEARCH_TERMS, SEARCH_DELAY_MS, CHART_FEEDS, GROSSING_LIMIT, CLASSIFY_TOP, REVIEW_PAGES, DELAY_MS, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
+import { ALL_CATEGORIES, DEFAULT_CATEGORIES, AI_CATEGORIES, AI_SEARCH_TERMS, SEARCH_DELAY_MS, CHART_FEEDS, GROSSING_LIMIT, CLASSIFY_TOP, REVIEW_PAGES, DELAY_MS, ANALYZE_MAX, RECENT_MIN_RATINGS, RECENT_DEEP_DAYS, RECENT_MAX_PAGES } from "./config.ts";
 import * as apple from "./apple.ts";
 import { filterRank, groupByJob } from "./score.ts";
 import { classify } from "./classify.ts";
 import { labelGroup } from "./label.ts";
 import { labelApps } from "./niches.ts";
 import { saveRun } from "./runs.ts";
+import { findPlayApp, playReviews } from "./play.ts";
+import { snapshot } from "./history.ts";
 import { countThemes } from "./report.ts";
 import * as llm from "./llm.ts";
 import { renderHTML } from "./report.ts";
 import { save, load, has, sleep, checkStop, StopError } from "./util.ts";
-import type { App, ClassifiedApp, FilterOptions, JobGroup, LabelledGroup, Log, RankedApp } from "./types.ts";
+import type { App, ClassifiedApp, FilterOptions, JobGroup, LabelledGroup, Log, RankedApp, Review } from "./types.ts";
 
 // Your category list, saved in data/settings.json (defaults from config.ts).
 export function getCategories(): string[] {
@@ -57,6 +59,7 @@ export async function collect(log: Log = console.log, only?: string[]): Promise<
   const apps = only ? [...old.filter((a) => !freshIds.has(a.id)), ...fresh] : fresh;
   log(`${fresh.length} apps with details${only ? ` · ${apps.length} in total` : ""}`);
   save("apps.json", apps);
+  snapshot(apps);
   await grossing(log, targets);
   return load<App[]>("apps.json");
 }
@@ -180,6 +183,15 @@ export async function recent({ force = false, aiOnly = false, ids }: { force?: b
       try { checkStop(); } catch (e) { save("apps.json", apps); log(`Stopped after ${done}/${todo.length}. Progress is saved.`); throw e; }
     }
     const r = await apple.reviews(a.id, 1);
+    // Busy app: its 50 reviews span only days. Read more pages until they reach RECENT_DEEP_DAYS back.
+    for (let page = 2; page <= RECENT_MAX_PAGES && r.length >= 50 * (page - 1); page++) {
+      const oldest = r.map((x) => x.date).filter(Boolean).sort()[0];
+      if (!oldest || Date.now() - Date.parse(oldest) >= RECENT_DEEP_DAYS * 864e5) break;
+      const more = await apple.reviewsPage(a.id, page);
+      if (!more.length) break;
+      const seen = new Set(r.map((x) => x.id));
+      r.push(...more.filter((x) => !seen.has(x.id)));
+    }
     const low = r.filter((x) => x.rating <= 2).length;
     const hist = [1, 2, 3, 4, 5].map((s) => r.filter((x) => x.rating === s).length) as [number, number, number, number, number];
     const dated = r.filter((x) => x.date).map((x) => [x.date!.slice(0, 10), x.rating] as [string, number]);
@@ -189,6 +201,7 @@ export async function recent({ force = false, aiOnly = false, ids }: { force?: b
     if (done % 10 === 0 || done === todo.length) { save("apps.json", apps); log(`checked ${done}/${todo.length}`); }
   }
   save("apps.json", apps);
+  snapshot(apps);
   return apps;
 }
 
@@ -219,7 +232,7 @@ export async function classifyTop(opts: FilterOptions = {}, log: Log = console.l
 }
 
 // 5. Reviews for the chosen apps; Claude labels them with one shared problem list; code counts.
-export async function analyze({ job, appIds, stars }: { job?: string; appIds?: string[]; stars?: number[] } = {}, log: Log = console.log) {
+export async function analyze({ job, appIds, stars, days, play }: { job?: string; appIds?: string[]; stars?: number[]; days?: number; play?: boolean } = {}, log: Log = console.log) {
   const all = load<App[]>("apps.json");
   // From the page: a niche and the picked apps. From the terminal: the first group of the last "classify" run.
   const group: { job: string; apps: App[] } | undefined = job && appIds?.length ? { job, apps: [] as App[] } : has("groups.json") ? (job ? load<JobGroup[]>("groups.json").find((g) => g.job === job) : load<JobGroup[]>("groups.json")[0]) as { job: string; apps: App[] } | undefined : undefined;
@@ -228,16 +241,33 @@ export async function analyze({ job, appIds, stars }: { job?: string; appIds?: s
   const chosen = pool;
   if (!chosen.length) throw new Error("No apps selected.");
   log(`Analyzing "${group.job}": ${chosen.map((a) => a.name).join(", ")}`);
+  // Optional time window: only reviews from the last `days` (the filter's "Reviews from").
+  const since = days && days > 0 ? Date.now() - days * 864e5 : undefined;
+  const inWindow = (r: Review) => !since || (!!r.date && Date.parse(r.date) >= since);
   const withReviews = [];
+  let playOk = !!play;
   for (const a of chosen) {
     checkStop();
-    const reviews = await apple.reviews(a.id, REVIEW_PAGES);
-    log(`${a.name}: ${reviews.length} reviews`);
+    const store = (await apple.reviews(a.id, REVIEW_PAGES, since)).filter(inWindow);
+    let fromPlay: Review[] = [];
+    if (playOk) {
+      try {
+        if (a.play === undefined) { a.play = await findPlayApp(a); const ref = all.find((x) => x.id === a.id); if (ref) ref.play = a.play; }
+        if (a.play) fromPlay = await playReviews(a.play.appId, { days });
+        log(`${a.name}: ${a.play ? `Google Play “${a.play.title}”` : "not found on Google Play"}`);
+      } catch (e) {
+        log(`Google Play unavailable (${(e as Error).message}). Going on with App Store reviews only.`);
+        playOk = false;
+      }
+    }
+    const reviews = [...store, ...fromPlay];
+    log(`${a.name}: ${store.length} App Store${play ? ` + ${fromPlay.length} Google Play` : ""} reviews${since ? ` from the last ${days} days` : ""}`);
     if (reviews.length) withReviews.push({ ...a, reviews });
   }
+  if (play) save("apps.json", all);
   if (!withReviews.length) throw new Error("None of the selected apps returned reviews.");
   save("candidates.json", withReviews.map(({ reviews, ...a }) => a));
-  const result = await labelGroup(group.job, withReviews, log, stars?.length ? stars : [1, 2]);
+  const result = { ...(await labelGroup(group.job, withReviews, log, stars?.length ? stars : [1, 2])), ...(since ? { days } : {}) };
   log(`tokens used: ${result.tokens.input.toLocaleString()} in, ${result.tokens.output.toLocaleString()} out`);
   // Keep every run: saved to data/runs/ with the apps, niche, model and results.
   const top = countThemes(result)[0];

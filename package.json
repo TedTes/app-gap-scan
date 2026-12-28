@@ -12,6 +12,7 @@
     "collect": "tsx src/cli.ts collect",
     "recent": "tsx src/cli.ts recent",
     "grossing": "tsx src/cli.ts grossing",
+    "watch": "tsx src/cli.ts watch",
     "score": "tsx src/cli.ts score",
     "classify": "tsx src/cli.ts classify",
     "analyze": "tsx src/cli.ts analyze",
@@ -25,5 +26,8 @@
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "google-play-scraper": "^10.1.4"
   }
 }

@@ -167,6 +167,25 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 .insights li:first-child{border-top:0}.insights li span{min-width:0;overflow:hidden;text-overflow:ellipsis}.insights li b{font-variant-numeric:tabular-nums}
 .insights .sm{font-size:12px;color:var(--sub);margin:4px 0 0}
 .insights .ex{font-size:12px;color:var(--sub);margin-top:6px;font-style:italic}
+.opp{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;background:#fdebe1;color:#9a3412;cursor:help}
+.opp.mid{background:#fef3c7;color:#92400e}.opp.low{background:#f4f4f5;color:#71717a}
+.ghead{display:flex;align-items:center;gap:8px}.ghead h3{flex:1;min-width:0}
+.star{background:none;border:0;padding:0 2px;font-size:17px;line-height:1;color:#d4d4d8;cursor:pointer}.star.on{color:#e8743b}.star:hover{color:#e8743b}
+.gsort{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+.gsort select{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:#fff;color:var(--ink)}
+.gopts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:6px}.gopts label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.growth{font-size:12px;color:var(--sub);margin:-4px 0 8px}.growth b{color:#15803d}.growth b.neg{color:#b91c1c}
+#watchBox{padding:0 10px}
+#watchBox .wrow{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:10px;padding:6px 8px;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
+#watchBox .wrow:hover{background:rgba(0,0,0,.035)}
+#watchBox .wname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+#watchBox .wval{font-size:11.5px;color:var(--sub);white-space:nowrap}#watchBox .wval b.up{color:#b91c1c}#watchBox .wval b.down{color:#15803d}
+#watchBox .alert{font-size:10.5px;font-weight:700;color:#fff;background:#dc2626;border-radius:999px;padding:0 6px}
+#watchBox .wempty{font-size:12px;color:var(--sub);padding:2px 8px 6px;margin:0;line-height:1.45}
+.sblabel button{font:inherit;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;border:0;background:none;color:var(--accent);cursor:pointer;padding:0}
+.sblabel button:disabled{color:var(--sub);cursor:default}
+body.sbmini #watchBox{display:none}
+.country select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
 .monthly{margin-top:16px}.monthly h3{font-size:13px;margin:0 0 6px}.monthly .chartbox{position:relative;height:200px}
 @media (max-width:820px){.insights{grid-template-columns:1fr}}
 .tbar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent);transition:width .5s ease}
@@ -307,6 +326,8 @@ section.panel{margin-top:12px}
 <aside id="sidebar" aria-label="Past runs">
   <div class="sbhead"><span class="sblogo" title="App Gap Scan: finds the missing piece in an app's stars"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#18181b"/><g transform="translate(3.1 4.9)"><polygon fill="#fff" points="12,2.4 14.35,8.76 15.8,13.24 17.64,19.77 12,16 6.36,19.77 8.2,13.24 2.87,9.03 9.65,8.76"/><polygon fill="#e8743b" points="16.16,8.17 22.94,8.44 17.61,12.65"/></g></svg></span><span class="sbtitle"><b>App <em>Gap</em> Scan</b></span>
     <button class="sbbtn keep" id="sbMini" title="Collapse">«</button><button class="sbbtn sbclose keep" id="sbClose" aria-label="Close">×</button></div>
+  <div class="sblabel" id="watchLabel">Watching<button id="watchBtn" class="keep" hidden></button></div>
+  <div id="watchBox"></div>
   <div class="sblabel">Past runs<small id="sbCount"></small></div>
   <div id="histList"></div>
   <div class="sbgrip" id="sbGrip" title="Drag to resize · double-click to reset"></div>
@@ -332,6 +353,8 @@ section.panel{margin-top:12px}
       <div class="pop right" id="dataMenu" hidden>
         <div class="mrow"><div><b>Recent reviews</b><div class="muted" id="recentInfo"></div></div>
           <button class="ghost small" id="recentBtn">Re-check</button></div>
+        <div class="mrow"><div><b>Store country</b><div class="muted">Each country has its own data</div></div>
+          <span class="country"><select id="countrySel" class="keep"></select></span></div>
         <div class="mrow"><div><b>Top-grossing</b><div class="muted" id="grossInfo"></div></div>
           <button class="ghost small" id="grossBtn">Check</button></div>
         <div class="mrow last"><div class="muted">Everything on one page</div>
@@ -358,7 +381,7 @@ section.panel{margin-top:12px}
         <span class="seg" id="signal"><button data-v="recent">Recent reviews</button><button data-v="stars">Average stars</button></span>
         <div id="thrRecentBox">
           <div class="prow"><span>Stars that count</span><span class="starpick" id="starPick"></span></div>
-          <div class="prow"><span>Reviews from</span><span class="seg wins" id="winPick"><button data-w="0" title="Each app's latest ~50 reviews, however old">Latest 50</button><button data-w="30">30 days</button><button data-w="90">90 days</button><button data-w="180">6 months</button><button data-w="365">1 year</button></span></div>
+          <div class="prow"><span>Reviews from</span><span class="seg wins" id="winPick"><button data-w="0" title="All of each app's checked reviews (its latest 50, or up to 200 for busy apps), however old">All checked</button><button data-w="30">30 days</button><button data-w="90">90 days</button><button data-w="180">6 months</button><button data-w="365">1 year</button></span></div>
           <p class="note warn-note" id="winNote" hidden></p>
           <div class="prow presets" id="presets"><button data-p="1,2">Unhappy 1–2★</button><button data-p="3">Lukewarm 3★</button><button data-p="4,5">Loved 4–5★</button></div>
           <div class="prow" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.95" step="0.05"> <b id="minLowV"></b> of <span id="winWords">latest reviews</span> are <b id="starsV">1–2★</b></div>
@@ -390,14 +413,16 @@ section.panel{margin-top:12px}
   <div class="head"><div><div class="titlerow"><a class="back" data-go="filter">← All apps</a><h2>Groups by niche</h2></div>
     <p class="sub" id="jobsSub">The model removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div>
     <div class="hbtns"><button class="ghost small" id="labelNew" hidden></button><button class="ghost small" id="fillAll" hidden></button></div></div>
+  <div class="gopts"><span class="gsort">Sort groups <select id="groupSort" class="keep"><option value="open">Best openings</option><option value="unhappy">Most unhappy users</option></select></span></div>
   <div id="groups" class="groups"></div>
   <p class="note" id="companions"></p>
   <p class="note" id="chosenApps"></p>
+  <div class="gopts" id="analyzeOpts"><label title="Finds each app on Google Play by name and developer and adds its newest reviews (up to 500). Uses an unofficial library: if Google changes its pages, Analyze goes on with App Store reviews only."><input type="checkbox" id="withPlay" class="keep"> Also read Google Play reviews</label><span class="muted" id="winAnalyze"></span></div>
 </section>
 
 <section class="panel" data-panel="results" id="resultsBox">
   <div class="head"><div><div class="titlerow"><a class="back" data-go="jobs">← Groups</a><h2 id="resultsTitle">Problems, ranked</h2></div><p class="sub" id="resultsSub"></p></div>
-    <button class="ghost small" id="reportBtn" hidden>Open report ↗</button></div>
+    <div class="hbtns"><button class="ghost small" id="briefBtn" hidden title="One clean page for this niche: findings, chart and what to build. Share it or save as PDF.">Niche brief ↗</button><button class="ghost small" id="reportBtn" hidden>Open report ↗</button></div></div>
   <p class="muted" id="noResults">No results yet. Group by niche, pick a group, then analyze it.</p>
   <div class="tablewrap"><table id="resultsTable"><thead><tr><th>Theme</th><th style="width:20%" class="hide-sm"></th><th class="n">Reviews</th><th class="n" id="resStarsHead">1–2★</th><th class="n">Apps</th><th class="hide-sm">Example</th></tr></thead><tbody id="results"></tbody></table></div>
   <div class="insights" id="insights" hidden></div>
@@ -446,6 +471,33 @@ function show(name) {
 }
 // Groups are built live from the apps that pass the filter: every app's niche was labelled once by the model.
 let lastPass = [], showAllGroups = false;
+// Best openings: one 0–100 score per niche from what the app measures. Each part is 0–1:
+//   demand 40%  unhappy reviews a month in the niche (log scale: ~1,000/mo = full)
+//   money 20%   any app on a top-grossing chart (unknown until checked = half)
+//   weak best 25%  the best competitor's own unhappy share (filled market) or the group's lowest
+//   switching 15%  share of analyzed reviews that want to switch (no analysis yet = half)
+// Big players (Google, Microsoft…) in the niche cut the score by 30%.
+let groupSort = "open";
+function openings(g) {
+  const M = S.markets?.[g.job]?.stats;
+  const rate = g.apps.reduce((n, a) => n + (perMonth(a)?.v ?? 0), 0);
+  const demand = Math.min(1, Math.log10(rate + 1) / 3);
+  const money = g.apps.some((a) => a.gross > 0) ? 1 : S.grossing.at ? 0 : 0.5;
+  const shares = g.apps.map((a) => share(a)).filter((x) => x != null);
+  const bestShare = M?.best ? M.best.share : shares.length ? Math.min(...shares) : null;
+  const weak = bestShare == null ? 0.5 : Math.min(1, bestShare / 0.6);
+  const run = (S.runs || []).find((r) => r.job === g.job && r.switching != null);
+  const sw = run ? Math.min(1, run.switching / 0.15) : 0.5;
+  const big = (M?.big?.length || g.apps.some((a) => a.big)) ? 0.7 : 1;
+  const score = Math.round(100 * (0.4 * demand + 0.2 * money + 0.25 * weak + 0.15 * sw) * big);
+  const tip = [`Demand ${Math.round(demand * 100)}: ≈ ${rateText({ v: rate })} ${starLabel()} reviews/mo`,
+    `Money ${Math.round(money * 100)}: ${money === 1 ? "on a top-grossing chart" : S.grossing.at ? "no app on a top-grossing chart" : "top-grossing not checked yet"}`,
+    `Weak best competitor ${Math.round(weak * 100)}: ${bestShare == null ? "unknown" : `best app still has ${pct(bestShare)} ${starLabel()}${M?.best ? "" : " (in this group; find all apps for the full market)"}`}`,
+    `Switching ${Math.round(sw * 100)}: ${run ? `${pct(run.switching)} of analyzed reviews want to switch` : "not analyzed yet"}`,
+    ...(big < 1 ? ["× 0.7: big players in this niche"] : [])].join("\n");
+  return { score, tip };
+}
+
 function liveGroups() {
   const by = new Map(), companions = [];
   let unlabelled = 0;
@@ -455,8 +507,9 @@ function liveGroups() {
     if (!by.has(a.job)) by.set(a.job, { job: a.job, apps: [], gapScore: 0 });
     const g = by.get(a.job); g.apps.push(a); g.gapScore += a.gap;
   }
+  for (const g of by.values()) g.open = openings(g);
   const opp = (g) => S.markets?.[g.job]?.stats?.opportunity ?? -1;
-  const groups = [...by.values()].sort((a, b) => opp(b) - opp(a) || b.gapScore - a.gapScore);
+  const groups = [...by.values()].sort(groupSort === "open" ? (a, b) => b.open.score - a.open.score || b.gapScore - a.gapScore : (a, b) => opp(b) - opp(a) || b.gapScore - a.gapScore);
   return { groups, companions, unlabelled };
 }
 
@@ -565,6 +618,7 @@ function renderWinNote() {
 
 // Stepper, step statuses (as tooltips) and the next-action button.
 function tabStatus() {
+  if (S) { renderWatch(); renderCountry(); }
   try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, bandsV: BANDS_VERSION, bandLo, bandHi, maxStars: o.maxStars, minLowShare: o.minLowShare, stars: o.stars, query: o.query, win })); } catch {}
   const r = (S.results || [])[0], prog = progressText || "Running…", G = liveGroups(), N = S.niches;
   // Bottom bar: only on the groups page (Analyze), or anywhere while a job runs or after one failed.
@@ -574,7 +628,7 @@ function tabStatus() {
   gb.textContent = !N.labelled ? "Group by niche →" : `See ${G.groups.length} group${G.groups.length === 1 ? "" : "s"} →`;
   gb.title = !N.labelled ? `First time: ${S.llm.label || "the model"} labels each app's niche once (${fmt(N.missing)} apps)` : "";
   gb.disabled = !!busy;
-  $("reportBtn").hidden = !r;
+  $("reportBtn").hidden = !r; $("briefBtn").hidden = !r?.runId;
   const btn = $("nextBtn"), next = nextAction();
   $("nextText").textContent = busy ? prog : next.label;
   $("nextCap").textContent = busy ? "" : next.cap || "";
@@ -607,7 +661,7 @@ function groupClick() {
   if (!S.llm.ready) return openModel();
   labelNiches();
 }
-function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked], stars: signal === "recent" ? stars : [1, 2] }, { step: "reviews", then: "results" }); }
+function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked], stars: signal === "recent" ? stars : [1, 2], days: signal === "recent" && win ? win : undefined, play: $("withPlay").checked }, { step: "reviews", then: "results" }); }
 function openModel() { closePops(); $("popModel").hidden = false; renderModel(); }
 
 function renderModel() {
@@ -633,7 +687,9 @@ function renderModel() {
 async function load() {
   S = await (await fetch("/api/state")).json();
   // The app count lives in the data pill; the sub line only speaks up when there's no data.
-  $("summary").textContent = S.apps.length ? "" : "No data yet: run npm run collect first · ";
+  $("summary").innerHTML = S.apps.length ? "" : `No data yet for ${esc((COUNTRIES.find(([c]) => c === S.country) || [0, S.country.toUpperCase()])[1])}. <button class="linkbtn keep" id="collectBtn">Collect apps</button> (top charts of your categories, then their recent reviews; free, ~10 min) · `;
+  if ($("collectBtn")) $("collectBtn").onclick = () => run("/api/collect", { recent: true }, { step: "filter" });
+  renderCountry(); renderWatch();
   renderModel();
   renderRecentInfo();
   if (!signal) {
@@ -687,7 +743,7 @@ function renderControls() {
   $("storeSearch").title = `Searches the App Store for “${q}”. Adds matching apps that aren't in your data yet, then checks their recent reviews. Free, about a minute.`;
   $("signalNote").textContent = signal === "recent"
     ? (win ? `Share of ${starLabel()} among each app's reviews from the last ${winText()}. Apps with fewer than ${WIN_MIN} reviews in that time are left out.`
-      : isLowOnly() ? "Share of 1–2★ in each app's latest ~50 written reviews, however old. Typical for popular apps: ~40%." : `Share of ${starLabel()} in each app's latest ~50 written reviews, however old.`)
+      : isLowOnly() ? "Share of 1–2★ in each app's checked reviews (latest 50; up to 200 for busy apps), however old. Typical for popular apps: ~40%." : `Share of ${starLabel()} in each app's checked reviews (latest 50; up to 200 for busy apps), however old.`)
     : "Lifetime App Store average. Inflated: the median popular app has ~4.75★.";
   renderRecentInfo(); renderSentence(); renderWinNote();
 }
@@ -800,6 +856,14 @@ function groupSignals(g) {
     + (counts.length ? `<div class="gflags">${counts.map(([f, n]) => `<span class="tag ${f.id}" title="${f.tip}">${f.id === "gross" ? "$ " : f.id === "spike" ? "↑ " : ""}${n} ${f.label.toLowerCase()}</span>`).join("")}</div>` : "");
 }
 
+// Niche growth: new ratings a month, from saved history (needs two checks 14+ days apart).
+function growthLine(g) {
+  const known = g.apps.filter((a) => a.grow != null);
+  if (!known.length) return "";
+  const total = known.reduce((n, a) => n + a.grow, 0), base = known.reduce((n, a) => n + a.ratingCount, 0);
+  return `<div class="growth" title="From the rating counts saved at each check. ${known.length} of ${g.apps.length} apps have 2+ checks 14+ days apart.">Growth: <b class="${total < 0 ? "neg" : ""}">${total >= 0 ? "+" : ""}${fmtK(Math.abs(total)) === "0" ? total : (total < 0 ? "-" : "") + fmtK(Math.abs(total))}</b> ratings/mo${base ? ` (${total >= 0 ? "+" : ""}${(100 * total / base).toFixed(1)}%)` : ""}</div>`;
+}
+
 function renderGroups() {
   const { groups: gs, companions, unlabelled } = liveGroups(), N = S.niches;
   // A filter change can make the picked group disappear.
@@ -814,9 +878,10 @@ function renderGroups() {
         ${m.best ? `<span class="wide">best: ${esc(m.best.name)}</span>` : ""}
         ${m.big.length ? `<span class="wide">⚠ big players: ${esc(m.big.slice(0, 3).join(", "))}</span>` : ""}</div>` : "";
     return `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
-      <div class="ghead"><h3>${esc(title)}</h3></div>
+      <div class="ghead"><h3>${esc(title)}</h3>${signal === "recent" ? `<span class="opp ${g.open.score >= 60 ? "" : g.open.score >= 40 ? "mid" : "low"}" title="Best openings score\n${esc(g.open.tip)}">${g.open.score}</span>` : ""}<button class="star keep ${S.watch.niches.includes(g.job) ? "on" : ""}" data-watch="${esc(g.job)}" title="${S.watch.niches.includes(g.job) ? "Stop watching" : "Watch this niche: re-check it weekly and see what changed"}">${S.watch.niches.includes(g.job) ? "★" : "☆"}</button></div>
       <div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} pass your filter · ${fmtK(g.apps.reduce((n, a) => n + a.ratingCount, 0))} ratings${M ? ` · niche scanned ${ago(M.at)}` : ""}</div>
       ${groupSignals(g)}
+      ${growthLine(g)}
       ${stats}
       ${shown.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> <span class="nm">${esc(a.name)}${a.big ? '<span class="bigtag">BIG</span>' : ""}</span>
         <span class="m">${share(a) != null ? pct(share(a)) + " " + starLabel() : a.rating.toFixed(1) + "★"}</span></label>`).join("")}
@@ -840,6 +905,7 @@ function renderGroups() {
   document.querySelectorAll(".g").forEach((el) => el.onclick = (e) => {
     const job = el.dataset.job, g = gs.find((x) => x.job === job);
     if (e.target.dataset.fill) { e.stopPropagation(); return run("/api/market", { job: e.target.dataset.fill }, { step: "jobs" }); }
+    if (e.target.dataset.watch) { e.stopPropagation(); return toggleWatch(e.target.dataset.watch); }
     if (e.target.dataset.more) { expanded.has(job) ? expanded.delete(job) : expanded.add(job); return renderGroups(); }
     if (chosen !== job) {
       chosen = job;
@@ -853,6 +919,7 @@ function renderGroups() {
   $("chosenApps").textContent = g ? `Will analyze: ${g.apps.filter((a) => picked.has(a.id)).map((a) => a.name).join(", ")}` : gs.length ? "Click a group to pick it. Its apps with the most unhappy users are pre-selected." : "";
   $("jobsSub").textContent = !N.labelled ? ""
     : `Apps that pass your filter, grouped by niche. Change the filter above and the groups follow.${unlabelled ? ` ${unlabelled} passing apps have no niche yet.` : ""}`;
+  $("winAnalyze").textContent = signal === "recent" && win ? `Analyze reads only reviews from the last ${winText()} (your filter).` : "";
   if (S && $("nextBtn")) tabStatus();
 }
 
@@ -898,13 +965,45 @@ function renderResults() {
   if (!r) { $("resultsSub").textContent = ""; $("insights").hidden = true; $("monthlyBox").hidden = true; return; }
   $("resultsTitle").textContent = r.mood === "loved" ? "What users love, ranked" : r.mood === "mixed" ? "What users love and hate, ranked" : "Problems, ranked";
   const runMeta = (S.runs || []).find((x) => x.id === r.runId);
-  $("resultsSub").textContent = `"${r.job}" · ${fmt(r.reviews)} recent reviews from ${r.apps} apps`
+  $("resultsSub").textContent = `"${r.job}" · ${fmt(r.reviews)} ${r.days ? `reviews from the last ${r.days} days` : "recent reviews"}${r.play ? ` (${fmt(r.play)} from Google Play)` : ""} from ${r.apps} apps`
     + (runMeta ? ` · ${runMeta.apps.map((a) => a.name.split(/[:\-–|]/)[0].trim()).join(", ")} · ${new Date(runMeta.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : "");
   $("resStarsHead").textContent = starLabel(r.stars);
   const max = Math.max(...r.themes.map((t) => t.reviews), 1);
   renderInsights(r); renderMonthly(r);
   $("results").innerHTML = r.themes.map((t) => `<tr><td>${r.mood === "mixed" ? `<span class="kind ${t.kind}">${t.kind === "praise" ? "LOVE" : "HATE"}</span>` : ""}${esc(t.label)}</td><td class="hide-sm"><div class="bar" style="width:${(100 * t.reviews / max).toFixed(0)}%"></div></td>
     <td class="n">${fmt(t.reviews)}</td><td class="n">${fmt(t.inStars)}</td><td class="n">${t.apps} / ${r.apps}</td><td class="ex hide-sm">${esc((t.example || "").slice(0, 90))}</td></tr>`).join("");
+}
+
+// Watchlist in the sidebar: each watched niche with its unhappy reviews a month, the change
+// since the previous re-check, and new spikes.
+async function toggleWatch(job) {
+  const w = await (await fetch("/api/watch/toggle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ job }) })).json();
+  S.watch.niches = w.niches;
+  if (!S.watch.items.some((x) => x.job === job)) S.watch.items.push({ job, last: null, prev: null, newSpikes: 0 });
+  S.watch.items = S.watch.items.filter((x) => w.niches.includes(x.job));
+  renderWatch(); renderGroups();
+}
+function renderWatch() {
+  const W = S.watch, due = !W.lastAt || Date.now() - new Date(W.lastAt) > 7 * 864e5;
+  $("watchBtn").hidden = !W.niches.length;
+  $("watchBtn").disabled = !!busy;
+  $("watchBtn").textContent = W.lastAt ? (due ? "Re-check (due)" : `Re-check · ${ago(W.lastAt)}`) : "Check now";
+  $("watchBtn").title = "Refreshes ratings and recent reviews for every app in your watched niches. Free, no model.";
+  $("watchBox").innerHTML = !W.items.length ? `<p class="wempty">Star ☆ a niche on the groups page to follow it here.</p>`
+    : W.items.map((it) => {
+      const L = it.last, P = it.prev, st = nicheStyle(it.job);
+      const d = L && P && P.rate ? (L.rate - P.rate) / P.rate : null;
+      const val = L ? `≈ ${fmt(L.rate)}/mo${d != null && Math.abs(d) >= 0.05 ? ` <b class="${d > 0 ? "up" : "down"}">${d > 0 ? "↑" : "↓"}${Math.round(Math.abs(d) * 100)}%</b>` : ""}` : "not checked";
+      const tip = L ? `${L.apps} apps · ≈ ${fmt(L.rate)} 1–2★ reviews/mo · ${L.spiking.length} spiking · ${L.abandoned.length} abandoned · checked ${ago(L.at)}${P ? `\nPrevious check: ≈ ${fmt(P.rate)}/mo, ${ago(P.at)}` : ""}` : "Click Check now above";
+      return `<button class="wrow" data-wjob="${esc(it.job)}" title="${esc(tip)}"><span class="mono" style="${st.css}">${esc(st.mark)}</span><span class="wname">${esc(it.job.charAt(0).toUpperCase() + it.job.slice(1))}</span>${it.newSpikes ? `<span class="alert" title="New spiking apps since the last check">${it.newSpikes} new</span>` : ""}<span class="wval">${val}</span></button>`;
+    }).join("");
+}
+// Country: each store has its own data folder; switching reloads the page's data.
+const COUNTRIES = [["us", "United States"], ["ca", "Canada"], ["gb", "United Kingdom"], ["au", "Australia"], ["in", "India"], ["de", "Germany"], ["fr", "France"], ["es", "Spain"], ["it", "Italy"], ["nl", "Netherlands"], ["br", "Brazil"], ["mx", "Mexico"], ["jp", "Japan"]];
+function renderCountry() {
+  $("countrySel").innerHTML = COUNTRIES.map(([c, n]) => `<option value="${c}" ${c === S.country ? "selected" : ""}>${n}</option>`).join("")
+    + (COUNTRIES.some(([c]) => c === S.country) ? "" : `<option value="${S.country}" selected>${S.country.toUpperCase()}</option>`);
+  $("countrySel").disabled = !!busy;
 }
 
 // Beyond themes: who wants to leave, what they ask for, who they are. (Older runs don't have these.)
@@ -997,7 +1096,7 @@ function renderRecentInfo() {
   const missing = Math.max(0, r.eligible - r.attempted);
   if (r.attempted && missing) $("recentInfo").innerHTML += `<br><b>${fmt(missing)} smaller apps not checked yet</b>`;
   $("recentBtn").textContent = !r.attempted ? "Check" : missing ? `Check ${fmt(missing)}` : "Re-check";
-  $("recentBtn").title = "Reads the latest ~50 reviews of every app with 20+ ratings (apps with under 10 recent reviews are skipped). Free, no model.";
+  $("recentBtn").title = "Reads the latest 50 reviews of every app with 20+ ratings, and up to 200 when they cover under 90 days (busy apps). Apps with under 10 recent reviews are skipped. Free, no model.";
   const fresh = r.lastChecked && Date.now() - new Date(r.lastChecked) < 7 * 864e5;
   // Phones drop "App Store" and then the age, so the pill stays beside the title.
   $("dataPillText").innerHTML = busy ? esc(progressText || "Updating…")
@@ -1020,6 +1119,22 @@ function flash(text, keep = false) {
   if (!keep) setTimeout(() => tabStatus(), 3500);
 }
 
+$("groupSort").onchange = (e) => { groupSort = e.target.value; try { localStorage.setItem("gapscan.groupSort", groupSort); } catch {} renderGroups(); };
+try { groupSort = localStorage.getItem("gapscan.groupSort") || "open"; $("groupSort").value = groupSort; } catch {}
+try { $("withPlay").checked = localStorage.getItem("gapscan.play") === "1"; } catch {}
+$("withPlay").onchange = (e) => { try { localStorage.setItem("gapscan.play", e.target.checked ? "1" : "0"); } catch {} };
+$("watchBtn").onclick = () => run("/api/watch", {}, { step: tab });
+$("watchBox").onclick = (e) => {
+  const b = e.target.closest("[data-wjob]"); if (!b || busy) return;
+  const r = (S.runs || []).find((x) => x.job === b.dataset.wjob);
+  if (r) { sb(false); run("/api/runs/open", { id: r.id }, { step: "results", then: "results" }); }
+};
+$("countrySel").onchange = async (e) => {
+  const r = await fetch("/api/country", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ country: e.target.value }) });
+  if (!r.ok) { e.target.value = S.country; e.target.title = (await r.json()).error; return; }
+  location.hash = "#filter"; location.reload();
+};
+$("briefBtn").onclick = () => { const r = (S.results || [])[0]; if (r?.runId) window.open("/brief?run=" + encodeURIComponent(r.runId), "_blank"); };
 $("flagChips").onclick = (e) => { const b = e.target.closest("[data-flag]"); if (!b || b.disabled) return; const f = b.dataset.flag; onlyFlags.has(f) ? onlyFlags.delete(f) : onlyFlags.add(f); filter(); };
 document.querySelectorAll("th.sortable").forEach((th) => th.onclick = () => { if (signal !== "recent") return; sortBy = th.dataset.sort; filter(); });
 $("grossBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/grossing", {}, { step: "filter" }); };

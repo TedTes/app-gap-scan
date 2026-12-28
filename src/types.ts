@@ -26,6 +26,8 @@ export interface App {
   kind?: "product" | "companion";
   /** Rank on Apple's top-grossing chart of its category (1 = top), null if not on it; missing if never checked. */
   grossing?: { rank: number; category: string } | null;
+  /** The same app on Google Play, found by name and developer; null if not found. */
+  play?: { appId: string; title: string } | null;
 }
 
 export interface RecentSignal {
@@ -81,6 +83,8 @@ export interface Review {
   title: string;
   text: string;
   date: string | null;
+  /** Where the review is from. Missing = App Store. */
+  source?: "app_store" | "play";
 }
 
 export interface Theme { id: string; label: string; kind?: "problem" | "praise" }
@@ -101,6 +105,8 @@ export interface LabelledGroup {
   category: string;
   stars?: number[];
   mood?: Mood;
+  /** Only reviews from the last N days were analyzed. Missing = each app's latest reviews. */
+  days?: number;
   themes: Theme[];
   tokens: { input: number; output: number };
   reviews: LabelledReview[];

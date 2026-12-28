@@ -1,5 +1,5 @@
 // Everything you might want to tweak lives here.
-export const COUNTRY = process.env.COUNTRY || "us";
+// Store country: picked in the data menu (or COUNTRY=ca in the environment). See util.ts.
 
 // All App Store categories you can add in the UI (Apple genre ids). Games and Stickers are left out.
 export const ALL_CATEGORIES: Record<string, number> = {
@@ -34,7 +34,11 @@ export const MAX_STARS = 4.5;            // stars: App Store averages are inflat
 
 // Recent-reviews signal: one page (~50 reviews) per app, apps with at least this many ratings.
 export const RECENT_MIN_RATINGS = 20; // apps with fewer than RECENT_MIN_REVIEWS recent reviews are still skipped
-export const RECENT_MIN_REVIEWS = 10;    // fewer than this and the share isn't trusted
+export const RECENT_MIN_REVIEWS = 10;
+// Busy apps: when the latest 50 reviews cover fewer than RECENT_DEEP_DAYS, read more pages
+// (up to RECENT_MAX_PAGES × 50 reviews) so monthly rates and trends rest on real dates.
+export const RECENT_DEEP_DAYS = 90;
+export const RECENT_MAX_PAGES = Number(process.env.RECENT_MAX_PAGES ?? 4);    // fewer than this and the share isn't trusted
 
 export const CLASSIFY_TOP = 40;          // how many filtered apps Claude sorts into jobs
 export const ANALYZE_MAX = 5;            // apps per job whose reviews get read by default

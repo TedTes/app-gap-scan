@@ -1,6 +1,7 @@
 import { CHART_FEEDS, ALL_CATEGORIES } from "./config.ts";
 import * as apple from "./apple.ts";
 import * as pipeline from "./pipeline.ts";
+import { watchCheck } from "./watch.ts";
 import { ask, current, isReady } from "./llm.ts";
 import { getJSON, sleep } from "./util.ts";
 
@@ -42,6 +43,7 @@ const steps: Record<string, () => Promise<unknown>> = {
   ai: () => pipeline.findAI(log, { recheck: process.argv.includes("--recheck") }),
   recent: () => pipeline.recent({ force: process.argv.includes("--force") }, log),
   grossing: () => pipeline.grossing(log),
+  watch: () => watchCheck(log),
 
   async score() {
     const ranked = pipeline.score({ aiOnly: process.argv.includes("--ai"), stars: starsArg() }, log);

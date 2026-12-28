@@ -8,12 +8,15 @@ import { countThemes, extras } from "./report.ts";
 import { hasRecent, starShare } from "./score.ts";
 import { fillMarket, loadMarkets, marketStats, isBig } from "./market.ts";
 import { labelApps, needsLabel } from "./niches.ts";
-import { listRuns, openRun, migrateCurrent } from "./runs.ts";
+import { listRuns, openRun, migrateCurrent, readRun } from "./runs.ts";
+import { growth } from "./history.ts";
+import { loadWatch, toggleWatch, watchCheck } from "./watch.ts";
+import { renderBrief } from "./brief.ts";
 migrateCurrent();
 import { ALL_CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
 import * as llm from "./llm.ts";
 import type { App, LabelledGroup, Log } from "./types.ts";
-import { stopFlag, StopError } from "./util.ts";
+import { stopFlag, StopError, dataDir, getCountry, setCountry } from "./util.ts";
 
 const PORT = Number(process.env.PORT || 4321);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -48,9 +51,11 @@ function byDate(a: App): { span?: [string, string]; rv?: number[] } {
 const daysSince = (iso: string | null) => (iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 864e5)) : null);
 
 function state() {
-  const apps = read<App[]>("data/apps.json") || [];
-  const labelled = read<LabelledGroup[]>("data/labelled.json") || [];
+  const apps = read<App[]>(path.join(dataDir(), "apps.json")) || [];
+  const labelled = read<LabelledGroup[]>(path.join(dataDir(), "labelled.json")) || [];
   const recentCount = apps.filter(hasRecent).length;
+  const grow = growth();
+  const watch = loadWatch();
   return {
     defaults: {
       minRatings: MIN_RATINGS, maxStars: MAX_STARS, minLowShare: MIN_LOW_SHARE, limit: CLASSIFY_TOP, analyzeMax: ANALYZE_MAX,
@@ -70,8 +75,17 @@ function state() {
     apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount,
       low: hasRecent(a) ? a.recent!.share : null, n: hasRecent(a) ? a.recent!.count : 0, hist: hasRecent(a) ? a.recent!.hist ?? null : null,
       ai: a.ai === "core", search: a.source === "search", job: a.job ?? null, kind: a.kind ?? null, dev: a.developer, big: isBig(a), ...byDate(a),
-      upd: daysSince(a.lastUpdate), gross: a.grossing ? a.grossing.rank : a.grossing === null ? 0 : null })),
-    grossing: { at: (read<{ grossingAt?: string }>("data/settings.json") || {}).grossingAt ?? null, on: apps.filter((a) => a.grossing).length },
+      upd: daysSince(a.lastUpdate), grow: grow.get(a.id)?.perMonth ?? null, gross: a.grossing ? a.grossing.rank : a.grossing === null ? 0 : null })),
+    country: getCountry(),
+    watch: {
+      niches: watch.niches,
+      lastAt: Object.values(watch.checks).flat().map((c) => c.at).sort().pop() ?? null,
+      items: watch.niches.map((job) => {
+        const list = watch.checks[job] || [], last = list.at(-1) ?? null, prev = list.at(-2) ?? null;
+        return { job, last, prev, newSpikes: last ? last.spiking.filter((id) => !prev?.spiking.includes(id)).length : 0 };
+      }),
+    },
+    grossing: { at: (read<{ grossingAt?: string }>(path.join(dataDir(), "settings.json")) || {}).grossingAt ?? null, on: apps.filter((a) => a.grossing).length },
     markets: marketsState(apps),
     niches: { labelled: apps.filter((a) => a.job).length, missing: apps.filter(needsLabel).length },
     runs: listRuns(),
@@ -80,6 +94,7 @@ function state() {
       job: g.category, stars: g.stars ?? [1, 2], mood: g.mood ?? "unhappy",
       reviews: g.reviews.length,
       apps: new Set(g.reviews.map((r) => r.appId)).size,
+      days: g.days ?? null, play: g.reviews.filter((r) => r.source === "play").length,
       themes: countThemes(g),
       ...extras(g),
     })),
@@ -114,17 +129,21 @@ http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/") return send(res, 200, fs.readFileSync(path.join(here, "ui.html"), "utf8"), "text/html; charset=utf-8");
     if (req.method === "GET" && url.pathname === "/api/state") return send(res, 200, state());
     if (req.method === "GET" && url.pathname === "/api/job") return send(res, 200, job);
+    if (req.method === "GET" && url.pathname === "/brief") {
+      try { return send(res, 200, renderBrief(readRun(url.searchParams.get("run") || ""), read<App[]>(path.join(dataDir(), "apps.json")) || []), "text/html; charset=utf-8"); }
+      catch (e) { return send(res, 404, (e as Error).message, "text/plain; charset=utf-8"); }
+    }
     if (req.method === "GET" && url.pathname === "/report") {
-      if (!fs.existsSync("report.html")) pipeline.report(() => {});
-      return send(res, 200, fs.readFileSync("report.html", "utf8"), "text/html; charset=utf-8");
+      return send(res, 200, pipeline.report(() => {}), "text/html; charset=utf-8");
     }
     if (req.method === "POST") {
       const b = await body(req);
       const jobs: Record<string, [string, (log: Log) => Promise<unknown>]> = {
-        "/api/collect": ["Collecting apps", (log) => pipeline.collect(log)],
+        "/api/collect": ["Collecting apps", async (log) => { await pipeline.collect(log); if (b.recent) await pipeline.recent({}, log); }],
         "/api/categories/add": ["Adding " + b.name, (log) => pipeline.addCategory(String(b.name), log)],
         "/api/search": [`Searching "${String(b.term || "").slice(0, 40)}"`, (log) => pipeline.searchTerm(String(b.term || ""), log)],
         "/api/ai": [b.recheck ? "Re-checking AI apps" : "Finding AI apps", (log) => pipeline.findAI(log, { recheck: !!b.recheck })],
+        "/api/watch": ["Re-checking watched niches", (log) => watchCheck(log)],
         "/api/grossing": ["Checking top-grossing charts", (log) => pipeline.grossing(log)],
         "/api/recent": ["Checking recent reviews", (log) => pipeline.recent(Array.isArray(b.ids) ? { force: true, ids: b.ids.map(String) } : { force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
@@ -137,6 +156,12 @@ http.createServer(async (req, res) => {
           for (const [i, j] of jobs.entries()) { log(`— ${i + 1}/${jobs.length}: ${j}`); await fillMarket(j, log); }
         }],
       };
+      if (url.pathname === "/api/watch/toggle") return send(res, 200, toggleWatch(String(b.job || "")));
+      if (url.pathname === "/api/country") {
+        if (job.running) return send(res, 409, { error: "Wait for the current job to finish." });
+        setCountry(String(b.country || "").toLowerCase());
+        return send(res, 200, { country: getCountry() });
+      }
       if (url.pathname === "/api/llm") {
         const id = String(b.provider) as llm.ProviderId;
         if (!llm.PROVIDERS.some((p) => p.id === id)) return send(res, 400, { error: "unknown provider" });

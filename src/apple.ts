@@ -1,12 +1,12 @@
-import { COUNTRY, CHART_LIMIT, DELAY_MS } from "./config.ts";
-import { getJSON, sleep, chunk, checkStop } from "./util.ts";
+import { CHART_LIMIT, DELAY_MS } from "./config.ts";
+import { getJSON, sleep, chunk, checkStop, getCountry } from "./util.ts";
 import type { App, Review } from "./types.ts";
 
 const asArray = <T>(x: T | T[] | undefined | null): T[] => (Array.isArray(x) ? x : x ? [x] : []);
 
 // Charts: app ids in one category's top free / top paid list.
 export const chartUrl = (feed: string, genreId: number, limit = CHART_LIMIT) =>
-  `https://itunes.apple.com/${COUNTRY}/rss/${feed}/limit=${limit}/genre=${genreId}/json`;
+  `https://itunes.apple.com/${getCountry()}/rss/${feed}/limit=${limit}/genre=${genreId}/json`;
 
 export async function chartIds(feed: string, genreId: number, limit = CHART_LIMIT) {
   const r = await getJSON(chartUrl(feed, genreId, limit));
@@ -17,7 +17,7 @@ export async function chartIds(feed: string, genreId: number, limit = CHART_LIMI
 
 // Fallback: Apple's newer charts feed has no category filter, so we take the
 // overall top lists and keep apps whose genre matches after the lookup.
-export const fallbackUrl = (kind: string) => `https://rss.marketingtools.apple.com/api/v2/${COUNTRY}/apps/${kind}/100/apps.json`;
+export const fallbackUrl = (kind: string) => `https://rss.marketingtools.apple.com/api/v2/${getCountry()}/apps/${kind}/100/apps.json`;
 
 export async function fallbackIds(): Promise<string[]> {
   const ids: string[] = [];
@@ -30,7 +30,7 @@ export async function fallbackIds(): Promise<string[]> {
 }
 
 // Lookup: details for many apps per call.
-export const lookupUrl = (ids: string[]) => `https://itunes.apple.com/lookup?id=${ids.join(",")}&country=${COUNTRY}`;
+export const lookupUrl = (ids: string[]) => `https://itunes.apple.com/lookup?id=${ids.join(",")}&country=${getCountry()}`;
 
 // "core": the app is about AI (in its name, or the opening of its description).
 // "mentions": AI appears somewhere in the description. Plain pattern matching, no model.
@@ -75,7 +75,7 @@ export async function lookup(ids: string[], log: (m: string) => void = () => {})
 
 // App Store search: same fields as the lookup. Finds apps outside the top charts.
 export const searchUrl = (term: string, limit = 200) =>
-  `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=software&country=${COUNTRY}&limit=${limit}`;
+  `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=software&country=${getCountry()}&limit=${limit}`;
 
 export async function search(term: string): Promise<{ ok: boolean; status: number; apps: Details[] }> {
   const r = await getJSON(searchUrl(term));
@@ -85,7 +85,7 @@ export async function search(term: string): Promise<{ ok: boolean; status: numbe
 
 // Reviews: recent reviews, ~50 per page.
 export const reviewsUrl = (id: string, page: number) =>
-  `https://itunes.apple.com/${COUNTRY}/rss/customerreviews/page=${page}/id=${id}/sortBy=mostRecent/json`;
+  `https://itunes.apple.com/${getCountry()}/rss/customerreviews/page=${page}/id=${id}/sortBy=mostRecent/json`;
 
 export function parseReviews(json: any): Review[] {
   // Page 1 can start with an app-info entry; real reviews have a rating.
@@ -101,7 +101,16 @@ export function parseReviews(json: any): Review[] {
     }));
 }
 
-export async function reviews(id: string, pages: number): Promise<Review[]> {
+// One more page of reviews (for the deeper check of busy apps).
+export async function reviewsPage(id: string, page: number): Promise<Review[]> {
+  checkStop();
+  const r = await getJSON(reviewsUrl(id, page));
+  await sleep(DELAY_MS);
+  return r.ok ? parseReviews(r.json) : [];
+}
+
+/** Newest reviews, up to `pages` × 50. With `since` (ms), stops once a page reaches older reviews. */
+export async function reviews(id: string, pages: number, since?: number): Promise<Review[]> {
   const all: Review[] = [];
   for (let p = 1; p <= pages; p++) {
     checkStop();
@@ -110,6 +119,7 @@ export async function reviews(id: string, pages: number): Promise<Review[]> {
     const batch = parseReviews(r.json);
     if (!batch.length) break;
     all.push(...batch);
+    if (since && batch.some((x) => x.date && Date.parse(x.date) < since)) { await sleep(DELAY_MS); break; }
     await sleep(DELAY_MS);
   }
   const seen = new Set<string>();

@@ -1,17 +1,29 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const DATA = path.resolve("data");
+// Data lives in data/ for the US store and data/<country>/ for others (e.g. data/ca/).
+// The chosen country is remembered in data/country.json; COUNTRY=xx in the environment wins.
+export const ROOT = path.resolve("data");
+const COUNTRY_FILE = path.join(ROOT, "country.json");
+let country = (process.env.COUNTRY || (() => { try { return JSON.parse(fs.readFileSync(COUNTRY_FILE, "utf8")).country; } catch { return ""; } })() || "us").toLowerCase();
+export const getCountry = () => country;
+export const dataDir = () => (country === "us" ? ROOT : path.join(ROOT, country));
+export function setCountry(c: string): void {
+  if (!/^[a-z]{2}$/.test(c)) throw new Error("Bad country code.");
+  country = c;
+  fs.mkdirSync(ROOT, { recursive: true });
+  fs.writeFileSync(COUNTRY_FILE, JSON.stringify({ country: c }));
+}
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-export const has = (name: string) => fs.existsSync(path.join(DATA, name));
+export const has = (name: string) => fs.existsSync(path.join(dataDir(), name));
 
 export function save(name: string, obj: unknown): void {
-  fs.mkdirSync(DATA, { recursive: true });
-  fs.writeFileSync(path.join(DATA, name), JSON.stringify(obj, null, 2));
+  fs.mkdirSync(dataDir(), { recursive: true });
+  fs.writeFileSync(path.join(dataDir(), name), JSON.stringify(obj, null, 2));
 }
 
 export function load<T>(name: string): T {
-  const p = path.join(DATA, name);
+  const p = path.join(dataDir(), name);
   if (!fs.existsSync(p)) throw new Error(`data/${name} not found. Run the earlier step first.`);
   return JSON.parse(fs.readFileSync(p, "utf8")) as T;
 }

@@ -25,6 +25,47 @@ export function countThemes(group: LabelledGroup): ThemeCount[] {
     .sort((a, b) => b.reviews - a.reviews);
 }
 
+// What the analysis says beyond themes: who wants to leave, what they ask for, who they are,
+// and how many reviews came in each month. Older runs have no switch/request/who data (null).
+export function extras(group: LabelledGroup) {
+  const stars = group.stars?.length ? group.stars : [1, 2];
+  const byId = new Map(group.reviews.map((r) => [r.id, r]));
+  const hasNotes = group.requests !== undefined || group.reviews.some((r) => r.switch !== undefined);
+  const sw = group.reviews.filter((r) => r.switch);
+  const shortest = (list: { text: string }[]) => list.map((r) => r.text).filter(Boolean).sort((a, b) => a.length - b.length)[0]?.slice(0, 140) ?? null;
+  const phrase = (gs?: { label: string; ids: string[] }[]) => gs?.map((g) => ({
+    label: g.label, count: g.ids.length,
+    apps: new Set(g.ids.map((id) => byId.get(id)?.appId).filter(Boolean)).size,
+    example: shortest(g.ids.map((id) => byId.get(id)).filter(Boolean) as { text: string }[]),
+  })) ?? null;
+  // Month buckets: all reviews, and those with the chosen stars.
+  const months: Record<string, { n: number; k: number }> = {};
+  for (const r of group.reviews) {
+    if (!r.date) continue;
+    const m = r.date.slice(0, 7);
+    months[m] ??= { n: 0, k: 0 };
+    months[m].n++;
+    if (stars.includes(r.rating)) months[m].k++;
+  }
+  return {
+    switching: hasNotes ? { count: sw.length, apps: new Set(sw.map((r) => r.appId)).size, example: shortest(sw) } : null,
+    requests: hasNotes ? phrase(group.requests) ?? [] : null,
+    who: hasNotes ? phrase(group.who) ?? [] : null,
+    monthly: Object.entries(months).sort(([a], [b]) => a.localeCompare(b)).map(([m, v]) => ({ m, ...v })),
+  };
+}
+
+// Want to switch / what they ask for / who's asking, for the report page.
+function notes(g: LabelledGroup): string {
+  const x = extras(g);
+  if (!x.switching) return "";
+  const list = (title: string, items: { label: string; count: number }[] | null) => items?.length
+    ? `<h3>${title}</h3><ul>${items.slice(0, 8).map((i) => `<li>${esc(i.label)} <b>${i.count}</b></li>`).join("")}</ul>` : "";
+  return `<h3>Want to switch: ${x.switching.count} reviews (${Math.round((100 * x.switching.count) / Math.max(1, g.reviews.length))}%)</h3>
+    <p class="sub">They left, cancelled, or are looking for something else.${x.switching.example ? ` E.g. “${esc(x.switching.example)}”` : ""}</p>
+    ${list("What they ask for", x.requests)}${list("Who's asking", x.who)}`;
+}
+
 export const starLabel = (stars?: number[]) => {
   const s = [...(stars?.length ? stars : [1, 2])].sort();
   return s.length > 1 && s[s.length - 1] - s[0] === s.length - 1 ? `${s[0]}–${s[s.length - 1]}★` : s.map((x) => x + "★").join(",");
@@ -54,7 +95,7 @@ export function renderHTML({ apps, candidates, labelled, generated }: {
     return `<h2>${esc(g.category)}: ${what}</h2>
       <p class="sub">${g.reviews.length} recent reviews from ${n} apps. "Apps" = how many of them share the theme.</p>
       <table><thead><tr><th>Theme</th><th class="n">Reviews</th><th class="n">${st}</th><th class="n">Apps</th><th>Shortest ${st} example</th></tr></thead>
-      <tbody>${rows}</tbody></table>`;
+      <tbody>${rows}</tbody></table>${notes(g)}`;
   }).join("");
 
   return `<!doctype html><html><head><meta charset="utf-8"><title>App gap scan</title>

@@ -1,7 +1,7 @@
 import { LABEL_BATCH } from "./config.ts";
 import { askJSON } from "./llm.ts";
 import { chunk, checkStop } from "./util.ts";
-import type { LabelledGroup, Log, Mood, Review, Theme } from "./types.ts";
+import type { LabelledGroup, Log, Mood, PhraseGroup, Review, Theme } from "./types.ts";
 import { moodOf } from "./score.ts";
 
 type AppWithReviews = { id: string; reviews: Review[] };
@@ -28,13 +28,33 @@ async function buildTaxonomy(job: string, reviews: Review[], mood: Mood) {
 }
 
 // Step B: label every review against that fixed list. The model only labels; code counts.
+// Same call also notes: did they leave or want to, what they ask for, and who they say they are.
+type Row = { id: string; themes?: string[]; switch?: boolean; request?: string | null; who?: string | null };
 async function labelBatch(themes: Theme[], batch: Review[]) {
   const system =
-    "Assign each review 0-3 theme ids from the list. Use [] if none of the themes fit. " +
-    'Use only ids from the list. Return JSON only: [{"id":"<review id>","themes":["theme_id"]}]';
+    "For each review: assign 0-3 theme ids from the list ([] if none fit; only ids from the list). " +
+    "switch: true only if the reviewer says they stopped using the app, cancelled, deleted it, switched to another app, or are looking for an alternative. " +
+    "request: a feature or change they explicitly ask for, in at most 8 words, else null. " +
+    'who: who the reviewer says they are (job, situation or kind of user, e.g. "nurse", "small business owner", "student"), at most 4 words, else null. Never guess. ' +
+    'Return JSON only: [{"id":"<review id>","themes":["theme_id"],"switch":false,"request":null,"who":null}]';
   const user = `Themes:\n${JSON.stringify(themes)}\n\nReviews:\n${JSON.stringify(batch.map(fmt))}`;
-  const { data: rows, usage } = await askJSON<{ id: string; themes?: string[] }[]>(system, user);
+  const { data: rows, usage } = await askJSON<Row[]>(system, user);
   return { rows: Array.isArray(rows) ? rows : [], usage };
+}
+
+// Step C: group short phrases (feature requests, or who the reviewers are) that mean the same thing.
+async function groupPhrases(what: string, items: { id: string; text: string }[]) {
+  if (items.length < 2) return { groups: items.map((x) => ({ label: x.text, ids: [x.id] })), usage: undefined };
+  const system =
+    `Group these ${what} into at most 10 groups, each one meaning the same thing. ` +
+    "Label each group in plain English, at most 6 words. Use each index once. " +
+    'Return JSON only: [{"label":"Export to CSV","items":[0,4,9]}]';
+  const { data, usage } = await askJSON<{ label: string; items: number[] }[]>(system, JSON.stringify(items.map((x, i) => [i, x.text])));
+  const groups: PhraseGroup[] = (Array.isArray(data) ? data : [])
+    .map((g) => ({ label: String(g.label || "").slice(0, 60), ids: [...new Set((g.items || []).map((i) => items[i]?.id).filter(Boolean) as string[])] }))
+    .filter((g) => g.label && g.ids.length)
+    .sort((a, b) => b.ids.length - a.ids.length);
+  return { groups, usage };
 }
 
 export async function labelGroup(job: string, apps: AppWithReviews[], log: Log = console.log, stars: number[] = [1, 2]): Promise<LabelledGroup> {
@@ -53,16 +73,36 @@ export async function labelGroup(job: string, apps: AppWithReviews[], log: Log =
   log(`themes: ${themes.map((t) => t.label).join(" · ")}`);
 
   const labels: Record<string, string[]> = {};
+  const extra: Record<string, Pick<Row, "switch" | "request" | "who">> = {};
+  const short = (s: unknown, n: number) => (typeof s === "string" && s.trim() ? s.trim().slice(0, n) : null);
   for (const batch of chunk(all, LABEL_BATCH)) {
     checkStop();
     try {
       const { rows, usage } = await labelBatch(themes, batch);
       add(usage);
-      for (const row of rows) labels[String(row.id)] = (row.themes || []).filter((t) => valid.has(t));
+      for (const row of rows) {
+        labels[String(row.id)] = (row.themes || []).filter((t) => valid.has(t));
+        extra[String(row.id)] = { switch: row.switch === true, request: short(row.request, 80), who: short(row.who, 40) };
+      }
     } catch (e) {
       log(`batch skipped: ${(e as Error).message}`);
     }
     log(`labelled ${Object.keys(labels).length}/${all.length}`);
   }
-  return { category: job, stars, mood, themes, tokens, reviews: all.map((r) => ({ ...r, themes: labels[r.id] || [] })) };
+  const reviews = all.map((r) => ({ ...r, themes: labels[r.id] || [], ...extra[r.id] }));
+  const grouped: { requests?: PhraseGroup[]; who?: PhraseGroup[] } = {};
+  for (const [key, what] of [["request", "feature requests from app reviews"], ["who", "descriptions of who wrote app reviews"]] as const) {
+    const items = reviews.filter((r) => r[key]).map((r) => ({ id: r.id, text: r[key]! }));
+    if (!items.length) { grouped[key === "request" ? "requests" : "who"] = []; continue; }
+    checkStop();
+    try {
+      const { groups, usage } = await groupPhrases(what, items.slice(0, 400));
+      add(usage);
+      grouped[key === "request" ? "requests" : "who"] = groups;
+      log(`${key === "request" ? "feature requests" : "who's asking"}: ${groups.length} groups from ${items.length} reviews`);
+    } catch (e) {
+      log(`grouping ${key} skipped: ${(e as Error).message}`);
+    }
+  }
+  return { category: job, stars, mood, themes, tokens, reviews, ...grouped };
 }

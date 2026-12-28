@@ -150,6 +150,25 @@ pre{background:#18181b;color:#e4e4e7;border-radius:10px;padding:12px 14px;font-s
 #catRow.off{opacity:.45;pointer-events:none}
 .tag{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.02em;padding:0 5px;border-radius:4px;margin-left:6px;vertical-align:1px;background:#eef2ff;color:#3730a3}
 .tag.s{background:#ecfdf5;color:#065f46}
+.tag.spike{background:#fee2e2;color:#991b1b}.tag.aband{background:#f4f4f5;color:#52525b}.tag.gross{background:#fef3c7;color:#92400e}
+.flagchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 8px;font-size:12px;color:var(--sub)}
+.flagchips button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer}
+.flagchips button.on{background:var(--ink);border-color:var(--ink);color:#fff}.flagchips button:disabled{opacity:.45;cursor:default}
+.flagchips button small{color:inherit;opacity:.65;margin-left:3px}
+th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{color:var(--ink)}th.sortable.on{color:var(--ink)}th.sortable.on:after{content:" ↓"}
+.rate{font-variant-numeric:tabular-nums;white-space:nowrap}.rate.est{color:var(--sub)}
+.trend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin:0 0 8px}
+.trend svg{flex:none;overflow:visible}.trend b.up{color:#b91c1c}.trend b.down{color:#15803d}
+.gflags{display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 8px}.gflags .tag{margin-left:0}
+.insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.insights .card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.insights h3{font-size:13px;margin:0 0 2px}.insights .big{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.insights ol{margin:6px 0 0;padding:0;list-style:none;font-size:13px}.insights li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px dashed var(--line)}
+.insights li:first-child{border-top:0}.insights li span{min-width:0;overflow:hidden;text-overflow:ellipsis}.insights li b{font-variant-numeric:tabular-nums}
+.insights .sm{font-size:12px;color:var(--sub);margin:4px 0 0}
+.insights .ex{font-size:12px;color:var(--sub);margin-top:6px;font-style:italic}
+.monthly{margin-top:16px}.monthly h3{font-size:13px;margin:0 0 6px}.monthly .chartbox{position:relative;height:200px}
+@media (max-width:820px){.insights{grid-template-columns:1fr}}
 .tbar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent);transition:width .5s ease}
 .tbar.indet{width:30%;animation:slide 1.2s ease-in-out infinite}
 @keyframes slide{0%{left:-30%}100%{left:100%}}
@@ -313,6 +332,8 @@ section.panel{margin-top:12px}
       <div class="pop right" id="dataMenu" hidden>
         <div class="mrow"><div><b>Recent reviews</b><div class="muted" id="recentInfo"></div></div>
           <button class="ghost small" id="recentBtn">Re-check</button></div>
+        <div class="mrow"><div><b>Top-grossing</b><div class="muted" id="grossInfo"></div></div>
+          <button class="ghost small" id="grossBtn">Check</button></div>
         <div class="mrow last"><div class="muted">Everything on one page</div>
           <button class="ghost small keep" onclick="window.open('/report','_blank')">Open report</button></div>
       </div>
@@ -358,8 +379,9 @@ section.panel{margin-top:12px}
     <div><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div>
     <div>
       <div class="head listhead"><b id="passCount"></b><button class="small" id="groupBtn">Group by niche →</button></div>
-      <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n">Ratings</th><th class="n" id="sigHead"></th><th class="n hide-sm" title="How far back the checked reviews go">Covers</th><th class="n hide-sm">Score</th></tr></thead><tbody id="ranked"></tbody></table></div>
-      <p class="note">Score = ratings × share of recent reviews with the chosen stars. Hover a row to find the app on the chart.</p>
+      <div class="flagchips" id="flagChips"></div>
+      <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n sortable" data-sort="ratings">Ratings</th><th class="n sortable" data-sort="share" id="sigHead"></th><th class="n sortable" data-sort="rate" id="rateHead" title="Reviews with the chosen stars per month, from each app's checked reviews"></th><th class="n hide-sm" title="How far back the checked reviews go">Covers</th><th class="n hide-sm sortable" data-sort="score">Score</th></tr></thead><tbody id="ranked"></tbody></table></div>
+      <p class="note">Score = ratings × share of recent reviews with the chosen stars. “/ mo” = those reviews per month (~ = estimated from a few days of reviews). Click a column to sort. Hover a row to find the app on the chart.</p>
     </div>
   </div>
 </section>
@@ -378,6 +400,8 @@ section.panel{margin-top:12px}
     <button class="ghost small" id="reportBtn" hidden>Open report ↗</button></div>
   <p class="muted" id="noResults">No results yet. Group by niche, pick a group, then analyze it.</p>
   <div class="tablewrap"><table id="resultsTable"><thead><tr><th>Theme</th><th style="width:20%" class="hide-sm"></th><th class="n">Reviews</th><th class="n" id="resStarsHead">1–2★</th><th class="n">Apps</th><th class="hide-sm">Example</th></tr></thead><tbody id="results"></tbody></table></div>
+  <div class="insights" id="insights" hidden></div>
+  <div class="monthly" id="monthlyBox" hidden><h3 id="monthlyTitle"></h3><div class="chartbox"><canvas id="monthlyChart"></canvas></div><p class="note" id="monthlyNote"></p></div>
 </section>
 <div class="actionbar" id="actionbar" hidden>
   <div class="act">
@@ -444,15 +468,79 @@ const isLowOnly = (st = stars) => st.length === 2 && st.includes(1) && st.includ
 function share(a, st = stars) {
   if (a.low == null) return null;
   if (win) {
-    if (!a.win) return null; // checked before dates were kept
-    const h = a.win[WINDOWS.indexOf(win)], n = h.reduce((s, x) => s + x, 0);
-    return n < WIN_MIN ? null : st.reduce((s, x) => s + (h[x - 1] || 0), 0) / n;
+    if (!a.rv) return null; // checked before dates were kept
+    const r = within(a, win);
+    return r.length < WIN_MIN ? null : r.filter((v) => st.includes(v % 10)).length / r.length;
   }
   if (a.hist && a.n) return st.reduce((s, x) => s + (a.hist[x - 1] || 0), 0) / a.n;
   return isLowOnly(st) ? a.low : null;
 }
 
-// Review dates
+// Review dates. a.rv = each checked review as (age in days × 10 + stars).
+const within = (a, d, from = 0) => (a.rv || []).filter((v) => { const age = Math.floor(v / 10); return age >= from && age <= d; });
+const spanDays = (a) => Math.max(1, ...(a.rv || []).map((v) => Math.floor(v / 10)));
+// Reviews with the chosen stars per month. Uses the chosen window, or everything checked; when the
+// checked reviews don't reach back the whole window (busy apps), it's scaled up from the days they cover.
+function perMonth(a, st = stars) {
+  if (!a.rv?.length) return null;
+  const span = spanDays(a), d = win ? Math.min(win, span) : span;
+  const k = within(a, d).filter((v) => st.includes(v % 10)).length;
+  return { v: (k / d) * 30, est: !!win && span < win, days: d };
+}
+const rateText = (r) => (r == null ? "–" : r.v >= 100 ? fmt(Math.round(r.v)) : r.v >= 10 ? String(Math.round(r.v)) : r.v.toFixed(1));
+// Spiking: the chosen stars' share in the last 30 days is 20+ points above the 31–365 days before.
+function spike(a, st = stars) {
+  if (!a.rv) return null;
+  const now = within(a, 30), before = within(a, 365, 31);
+  if (now.length < 10 || before.length < 10) return null;
+  const sh = (r) => r.filter((v) => st.includes(v % 10)).length / r.length, x = sh(now), y = sh(before);
+  return x - y >= 0.2 ? { now: x, before: y } : null;
+}
+// Abandoned: no update for a year, but people still review it (5+ in the last 90 days).
+function abandoned(a) {
+  if (a.upd == null || a.upd < 365 || !a.rv) return null;
+  const n = within(a, 90).length;
+  return n >= 5 ? { months: Math.round(a.upd / 30.4), n } : null;
+}
+const FLAGS = [
+  { id: "spike", label: "Spiking", test: (a) => !!spike(a), tip: "Share of the chosen stars jumped 20+ points in the last 30 days" },
+  { id: "aband", label: "Abandoned", test: (a) => !!abandoned(a), tip: "No update in 12+ months, still reviewed" },
+  { id: "gross", label: "Top-grossing", test: (a) => a.gross > 0, tip: "On Apple's top-grossing chart for its category" },
+];
+let onlyFlags = new Set(), sortBy = "score";
+function flagTags(a) {
+  const out = [], sp = spike(a), ab = abandoned(a);
+  if (sp) out.push(`<span class="tag spike" title="${starLabel()}: ${pct(sp.now)} in the last 30 days vs ${pct(sp.before)} before">↑ spiking</span>`);
+  if (ab) out.push(`<span class="tag aband" title="No update in ${ab.months} months, still ${ab.n} reviews in the last 90 days">abandoned</span>`);
+  if (a.gross > 0) out.push(`<span class="tag gross" title="#${a.gross} on the top-grossing chart in its category">$ #${a.gross}</span>`);
+  return out.join("");
+}
+// One trend for a group: share of the chosen stars per month (last 12), pooled over its apps.
+function monthlyShare(apps, st = stars) {
+  const n = Array(12).fill(0), k = Array(12).fill(0);
+  for (const a of apps) for (const v of a.rv || []) { const m = Math.floor(Math.floor(v / 10) / 30.44); if (m < 12) { n[m]++; if (st.includes(v % 10)) k[m]++; } }
+  return n.map((x, i) => (x >= 5 ? k[i] / x : null)).reverse(); // oldest → newest
+}
+function sparkline(vals) {
+  const W = 96, H = 26, pts = vals.map((v, i) => (v == null ? null : [i * (W / 11), H - v * H]));
+  const segs = []; let cur = [];
+  for (const p of pts) { if (p) cur.push(p); else if (cur.length) { segs.push(cur); cur = []; } }
+  if (cur.length) segs.push(cur);
+  const last = pts.filter(Boolean).at(-1);
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="#e4e4e7"/>`
+    + segs.map((s) => s.length > 1 ? `<polyline fill="none" stroke="#e8743b" stroke-width="1.8" stroke-linejoin="round" points="${s.map((p) => p.map((x) => x.toFixed(1)).join(",")).join(" ")}"/>` : "").join("")
+    + pts.filter(Boolean).map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.6" fill="#e8743b"/>`).join("")
+    + (last ? `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="#fff" stroke="#e8743b" stroke-width="1.6"/>` : "") + `</svg>`;
+}
+// Rising / falling: the last 3 months against the 9 before (both need data), 10+ points apart.
+function trendWord(vals) {
+  const avg = (xs) => { const v = xs.filter((x) => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+  const recent = avg(vals.slice(9)), before = avg(vals.slice(0, 9));
+  if (recent == null || before == null) return "";
+  const d = recent - before;
+  return d >= 0.1 ? `<b class="up">rising</b>` : d <= -0.1 ? `<b class="down">falling</b>` : "steady";
+}
+
 const winText = () => ({ 30: "30 days", 90: "90 days", 180: "6 months", 365: "year" })[win];
 const winShort = () => ({ 30: "30d", 90: "90d", 180: "6mo", 365: "1y" })[win];
 const dayFmt = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -592,6 +680,7 @@ function renderControls() {
     + `<div class="menu" id="catMenu" hidden><div class="hint">Fetches its top apps and checks their recent reviews (free, ~2–3 min)</div>`
     + others.map((c) => `<button data-add="${esc(c)}">${esc(c)}</button>`).join("") + `</div>`;
   $("sigHead").textContent = signal === "recent" ? `Recent ${starLabel()}` : "Stars";
+  $("rateHead").textContent = signal === "recent" ? `${starLabel()} / mo` : ""; 
   const q = query.trim();
   $("scopeAll").hidden = !!q; $("scopeAI").hidden = !q;
   $("storeSearch").hidden = !q; $("storeSearch").innerHTML = '+<span class="lg"> App Store</span>';
@@ -645,7 +734,17 @@ function filter() {
   const inScope = (a) => (words.length ? matches(a) : cats.has(a.category));
   const ok = (a) => a.ratingCount >= o.minRatings && (o.maxRatings == null || a.ratingCount < o.maxRatings) && a.rating > 0 && inScope(a) &&
     (signal === "recent" ? (share(a) ?? -1) >= o.minLowShare : a.rating <= o.maxStars);
-  const pass = S.apps.filter(ok).map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => b.gap - a.gap);
+  const passAll = S.apps.filter(ok);
+  // Flag chips: counts among apps passing the filter; the picked flags narrow the list further.
+  $("flagChips").innerHTML = signal === "recent" ? `<span>Only:</span>` + FLAGS.map((f) => {
+    const n = passAll.filter(f.test).length, dis = f.id === "gross" && !S.grossing.at;
+    return `<button data-flag="${f.id}" class="${onlyFlags.has(f.id) ? "on" : ""}" title="${dis ? "Open the data menu (top right) and check top-grossing first" : f.tip}" ${dis ? "disabled" : ""}>${f.label}<small>${dis ? "" : n}</small></button>`;
+  }).join("") : "";
+  const rateOf = (a) => perMonth(a)?.v ?? -1;
+  const key = { ratings: (a) => a.ratingCount, share: (a) => share(a) ?? -1, rate: rateOf, score: (a) => a.gap }[signal === "recent" ? sortBy : "score"];
+  const pass = passAll.filter((a) => signal !== "recent" || FLAGS.every((f) => !onlyFlags.has(f.id) || f.test(a)))
+    .map((a) => ({ ...a, gap: gap(a) })).sort((a, b) => key(b) - key(a) || b.gap - a.gap);
+  document.querySelectorAll("th.sortable").forEach((th) => th.classList.toggle("on", signal === "recent" ? th.dataset.sort === sortBy : th.dataset.sort === "score"));
   lastPass = pass;
   if (S && $("groups")) queueMicrotask(renderGroups);
   const ids = new Set(pass.map((a) => a.id));
@@ -653,9 +752,9 @@ function filter() {
   const inRange = S.apps.filter((a) => inScope(a) && a.ratingCount >= o.minRatings && (o.maxRatings == null || a.ratingCount < o.maxRatings) && a.rating > 0);
   $("passCount").textContent = `${pass.length} of ${fmt(inRange.length)} apps pass`;
   $("ranked").innerHTML = pass.slice(0, 60).map((a, i) => `<tr data-id="${a.id}"><td class="muted">${i + 1}</td>
-    <td>${esc(a.name)}${a.ai ? '<span class="tag">AI</span>' : ""}${a.search ? '<span class="tag s">search</span>' : ""}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
-    <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(share(a)) : a.rating.toFixed(2)}</span></td><td class="n hide-sm"><span class="cov" title="${esc(spanTip(a))}">${covers(a)}</span></td><td class="n hide-sm">${fmt(a.gap)}</td></tr>`).join("")
-    || `<tr><td colspan="6" class="muted">${words.length ? "No matching apps pass. Loosen the filter, or search the App Store above." : "No apps pass. Loosen the filter."}</td></tr>`;
+    <td>${esc(a.name)}${a.ai ? '<span class="tag">AI</span>' : ""}${a.search ? '<span class="tag s">search</span>' : ""}${signal === "recent" ? flagTags(a) : ""}<div class="cat">${esc(a.category)}</div></td><td class="n">${fmt(a.ratingCount)}</td>
+    <td class="n"><span class="pill ${i < S.defaults.limit ? "hot" : ""}">${signal === "recent" ? pct(share(a)) : a.rating.toFixed(2)}</span></td><td class="n">${(() => { const r = signal === "recent" ? perMonth(a) : null; return `<span class="rate ${r?.est ? "est" : ""}" title="${r ? `${r.est ? "Estimated: the checked reviews cover only " + r.days + " days. " : ""}≈ ${rateText(r)} ${starLabel()} reviews a month` : a.low != null ? "Checked before review dates were kept" : ""}">${r ? (r.est ? "~" : "") + rateText(r) : "–"}</span>`; })()}</td><td class="n hide-sm"><span class="cov" title="${esc(spanTip(a))}">${covers(a)}</span></td><td class="n hide-sm">${fmt(a.gap)}</td></tr>`).join("")
+    || `<tr><td colspan="7" class="muted">${words.length ? "No matching apps pass. Loosen the filter, or search the App Store above." : "No apps pass. Loosen the filter."}</td></tr>`;
   document.querySelectorAll("#ranked tr[data-id]").forEach((tr) => { tr.onmouseenter = () => highlight(tr.dataset.id); tr.onmouseleave = () => highlight(null); });
 
   const yv = (a) => signal === "recent" ? Math.round(share(a) * 100) : +a.rating.toFixed(2);
@@ -689,6 +788,18 @@ function highlight(id) {
   document.querySelectorAll("#ranked tr").forEach((tr) => tr.classList.toggle("hl", tr.dataset.id === id));
 }
 
+// Per group: unhappy reviews a month, the 12-month trend, and how many apps carry each flag.
+function groupSignals(g) {
+  if (signal !== "recent") return "";
+  const rates = g.apps.map((a) => perMonth(a)).filter(Boolean), total = rates.reduce((n, r) => n + r.v, 0);
+  const vals = monthlyShare(g.apps), pts = vals.filter((v) => v != null).length;
+  const counts = FLAGS.map((f) => [f, g.apps.filter(f.test).length]).filter(([, n]) => n);
+  return (rates.length ? `<div class="trend" title="${starLabel()} share of reviews per month, last 12 months, pooled from these apps' checked reviews (busy apps only reach back a few weeks)">`
+      + `<span><b>≈ ${rateText({ v: total })}</b> ${starLabel()} reviews/mo</span>`
+      + (pts >= 3 ? `${sparkline(vals)}<span>${trendWord(vals)}</span>` : "") + `</div>` : "")
+    + (counts.length ? `<div class="gflags">${counts.map(([f, n]) => `<span class="tag ${f.id}" title="${f.tip}">${f.id === "gross" ? "$ " : f.id === "spike" ? "↑ " : ""}${n} ${f.label.toLowerCase()}</span>`).join("")}</div>` : "");
+}
+
 function renderGroups() {
   const { groups: gs, companions, unlabelled } = liveGroups(), N = S.niches;
   // A filter change can make the picked group disappear.
@@ -705,6 +816,7 @@ function renderGroups() {
     return `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
       <div class="ghead"><h3>${esc(title)}</h3></div>
       <div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} pass your filter · ${fmtK(g.apps.reduce((n, a) => n + a.ratingCount, 0))} ratings${M ? ` · niche scanned ${ago(M.at)}` : ""}</div>
+      ${groupSignals(g)}
       ${stats}
       ${shown.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> <span class="nm">${esc(a.name)}${a.big ? '<span class="bigtag">BIG</span>' : ""}</span>
         <span class="m">${share(a) != null ? pct(share(a)) + " " + starLabel() : a.rating.toFixed(1) + "★"}</span></label>`).join("")}
@@ -783,15 +895,53 @@ function renderResults() {
   const r = (S.results || [])[0];
   renderHistory(tab === "results" && r ? r.runId : null);
   $("noResults").hidden = !!r; $("resultsTable").hidden = !r;
-  if (!r) { $("resultsSub").textContent = ""; return; }
+  if (!r) { $("resultsSub").textContent = ""; $("insights").hidden = true; $("monthlyBox").hidden = true; return; }
   $("resultsTitle").textContent = r.mood === "loved" ? "What users love, ranked" : r.mood === "mixed" ? "What users love and hate, ranked" : "Problems, ranked";
   const runMeta = (S.runs || []).find((x) => x.id === r.runId);
   $("resultsSub").textContent = `"${r.job}" · ${fmt(r.reviews)} recent reviews from ${r.apps} apps`
     + (runMeta ? ` · ${runMeta.apps.map((a) => a.name.split(/[:\-–|]/)[0].trim()).join(", ")} · ${new Date(runMeta.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : "");
   $("resStarsHead").textContent = starLabel(r.stars);
   const max = Math.max(...r.themes.map((t) => t.reviews), 1);
+  renderInsights(r); renderMonthly(r);
   $("results").innerHTML = r.themes.map((t) => `<tr><td>${r.mood === "mixed" ? `<span class="kind ${t.kind}">${t.kind === "praise" ? "LOVE" : "HATE"}</span>` : ""}${esc(t.label)}</td><td class="hide-sm"><div class="bar" style="width:${(100 * t.reviews / max).toFixed(0)}%"></div></td>
     <td class="n">${fmt(t.reviews)}</td><td class="n">${fmt(t.inStars)}</td><td class="n">${t.apps} / ${r.apps}</td><td class="ex hide-sm">${esc((t.example || "").slice(0, 90))}</td></tr>`).join("");
+}
+
+// Beyond themes: who wants to leave, what they ask for, who they are. (Older runs don't have these.)
+function renderInsights(r) {
+  const box = $("insights");
+  if (!r.switching) { box.hidden = true; return; }
+  const list = (items, empty) => items.length
+    ? `<ol>${items.slice(0, 6).map((x) => `<li title="${esc(x.example || "")}"><span>${esc(x.label)}</span><b>${fmt(x.count)}</b></li>`).join("")}</ol>`
+    : `<p class="sm">${empty}</p>`;
+  const sw = r.switching;
+  box.hidden = false;
+  box.innerHTML = `<div class="card"><h3>Want to switch</h3><div class="big">${fmt(sw.count)}</div>
+      <div class="sm">${pct(sw.count / Math.max(1, r.reviews))} of reviews · in ${sw.apps} of ${r.apps} apps. They left, cancelled, or are looking for something else.</div>
+      ${sw.example ? `<div class="ex">“${esc(sw.example)}”</div>` : ""}</div>
+    <div class="card"><h3>What they ask for</h3>${list(r.requests, "No clear feature requests.")}</div>
+    <div class="card"><h3>Who's asking</h3>${list(r.who, "Reviewers rarely said who they are.")}</div>`;
+}
+// Reviews per month in this analysis: all of them (bars) and the share with the chosen stars (line).
+let monthlyChart = null;
+function renderMonthly(r) {
+  const M = (r.monthly || []).slice(-18);
+  $("monthlyBox").hidden = M.length < 2 || typeof Chart === "undefined";
+  if ($("monthlyBox").hidden) return;
+  $("monthlyTitle").textContent = `Reviews per month · share that are ${starLabel(r.stars)}`;
+  const label = (m) => new Date(m + "-15").toLocaleDateString(undefined, { month: "short", year: "2-digit" });
+  const data = { labels: M.map((x) => label(x.m)), datasets: [
+    { type: "bar", label: "Reviews", data: M.map((x) => x.n), backgroundColor: "#e4e4e7", yAxisID: "y", order: 2 },
+    { type: "line", label: `${starLabel(r.stars)} share`, data: M.map((x) => (x.n >= 5 ? Math.round((100 * x.k) / x.n) : null)), borderColor: "#e8743b", backgroundColor: "#e8743b", pointRadius: 3, spanGaps: true, tension: 0.25, yAxisID: "y1", order: 1 },
+  ] };
+  const options = { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
+    plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } } },
+    scales: { y: { beginAtZero: true, title: { display: true, text: "reviews" }, grid: { color: "#f1f1f3" } },
+      y1: { position: "right", min: 0, max: 100, ticks: { callback: (v) => v + "%" }, grid: { display: false } }, x: { grid: { display: false } } } };
+  if (monthlyChart) monthlyChart.destroy();
+  monthlyChart = new Chart($("monthlyChart"), { data, options });
+  const first = M[0].m, busy = M.at(-1).n > 3 * (M.slice(0, -1).reduce((s, x) => s + x.n, 0) / Math.max(1, M.length - 1));
+  $("monthlyNote").textContent = `From the ${fmt(r.reviews)} reviews analyzed (each app's latest, up to 500). ${busy ? "Busy apps only reach back a few weeks, so recent months look bigger. Read the line, not the bars. " : ""}Months with under 5 reviews have no share.`;
 }
 
 async function run(path, payload, { step = tab, then = null } = {}) {
@@ -836,6 +986,10 @@ async function run(path, payload, { step = tab, then = null } = {}) {
 }
 
 function renderRecentInfo() {
+  const G = S.grossing;
+  $("grossInfo").innerHTML = G.at ? `${fmt(G.on)} of your apps are on a top-grossing chart · checked ${ago(G.at)}` : "Not checked yet. Shows where users already pay.";
+  $("grossBtn").textContent = G.at ? "Re-check" : "Check";
+  $("grossBtn").title = `Reads Apple's top-grossing chart (top 200) for each of your ${S.categories.length} categories. Free, under a minute.`;
   const r = S.recent;
   $("recentInfo").innerHTML = r.attempted
     ? `${fmt(S.apps.length)} apps · reviews checked ${r.lastChecked ? ago(r.lastChecked) : ""}<br>${fmt(r.checked)} have enough recent reviews`
@@ -866,6 +1020,9 @@ function flash(text, keep = false) {
   if (!keep) setTimeout(() => tabStatus(), 3500);
 }
 
+$("flagChips").onclick = (e) => { const b = e.target.closest("[data-flag]"); if (!b || b.disabled) return; const f = b.dataset.flag; onlyFlags.has(f) ? onlyFlags.delete(f) : onlyFlags.add(f); filter(); };
+document.querySelectorAll("th.sortable").forEach((th) => th.onclick = () => { if (signal !== "recent") return; sortBy = th.dataset.sort; filter(); });
+$("grossBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/grossing", {}, { step: "filter" }); };
 $("winPick").onclick = (e) => { const w = e.target.closest("[data-w]"); if (!w) return; win = +w.dataset.w; renderControls(); filter(); tabStatus(); };
 $("winNote").onclick = (e) => { if (!e.target.closest("#winCheck")) return; document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { ids: undated() }, { step: "filter" }); };
 $("signal").onclick = (e) => { if (e.target.dataset.v && !e.target.disabled) { signal = e.target.dataset.v; renderControls(); filter(); tabStatus(); } };

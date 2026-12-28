@@ -11,6 +11,7 @@
     "ui": "tsx src/server.ts",
     "collect": "tsx src/cli.ts collect",
     "recent": "tsx src/cli.ts recent",
+    "grossing": "tsx src/cli.ts grossing",
     "score": "tsx src/cli.ts score",
     "classify": "tsx src/cli.ts classify",
     "analyze": "tsx src/cli.ts analyze",

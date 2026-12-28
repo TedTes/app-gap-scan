@@ -18,6 +18,7 @@ const steps: Record<string, () => Promise<unknown>> = {
       ["Lookup API", apple.lookupUrl(["284882215"]), (j) => j?.resultCount > 0],
       ["Reviews feed", apple.reviewsUrl("284882215", 1), (j) => apple.parseReviews(j).length > 0],
       ["Search API", apple.searchUrl("ai notes", 3), (j) => j?.resultCount > 0],
+      ["Top-grossing feed", apple.chartUrl("topgrossingapplications", g, 2), (j) => !!j?.feed?.entry],
     ];
     for (const [name, url, valid] of checks) {
       const r = await getJSON(url, { tries: 1 });
@@ -40,6 +41,7 @@ const steps: Record<string, () => Promise<unknown>> = {
   },
   ai: () => pipeline.findAI(log, { recheck: process.argv.includes("--recheck") }),
   recent: () => pipeline.recent({ force: process.argv.includes("--force") }, log),
+  grossing: () => pipeline.grossing(log),
 
   async score() {
     const ranked = pipeline.score({ aiOnly: process.argv.includes("--ai"), stars: starsArg() }, log);

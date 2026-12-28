@@ -75,6 +75,7 @@ Start `npm run ui` in the same terminal where you set the key. The top card hold
 | `npm run collect` | Top free + paid apps per category, plus details | no |
 | `npm run ai` | Find and tag AI apps (charts, descriptions, App Store search) | no |
 | `npm run recent` | Share of 1–2★ in each app's latest ~50 reviews (`-- --force` to redo) | no |
+| `npm run grossing` | Which apps are on Apple's top-grossing chart (top 200) of each category | no |
 | `npm run categories -- --add=Travel` | Add a category (`--remove=Finance` to remove; no flag lists them) | no |
 | `npm run score` | Keeps apps with 20K+ ratings and 60%+ recent 1–2★, ranks by gap score | no |
 | `npm run classify` | Removes companion apps, groups the top 40 by job | **LLM**, one call |
@@ -91,6 +92,15 @@ Search terms and AI categories are in `src/config.ts` (`AI_SEARCH_TERMS`, `AI_CA
 **Any star range.** In the "where …" part of the filter, pick which stars count: **Unhappy 1–2★**, **Lukewarm 3★**, **Loved 4–5★**, or any mix. The analysis follows: low stars → problems users have, high stars → what users love, mixed → both side by side. `npm run score -- --stars=4,5` does the same in the terminal. (Data from before this version only knows 1–2★; one Re-check of recent reviews stores the full breakdown.)
 
 **Review dates.** An app's latest ~50 reviews can cover 2 days (a big app) or 2 years (a small one). The **Covers** column shows how far back they go; hover it or a dot for the dates. In the "where …" part, **Reviews from** limits the share to the last 30 days, 90 days, 6 months or 1 year, so old, already-fixed complaints don't count. Apps with fewer than 10 reviews in that time are left out. Apps checked before dates were kept show a note with **Check them again** (free).
+
+**Realistic demand.** A high share of bad reviews isn't a market by itself; how many unhappy people there are, and whether they pay, is.
+- **1–2★ / mo** (table column): reviews with the chosen stars per month, from each app's checked reviews in the chosen time window. When a busy app's reviews only cover a few days, it's scaled up and marked **~**. Click any column (Ratings, share, / mo, Score) to sort by it.
+- **Flags** on each app, with **Only:** chips above the list to keep just those apps:
+  - **↑ spiking**: the share of the chosen stars in the last 30 days is 20+ points above the 11 months before (often a bad update or a price change).
+  - **abandoned**: no update for 12+ months, but still 5+ reviews in the last 90 days. Users are still there; the developer isn't.
+  - **$ #N**: on Apple's top-grossing chart for its category, so users already pay. Check it once from the data menu (top right): **Top-grossing → Check**, free, under a minute. New categories are checked automatically.
+- **Group cards** show the niche's total unhappy reviews a month, a 12-month trend line of the unhappy share (rising, steady, falling) and how many apps carry each flag.
+- **Results** add three panels from the same model call that tags themes (a few more output tokens, no extra calls except two small grouping calls): **Want to switch** (reviews where people left, cancelled or want an alternative), **What they ask for** (feature requests, grouped) and **Who's asking** (what reviewers say they are, grouped). Plus a **reviews per month** chart with the unhappy share. Runs from before this version don't have these panels.
 
 ## Settings
 

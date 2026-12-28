@@ -24,6 +24,7 @@ export const SEARCH_DELAY_MS = Number(process.env.SEARCH_DELAY_MS ?? 3200); // A
 
 export const CHART_FEEDS = ["topfreeapplications", "toppaidapplications"] as const;
 export const CHART_LIMIT = 100;
+export const GROSSING_LIMIT = 200;        // top-grossing chart depth per category
 
 // Filter defaults. "Many users" and "clearly unhappy" are hard limits, not a blend.
 export const MIN_RATINGS = 20000;

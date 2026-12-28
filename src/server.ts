@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as pipeline from "./pipeline.ts";
-import { countThemes } from "./report.ts";
+import { countThemes, extras } from "./report.ts";
 import { hasRecent, starShare } from "./score.ts";
 import { fillMarket, loadMarkets, marketStats, isBig } from "./market.ts";
 import { labelApps, needsLabel } from "./niches.ts";
@@ -35,20 +35,17 @@ function start(name: string, fn: (log: Log) => Promise<unknown>): boolean {
   return true;
 }
 
-// Review dates: the span the checked reviews cover, and star counts within each time window.
-const WINDOWS = [30, 90, 180, 365];
-function byDate(a: App): { span?: [string, string]; win?: number[][] } {
+// Review dates, compact: each checked review as age in days × 10 + stars (e.g. 452 = 45 days ago, 2★).
+// The page works out time windows, monthly rates, trends and spikes from these.
+function byDate(a: App): { span?: [string, string]; rv?: number[] } {
   const d = hasRecent(a) ? a.recent!.dated : undefined;
   if (!d?.length) return {};
   const days = d.map(([t]) => t).sort();
   const now = Date.now();
-  const win = WINDOWS.map((w) => {
-    const h = [0, 0, 0, 0, 0];
-    for (const [t, s] of d) if ((now - Date.parse(t)) / 864e5 <= w && s >= 1 && s <= 5) h[s - 1]++;
-    return h;
-  });
-  return { span: [days[0], days.at(-1)!], win };
+  const rv = d.filter(([, s]) => s >= 1 && s <= 5).map(([t, s]) => Math.max(0, Math.floor((now - Date.parse(t + "T12:00:00Z")) / 864e5)) * 10 + s);
+  return { span: [days[0], days.at(-1)!], rv };
 }
+const daysSince = (iso: string | null) => (iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 864e5)) : null);
 
 function state() {
   const apps = read<App[]>("data/apps.json") || [];
@@ -72,7 +69,9 @@ function state() {
     ai: { tagged: apps.some((a) => a.ai !== undefined), core: apps.filter((a) => a.ai === "core").length, fromSearch: apps.filter((a) => a.source === "search").length },
     apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount,
       low: hasRecent(a) ? a.recent!.share : null, n: hasRecent(a) ? a.recent!.count : 0, hist: hasRecent(a) ? a.recent!.hist ?? null : null,
-      ai: a.ai === "core", search: a.source === "search", job: a.job ?? null, kind: a.kind ?? null, dev: a.developer, big: isBig(a), ...byDate(a) })),
+      ai: a.ai === "core", search: a.source === "search", job: a.job ?? null, kind: a.kind ?? null, dev: a.developer, big: isBig(a), ...byDate(a),
+      upd: daysSince(a.lastUpdate), gross: a.grossing ? a.grossing.rank : a.grossing === null ? 0 : null })),
+    grossing: { at: (read<{ grossingAt?: string }>("data/settings.json") || {}).grossingAt ?? null, on: apps.filter((a) => a.grossing).length },
     markets: marketsState(apps),
     niches: { labelled: apps.filter((a) => a.job).length, missing: apps.filter(needsLabel).length },
     runs: listRuns(),
@@ -82,6 +81,7 @@ function state() {
       reviews: g.reviews.length,
       apps: new Set(g.reviews.map((r) => r.appId)).size,
       themes: countThemes(g),
+      ...extras(g),
     })),
   };
 }
@@ -125,6 +125,7 @@ http.createServer(async (req, res) => {
         "/api/categories/add": ["Adding " + b.name, (log) => pipeline.addCategory(String(b.name), log)],
         "/api/search": [`Searching "${String(b.term || "").slice(0, 40)}"`, (log) => pipeline.searchTerm(String(b.term || ""), log)],
         "/api/ai": [b.recheck ? "Re-checking AI apps" : "Finding AI apps", (log) => pipeline.findAI(log, { recheck: !!b.recheck })],
+        "/api/grossing": ["Checking top-grossing charts", (log) => pipeline.grossing(log)],
         "/api/recent": ["Checking recent reviews", (log) => pipeline.recent(Array.isArray(b.ids) ? { force: true, ids: b.ids.map(String) } : { force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
         "/api/analyze": ["Analyzing reviews", (log) => pipeline.analyze(b, log)],

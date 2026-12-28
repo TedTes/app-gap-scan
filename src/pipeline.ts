@@ -1,6 +1,6 @@
 // The steps, shared by the terminal commands (cli.ts) and the browser UI (server.ts).
 import fs from "node:fs";
-import { ALL_CATEGORIES, DEFAULT_CATEGORIES, AI_CATEGORIES, AI_SEARCH_TERMS, SEARCH_DELAY_MS, CHART_FEEDS, CLASSIFY_TOP, REVIEW_PAGES, DELAY_MS, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
+import { ALL_CATEGORIES, DEFAULT_CATEGORIES, AI_CATEGORIES, AI_SEARCH_TERMS, SEARCH_DELAY_MS, CHART_FEEDS, GROSSING_LIMIT, CLASSIFY_TOP, REVIEW_PAGES, DELAY_MS, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
 import * as apple from "./apple.ts";
 import { filterRank, groupByJob } from "./score.ts";
 import { classify } from "./classify.ts";
@@ -51,13 +51,38 @@ export async function collect(log: Log = console.log, only?: string[]): Promise<
   const fresh: App[] = details
     .map((a) => ({ ...a, category: byId.get(a.id) || a.genreIds.map((g) => genreToCat[g]).find(Boolean) || null }))
     .filter((a) => a.category)
-    .map((a) => ({ ...a, source: "chart" as const, recent: oldById.get(a.id)?.recent })); // keep earlier recent signals
+    .map((a) => ({ ...a, source: "chart" as const, recent: oldById.get(a.id)?.recent, grossing: oldById.get(a.id)?.grossing })); // keep earlier signals
   // A partial collect keeps everything else; a full one replaces the list.
   const freshIds = new Set(fresh.map((a) => a.id));
   const apps = only ? [...old.filter((a) => !freshIds.has(a.id)), ...fresh] : fresh;
   log(`${fresh.length} apps with details${only ? ` · ${apps.length} in total` : ""}`);
   save("apps.json", apps);
-  return apps;
+  await grossing(log, targets);
+  return load<App[]>("apps.json");
+}
+
+// Top-grossing: which apps are on Apple's top-grossing chart of their category (where money is
+// already being spent). Free, one call per category.
+export async function grossing(log: Log = console.log, only?: string[]): Promise<void> {
+  const targets = only ?? getCategories();
+  const apps = load<App[]>("apps.json");
+  const byId = new Map(apps.map((a) => [a.id, a]));
+  let done = 0;
+  for (const category of targets) {
+    const genreId = ALL_CATEGORIES[category];
+    if (!genreId) continue;
+    checkStop();
+    const r = await apple.chartIds("topgrossingapplications", genreId, GROSSING_LIMIT);
+    done++;
+    if (!r.ok) { log(`${category} / top grossing: failed (HTTP ${r.status})`); continue; }
+    // Clear this category's old ranks, then set the new ones.
+    for (const a of apps) if (a.grossing?.category === category || (a.category === category && a.grossing === undefined)) a.grossing = null;
+    r.ids.forEach((id, i) => { const a = byId.get(id); if (a && (!a.grossing || a.grossing.rank > i + 1)) a.grossing = { rank: i + 1, category }; });
+    log(`${category} / top grossing: ${r.ids.length} apps, ${r.ids.filter((id) => byId.has(id)).length} in your data · checked ${done}/${targets.length}`);
+    await sleep(DELAY_MS);
+  }
+  save("apps.json", apps);
+  save("settings.json", { ...(has("settings.json") ? load<object>("settings.json") : {}), grossingAt: new Date().toISOString() });
 }
 
 // Add a category: fetch its apps, then check their recent reviews.

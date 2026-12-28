@@ -24,6 +24,8 @@ export interface App {
   job?: string;
   /** "companion" = gives access to one company's service (bank, carrier…), not a product you'd switch from. */
   kind?: "product" | "companion";
+  /** Rank on Apple's top-grossing chart of its category (1 = top), null if not on it; missing if never checked. */
+  grossing?: { rank: number; category: string } | null;
 }
 
 export interface RecentSignal {
@@ -83,7 +85,16 @@ export interface Review {
 
 export interface Theme { id: string; label: string; kind?: "problem" | "praise" }
 
-export interface LabelledReview extends Review { appId: string; themes: string[] }
+export interface LabelledReview extends Review {
+  appId: string; themes: string[];
+  /** Says they stopped using it, cancelled, switched, or want an alternative. */
+  switch?: boolean;
+  /** A feature or change they ask for, in a few words. */
+  request?: string | null;
+  /** Who they say they are ("nurse", "small business owner"). */
+  who?: string | null;
+}
+export interface PhraseGroup { label: string; ids: string[] }
 
 export interface LabelledGroup {
   runId?: string;
@@ -93,6 +104,9 @@ export interface LabelledGroup {
   themes: Theme[];
   tokens: { input: number; output: number };
   reviews: LabelledReview[];
+  /** Feature requests and self-described reviewers, grouped by the model. Missing in older runs. */
+  requests?: PhraseGroup[];
+  who?: PhraseGroup[];
 }
 
 export type Log = (message: string) => void;

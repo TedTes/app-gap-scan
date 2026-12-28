@@ -8,8 +8,8 @@ const asArray = <T>(x: T | T[] | undefined | null): T[] => (Array.isArray(x) ? x
 export const chartUrl = (feed: string, genreId: number, limit = CHART_LIMIT) =>
   `https://itunes.apple.com/${COUNTRY}/rss/${feed}/limit=${limit}/genre=${genreId}/json`;
 
-export async function chartIds(feed: string, genreId: number) {
-  const r = await getJSON(chartUrl(feed, genreId));
+export async function chartIds(feed: string, genreId: number, limit = CHART_LIMIT) {
+  const r = await getJSON(chartUrl(feed, genreId, limit));
   if (!r.ok) return { ok: false as const, status: r.status, ids: [] as string[] };
   const ids: string[] = asArray<any>(r.json?.feed?.entry).map((e) => e?.id?.attributes?.["im:id"]).filter(Boolean);
   return { ok: true as const, status: r.status, ids };

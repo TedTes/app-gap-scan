@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App gap scan</title>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App gap scan</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%2318181b%22/%3E%3Cg%20transform%3D%22translate%283.1%204.9%29%22%3E%3Cpolygon%20fill%3D%22%23fff%22%20points%3D%2212%2C2.4%2014.35%2C8.76%2015.8%2C13.24%2017.64%2C19.77%2012%2C16%206.36%2C19.77%208.2%2C13.24%202.87%2C9.03%209.65%2C8.76%22/%3E%3Cpolygon%20fill%3D%22%23e8743b%22%20points%3D%2216.16%2C8.17%2022.94%2C8.44%2017.61%2C12.65%22/%3E%3C/g%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 :root{--ink:#18181b;--sub:#71717a;--line:#e4e4e7;--bg:#f6f6f7;--card:#fff;--accent:#e8743b;--accent-soft:#fdf0e8}
@@ -11,9 +11,10 @@ main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
 #sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sbw);z-index:40;display:flex;flex-direction:column;
   background:linear-gradient(180deg,#fffaf6 0%,#fff 38%);border-right:1px solid var(--line)}
 .sbhead{display:flex;align-items:center;gap:10px;padding:18px 14px 12px}
-.sbmark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--ink);color:#fff;font-weight:700;font-size:13px;flex:none;
-  box-shadow:inset 0 -2px 0 var(--accent)}
-.sbtitle{flex:1;min-width:0;line-height:1.15}.sbtitle b{display:block;font-size:14px}.sbtitle small{color:var(--sub);font-size:12px}
+.sblogo{width:32px;height:32px;flex:none;display:block}.sblogo svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(24,24,27,.18))}
+.sbtitle{flex:1;min-width:0}.sbtitle b{display:block;font-size:15px;letter-spacing:-.01em;white-space:nowrap}.sbtitle em{font-style:normal;color:var(--accent)}
+.sblabel{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 18px 6px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.06em}
+.sblabel small{font-size:11px;font-weight:500;text-transform:none;letter-spacing:0}
 .sbbtn{display:grid;place-items:center;width:28px;height:28px;flex:none;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--sub);font-size:14px;line-height:1;padding:0}
 .sbbtn:hover{color:var(--ink);border-color:#d4d4d8}
 #histList{flex:1;overflow-y:auto;padding:4px 10px 18px}
@@ -38,7 +39,7 @@ main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
 body.sbdrag{cursor:col-resize;user-select:none}
 /* collapsed rail */
 body.sbmini{--sbw:64px}
-body.sbmini .sbtitle,body.sbmini .hnname,body.sbmini .hncount,body.sbmini .hruns,body.sbmini #histList .empty,body.sbmini .sbgrip{display:none}
+body.sbmini .sbtitle,body.sbmini .sblabel,body.sbmini .hnname,body.sbmini .hncount,body.sbmini .hruns,body.sbmini #histList .empty,body.sbmini .sbgrip{display:none}
 body.sbmini .sbhead{flex-direction:column;padding:16px 0 10px}
 body.sbmini #histList{padding:4px 8px}
 body.sbmini .hnrow{justify-content:center;padding:6px 0}
@@ -52,7 +53,7 @@ body.sbmini .hnrow{justify-content:center;padding:6px 0}
   .sbclose{display:grid}
   .sbopen{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;background:#fff;border:1px solid var(--line);border-radius:9px;cursor:pointer;color:var(--ink);font-size:16px}
   body.sbmini{--sbw:264px}
-  body.sbmini .sbtitle,body.sbmini .hnname,body.sbmini .hncount,body.sbmini .hruns{display:revert}
+  body.sbmini .sbtitle,body.sbmini .sblabel,body.sbmini .hnname,body.sbmini .hncount,body.sbmini .hruns{display:revert}
 }
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
 .titlebox{flex:1 1 auto;min-width:0}.hright{flex:none}
@@ -282,8 +283,9 @@ section.panel{margin-top:12px}
 </style></head>
 <body>
 <aside id="sidebar" aria-label="Past runs">
-  <div class="sbhead"><span class="sbmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></span><span class="sbtitle"><b>Past runs</b><small id="sbCount"></small></span>
+  <div class="sbhead"><span class="sblogo" title="App Gap Scan: finds the missing piece in an app's stars"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#18181b"/><g transform="translate(3.1 4.9)"><polygon fill="#fff" points="12,2.4 14.35,8.76 15.8,13.24 17.64,19.77 12,16 6.36,19.77 8.2,13.24 2.87,9.03 9.65,8.76"/><polygon fill="#e8743b" points="16.16,8.17 22.94,8.44 17.61,12.65"/></g></svg></span><span class="sbtitle"><b>App <em>Gap</em> Scan</b></span>
     <button class="sbbtn keep" id="sbMini" title="Collapse">«</button><button class="sbbtn sbclose keep" id="sbClose" aria-label="Close">×</button></div>
+  <div class="sblabel">Past runs<small id="sbCount"></small></div>
   <div id="histList"></div>
   <div class="sbgrip" id="sbGrip" title="Drag to resize · double-click to reset"></div>
 </aside>

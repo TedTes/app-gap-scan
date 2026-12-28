@@ -84,6 +84,7 @@ export interface Theme { id: string; label: string; kind?: "problem" | "praise" 
 export interface LabelledReview extends Review { appId: string; themes: string[] }
 
 export interface LabelledGroup {
+  runId?: string;
   category: string;
   stars?: number[];
   mood?: Mood;

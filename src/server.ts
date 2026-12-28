@@ -8,6 +8,8 @@ import { countThemes } from "./report.ts";
 import { hasRecent, starShare } from "./score.ts";
 import { fillMarket, loadMarkets, marketStats, isBig } from "./market.ts";
 import { labelApps, needsLabel } from "./niches.ts";
+import { listRuns, openRun, migrateCurrent } from "./runs.ts";
+migrateCurrent();
 import { ALL_CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
 import * as llm from "./llm.ts";
 import type { App, LabelledGroup, Log } from "./types.ts";
@@ -58,7 +60,9 @@ function state() {
       ai: a.ai === "core", search: a.source === "search", job: a.job ?? null, kind: a.kind ?? null, dev: a.developer, big: isBig(a) })),
     markets: marketsState(apps),
     niches: { labelled: apps.filter((a) => a.job).length, missing: apps.filter(needsLabel).length },
+    runs: listRuns(),
     results: labelled.map((g) => ({
+      runId: g.runId ?? null,
       job: g.category, stars: g.stars ?? [1, 2], mood: g.mood ?? "unhappy",
       reviews: g.reviews.length,
       apps: new Set(g.reviews.map((r) => r.appId)).size,
@@ -109,6 +113,7 @@ http.createServer(async (req, res) => {
         "/api/recent": ["Checking recent reviews", (log) => pipeline.recent({ force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
         "/api/analyze": ["Analyzing reviews", (log) => pipeline.analyze(b, log)],
+        "/api/runs/open": ["Opening a past run", async (log) => { const m = openRun(String(b.id || "")); pipeline.report(log); log(`opened ${m.job} (${m.at.slice(0, 10)})`); }],
         "/api/label": ["Labelling niches", (log) => labelApps(log)],
         "/api/market": [`Filling the "${String(b.job || "").slice(0, 40)}" market`, (log) => fillMarket(String(b.job || ""), log)],
         "/api/market/all": ["Filling markets", async (log) => {

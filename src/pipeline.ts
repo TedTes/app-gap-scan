@@ -6,6 +6,8 @@ import { filterRank, groupByJob } from "./score.ts";
 import { classify } from "./classify.ts";
 import { labelGroup } from "./label.ts";
 import { labelApps } from "./niches.ts";
+import { saveRun } from "./runs.ts";
+import { countThemes } from "./report.ts";
 import * as llm from "./llm.ts";
 import { renderHTML } from "./report.ts";
 import { save, load, has, sleep, checkStop, StopError } from "./util.ts";
@@ -211,7 +213,11 @@ export async function analyze({ job, appIds, stars }: { job?: string; appIds?: s
   save("candidates.json", withReviews.map(({ reviews, ...a }) => a));
   const result = await labelGroup(group.job, withReviews, log, stars?.length ? stars : [1, 2]);
   log(`tokens used: ${result.tokens.input.toLocaleString()} in, ${result.tokens.output.toLocaleString()} out`);
-  save("labelled.json", [result]);
+  // Keep every run: saved to data/runs/ with the apps, niche, model and results.
+  const top = countThemes(result)[0];
+  const meta = saveRun(result, withReviews, `${llm.current().provider.label} · ${llm.current().model}`, top ? top.label : null);
+  save("labelled.json", [{ ...result, runId: meta.id }]);
+  log(`saved run ${meta.id}`);
   report(log);
   return result;
 }

@@ -88,14 +88,14 @@ Start `npm run ui` in the same terminal where you set the key. The top card hold
 
 Search terms and AI categories are in `src/config.ts` (`AI_SEARCH_TERMS`, `AI_CATEGORIES`).
 
-**Score** = number of ratings × share of recent reviews with the chosen stars.
+The list is sorted by **unhappy reviews per month** (see below); click Ratings or the share to sort by those instead. (`npm run score` in the terminal still ranks by ratings × unhappy share.)
 
-**Any star range.** In the "where …" part of the filter, pick which stars count: **Unhappy 1–2★**, **Lukewarm 3★**, **Loved 4–5★**, or any mix. The analysis follows: low stars → problems users have, high stars → what users love, mixed → both side by side. `npm run score -- --stars=4,5` does the same in the terminal. (Data from before this version only knows 1–2★; one Re-check of recent reviews stores the full breakdown.)
+**Any star range.** In the "where …" part of the filter, pick which stars count (1★ to 5★, any mix): 1–2★ for unhappy users, 3★ for lukewarm, 4–5★ for what users love. The analysis follows: low stars → problems users have, high stars → what users love, mixed → both side by side. `npm run score -- --stars=4,5` does the same in the terminal. (Data from before this version only knows 1–2★; one Re-check of recent reviews stores the full breakdown.)
 
-**Review dates.** An app's latest ~50 reviews can cover 2 days (a big app) or 2 years (a small one). The **Covers** column shows how far back they go; hover it or a dot for the dates. In the "where …" part, **Reviews from** limits the share to the last 30 days, 90 days, 6 months or 1 year, so old, already-fixed complaints don't count. Apps with fewer than 10 reviews in that time are left out. Apps checked before dates were kept show a note with **Check them again** (free).
+**Review dates.** An app's latest ~50 reviews can cover 2 days (a big app) or 2 years (a small one). Hover or tap an app name (or a dot on the chart) to see how far back its reviews go. In the "where …" part, **Reviews from** (**All**, **30 d**, **90 d**, **6 mo**, **1 yr**) limits the share to that time, so old, already-fixed complaints don't count. Apps with fewer than 10 reviews in that time are left out. Apps checked before dates were kept show a note with **Check them again** (free).
 
 **Realistic demand.** A high share of bad reviews isn't a market by itself; how many unhappy people there are, and whether they pay, is.
-- **1–2★ / mo** (table column): reviews with the chosen stars per month, from each app's checked reviews in the chosen time window. When a busy app's reviews only cover a few days, it's scaled up and marked **~**. Click any column (Ratings, share, / mo, Score) to sort by it.
+- **1–2★ / mo** (table column): reviews with the chosen stars per month, from each app's checked reviews in the chosen time window. When a busy app's reviews only cover a few days, it's scaled up and marked **~**. Click a column (Ratings, share, / mo) to sort by it.
 - **Flags** on each app, with **Only:** chips above the list to keep just those apps:
   - **↑ spiking**: the share of the chosen stars in the last 30 days is 20+ points above the 11 months before (often a bad update or a price change).
   - **abandoned**: no update for 12+ months, but still 5+ reviews in the last 90 days. Users are still there; the developer isn't.
@@ -123,6 +123,10 @@ It's a way to sort, not a verdict. The parts are there so you can disagree with 
 **Watchlist.** Click ☆ on a group to watch the niche. The sidebar lists watched niches with their unhappy reviews a month, the change since the previous re-check (↑/↓) and new spiking apps. **Re-check** refreshes their apps' ratings and recent reviews (free). It says "due" after 7 days. To run it on a schedule without the page open, use `npm run watch`, e.g. weekly with cron: `0 9 * * 1 cd /path/to/app-gap-scan && npm run watch`.
 
 **Other countries.** Data menu → **Store country**. Each country keeps its own data (`data/ca/`, `data/gb/`…; the US stays in `data/`). A new country starts empty: click **Collect apps** at the top. Some gaps are local.
+
+**Groups page.** Each card shows the niche's **Opening** score, its unhappy reviews a month with a 12-month trend, flags, and its apps. **Details** holds the counts, growth and the full market (after **Find all apps in this niche**). Once you pick a card, a bar at the bottom shows what will be analyzed, the time window, a **+ Google Play reviews** switch and **Analyze**. Growth leaves out apps whose rating count Apple reset (a jump of more than half the count in a month).
+
+**On a phone** the app list comes before the chart (**Show chart** below the list), and each page has a one-line tip on how to read it; close it with × and it stays closed.
 
 **Results page.** The niche is the heading, with tags for what the run used (reviews, time window, stores, stars, date, model). The filter bar is hidden there, since it doesn't change a saved run. From the top:
 - four headline numbers (unhappy share, want to switch, top problem, apps on a top-grossing chart), with ↑/↓ against the previous run of the same niche

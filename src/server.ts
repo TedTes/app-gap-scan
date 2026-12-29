@@ -12,6 +12,7 @@ import { listRuns, openRun, migrateCurrent, readRun } from "./runs.ts";
 import { growth } from "./history.ts";
 import { loadWatch, toggleWatch, watchCheck } from "./watch.ts";
 import { renderBrief } from "./brief.ts";
+import { generateKit, updateKit, loadTests, landingPage, verdict } from "./tests.ts";
 migrateCurrent();
 import { ALL_CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
 import * as llm from "./llm.ts";
@@ -77,6 +78,7 @@ function state() {
       ai: a.ai === "core", search: a.source === "search", job: a.job ?? null, kind: a.kind ?? null, dev: a.developer, big: isBig(a), ...byDate(a),
       upd: daysSince(a.lastUpdate), grow: grow.get(a.id)?.perMonth ?? null, gross: a.grossing ? a.grossing.rank : a.grossing === null ? 0 : null })),
     country: getCountry(),
+    tests: Object.fromEntries(Object.entries(loadTests()).map(([j, k]) => [j, { ...k, verdict: verdict(k) }])),
     watch: {
       niches: watch.niches,
       lastAt: Object.values(watch.checks).flat().map((c) => c.at).sort().pop() ?? null,
@@ -118,6 +120,14 @@ function previousRun(g: LabelledGroup) {
   try { return { id: prev.id, ...compareRuns(g, readRun(prev.id).labelled, prev.at) }; } catch { return null; }
 }
 
+// A run's labelled group: a saved run by id, or the current analysis.
+function runGroup(runId?: string | null) {
+  if (runId) return { ...readRun(String(runId)).labelled, runId: String(runId) };
+  const g = (read<LabelledGroup[]>(path.join(dataDir(), "labelled.json")) || [])[0];
+  if (!g) throw new Error("Analyze this niche first.");
+  return g;
+}
+
 // The reviews behind a number on the results page: a theme, a request group, a "who" group, or switching.
 function evidence(kind: string, key: string, runId?: string | null) {
   const g = runId ? { ...readRun(runId).labelled, runId } : (read<LabelledGroup[]>(path.join(dataDir(), "labelled.json")) || [])[0];
@@ -128,7 +138,7 @@ function evidence(kind: string, key: string, runId?: string | null) {
   return {
     total: pick.length,
     reviews: pick.sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 300)
-      .map((r) => ({ rating: r.rating, appId: r.appId, date: r.date, source: r.source ?? "app_store", title: r.title, text: r.text, request: r.request ?? null, who: r.who ?? null })),
+      .map((r) => ({ rating: r.rating, appId: r.appId, date: r.date, source: r.source ?? "app_store", country: r.country ?? null, title: r.title, text: r.text, request: r.request ?? null, who: r.who ?? null })),
   };
 }
 
@@ -169,6 +179,13 @@ http.createServer(async (req, res) => {
       try { const id = url.searchParams.get("id") || ""; return send(res, 200, resultView({ ...readRun(id).labelled, runId: id })); }
       catch (e) { return send(res, 404, { error: (e as Error).message }); }
     }
+    // The test landing page (preview, or ?download=1 to save it).
+    if (req.method === "GET" && url.pathname === "/test-page") {
+      const kit = loadTests()[url.searchParams.get("job") || ""];
+      if (!kit) return send(res, 404, "No test kit for this niche yet.", "text/plain; charset=utf-8");
+      if (url.searchParams.get("download")) res.setHeader("content-disposition", `attachment; filename="${kit.job.replace(/[^\w]+/g, "-")}-landing.html"`);
+      return send(res, 200, landingPage(kit), "text/html; charset=utf-8");
+    }
     if (req.method === "GET" && url.pathname === "/brief") {
       try { return send(res, 200, renderBrief(readRun(url.searchParams.get("run") || ""), read<App[]>(path.join(dataDir(), "apps.json")) || []), "text/html; charset=utf-8"); }
       catch (e) { return send(res, 404, (e as Error).message, "text/plain; charset=utf-8"); }
@@ -184,6 +201,7 @@ http.createServer(async (req, res) => {
         "/api/search": [`Searching "${String(b.term || "").slice(0, 40)}"`, (log) => pipeline.searchTerm(String(b.term || ""), log)],
         "/api/ai": [b.recheck ? "Re-checking AI apps" : "Finding AI apps", (log) => pipeline.findAI(log, { recheck: !!b.recheck })],
         "/api/watch": ["Re-checking watched niches", (log) => watchCheck(log)],
+        "/api/test/generate": ["Writing the test kit", async (log) => { await generateKit(String(b.job || ""), runGroup(b.runId), read<App[]>(path.join(dataDir(), "apps.json")) || [], log); }],
         "/api/grossing": ["Checking top-grossing charts", (log) => pipeline.grossing(log)],
         "/api/recent": ["Checking recent reviews", (log) => pipeline.recent(Array.isArray(b.ids) ? { force: true, ids: b.ids.map(String) } : { force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
@@ -196,6 +214,10 @@ http.createServer(async (req, res) => {
           for (const [i, j] of jobs.entries()) { log(`— ${i + 1}/${jobs.length}: ${j}`); await fillMarket(j, log); }
         }],
       };
+      if (url.pathname === "/api/test/save") {
+        try { const k = updateKit(String(b.job || ""), b.patch || {}); return send(res, 200, { ...k, verdict: verdict(k) }); }
+        catch (e) { return send(res, 400, { error: (e as Error).message }); }
+      }
       if (url.pathname === "/api/watch/toggle") return send(res, 200, toggleWatch(String(b.job || "")));
       if (url.pathname === "/api/country") {
         if (job.running) return send(res, 409, { error: "Wait for the current job to finish." });

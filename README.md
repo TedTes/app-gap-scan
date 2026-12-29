@@ -132,6 +132,19 @@ It's a way to sort, not a verdict. The parts are there so you can disagree with 
 
 **Other countries.** **Settings → Store country**. Each country keeps its own data (`data/ca/`, `data/gb/`…; the US stays in `data/`). A new country starts empty: click **Collect apps** in Settings. Some gaps are local.
 
+**What you can act on.** Each problem gets a type when the model names the themes: **Build** (a newcomer can win by building something better), **Pricing** (price, subscriptions, paywalls, ads, lock-in: win by charging differently) or **Table stakes** (crashes, bugs, slowness: must work, but won't win users). Chips above the problems filter by type. **What to build first** only lists Build and Pricing problems (plus the top requests); table stakes get one "Must also work" line. Runs from before this have no types.
+
+**Other countries in one analysis.** Tick **+ UK, CA, AU** (or US, if you're in another store) in the Analyze bar to read the same apps' reviews in those App Stores too (up to 100 more per app and country, free). The tags show reviews per source, and the problems table gets a **Seen in** column: ✓ marks a problem raised in 2+ places (2+ reviews each), so it's not one market's quirk. The review panel shows where each review is from. (Reddit isn't a source: it closed new API access in 2026.)
+
+**Test tab** (niche page). Turns the latest analysis into a one-week test, before you build anything:
+1. **Pitch**: product name, one line, page headline and three benefits, written by the model from the problems you can win on (one small call, about a cent). Edit freely.
+2. **Landing page + waitlist**: preview or download a single-file page. Its email form posts to a form service you set (Tally, Formspree…), since the app runs on your computer. Host the file anywhere (Netlify Drop, GitHub Pages).
+3. **Apple Search Ads targets**: competitor app names, problem searches and three ad angles, each with Copy. Bidding on competitors' names is allowed; using them in your ad text isn't. You run the ads; the tool only prepares them.
+4. **Plan and pass marks**: day-by-day steps, and the budget, taps and sign-ups that count as a pass, set before you start.
+5. **Results**: enter spend, taps and sign-ups; the verdict is **Build it** (sign-ups reached), **Adjust the pitch** (taps reached, sign-ups not) or **Drop it** (taps not reached). Saved in `data/tests.json`.
+
+**Abandoned apps** (sidebar). Every app not updated for 12+ months that still has 5+ reviews in the last 90 days, whatever the filters: last update, recent reviews, unhappy share, ratings. **Replace** opens its niche with the app ticked for Analyze; **App Store ↗** opens its page, where the developer's contact is, if you'd rather ask to buy it.
+
 **Analyze bar.** On a niche page, the bar at the bottom shows what will be analyzed, the time window, a **+ Google Play reviews** switch and **Analyze**; afterwards the niche opens on the new run. Growth leaves out apps whose rating count Apple reset (a jump of more than half the count in a month).
 
 **On a phone** the app list comes before the chart (**Show chart** below the list), and each page has a one-line tip on how to read it; close it with × and it stays closed.

@@ -12,7 +12,7 @@ import { snapshot } from "./history.ts";
 import { countThemes } from "./report.ts";
 import * as llm from "./llm.ts";
 import { renderHTML } from "./report.ts";
-import { save, load, has, sleep, checkStop, StopError } from "./util.ts";
+import { save, load, has, sleep, checkStop, StopError, getCountry } from "./util.ts";
 import type { App, ClassifiedApp, FilterOptions, JobGroup, LabelledGroup, Log, RankedApp, Review } from "./types.ts";
 
 // Your category list, saved in data/settings.json (defaults from config.ts).
@@ -232,7 +232,9 @@ export async function classifyTop(opts: FilterOptions = {}, log: Log = console.l
 }
 
 // 5. Reviews for the chosen apps; Claude labels them with one shared problem list; code counts.
-export async function analyze({ job, appIds, stars, days, play }: { job?: string; appIds?: string[]; stars?: number[]; days?: number; play?: boolean } = {}, log: Log = console.log) {
+export async function analyze({ job, appIds, stars, days, play, countries }: { job?: string; appIds?: string[]; stars?: number[]; days?: number; play?: boolean; countries?: string[] } = {}, log: Log = console.log) {
+  // Other App Store countries to read the same apps in (each adds up to 2 pages of reviews per app).
+  const extra = [...new Set((countries || []).map((c) => String(c).toLowerCase()).filter((c) => /^[a-z]{2}$/.test(c) && c !== getCountry()))].slice(0, 6);
   const all = load<App[]>("apps.json");
   // From the page: a niche and the picked apps. From the terminal: the first group of the last "classify" run.
   const group: { job: string; apps: App[] } | undefined = job && appIds?.length ? { job, apps: [] as App[] } : has("groups.json") ? (job ? load<JobGroup[]>("groups.json").find((g) => g.job === job) : load<JobGroup[]>("groups.json")[0]) as { job: string; apps: App[] } | undefined : undefined;
@@ -248,7 +250,13 @@ export async function analyze({ job, appIds, stars, days, play }: { job?: string
   let playOk = !!play;
   for (const a of chosen) {
     checkStop();
-    const store = (await apple.reviews(a.id, REVIEW_PAGES, since)).filter(inWindow);
+    const store = (await apple.reviews(a.id, REVIEW_PAGES, since)).filter(inWindow).map((r) => ({ ...r, country: getCountry() }));
+    const abroad: Review[] = [];
+    for (const c of extra) {
+      checkStop();
+      const more = (await apple.reviews(a.id, 2, since, c)).filter(inWindow).map((r) => ({ ...r, id: `${c}:${r.id}`, country: c }));
+      abroad.push(...more);
+    }
     let fromPlay: Review[] = [];
     if (playOk) {
       try {
@@ -260,8 +268,8 @@ export async function analyze({ job, appIds, stars, days, play }: { job?: string
         playOk = false;
       }
     }
-    const reviews = [...store, ...fromPlay];
-    log(`${a.name}: ${store.length} App Store${play ? ` + ${fromPlay.length} Google Play` : ""} reviews${since ? ` from the last ${days} days` : ""}`);
+    const reviews = [...store, ...abroad, ...fromPlay];
+    log(`${a.name}: ${store.length} App Store${extra.length ? ` + ${abroad.length} from ${extra.map((c) => c.toUpperCase()).join("/")}` : ""}${play ? ` + ${fromPlay.length} Google Play` : ""} reviews${since ? ` from the last ${days} days` : ""}`);
     if (reviews.length) withReviews.push({ ...a, reviews });
   }
   if (play) save("apps.json", all);

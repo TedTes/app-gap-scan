@@ -84,8 +84,8 @@ export async function search(term: string): Promise<{ ok: boolean; status: numbe
 }
 
 // Reviews: recent reviews, ~50 per page.
-export const reviewsUrl = (id: string, page: number) =>
-  `https://itunes.apple.com/${getCountry()}/rss/customerreviews/page=${page}/id=${id}/sortBy=mostRecent/json`;
+export const reviewsUrl = (id: string, page: number, country = getCountry()) =>
+  `https://itunes.apple.com/${country}/rss/customerreviews/page=${page}/id=${id}/sortBy=mostRecent/json`;
 
 export function parseReviews(json: any): Review[] {
   // Page 1 can start with an app-info entry; real reviews have a rating.
@@ -110,11 +110,11 @@ export async function reviewsPage(id: string, page: number): Promise<Review[]> {
 }
 
 /** Newest reviews, up to `pages` × 50. With `since` (ms), stops once a page reaches older reviews. */
-export async function reviews(id: string, pages: number, since?: number): Promise<Review[]> {
+export async function reviews(id: string, pages: number, since?: number, country?: string): Promise<Review[]> {
   const all: Review[] = [];
   for (let p = 1; p <= pages; p++) {
     checkStop();
-    const r = await getJSON(reviewsUrl(id, p));
+    const r = await getJSON(reviewsUrl(id, p, country));
     if (!r.ok) break;
     const batch = parseReviews(r.json);
     if (!batch.length) break;

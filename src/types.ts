@@ -85,9 +85,15 @@ export interface Review {
   date: string | null;
   /** Where the review is from. Missing = App Store. */
   source?: "app_store" | "play";
+  /** App Store country it was written in (e.g. "gb"). */
+  country?: string;
 }
 
-export interface Theme { id: string; label: string; kind?: "problem" | "praise" }
+/** action (problems only): what a newcomer can do about it.
+ *  build = a feature or capability to make better; pricing = business model (price, subscription, paywall, ads, lock-in);
+ *  table_stakes = basic reliability (crashes, bugs, slowness, login): must work, won't win users by itself. */
+export type ThemeAction = "build" | "pricing" | "table_stakes";
+export interface Theme { id: string; label: string; kind?: "problem" | "praise"; action?: ThemeAction }
 
 export interface LabelledReview extends Review {
   appId: string; themes: string[];

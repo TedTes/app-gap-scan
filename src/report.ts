@@ -1,12 +1,12 @@
 // Counting happens here, in code. Then everything goes into one HTML page.
-import type { App, LabelledGroup, RankedApp } from "./types.ts";
+import type { App, LabelledGroup, RankedApp, Theme } from "./types.ts";
 
-export interface ThemeCount { id: string; label: string; kind: "problem" | "praise"; reviews: number; inStars: number; apps: number; example: string | null }
+export interface ThemeCount { id: string; label: string; kind: "problem" | "praise"; action: Theme["action"] | null; reviews: number; inStars: number; apps: number; example: string | null }
 
 export function countThemes(group: LabelledGroup): ThemeCount[] {
   const stars = group.stars?.length ? group.stars : [1, 2];
-  const byTheme: Record<string, { id: string; label: string; kind: "problem" | "praise"; reviews: number; inStars: number; apps: Set<string>; example: string | null }> = {};
-  for (const t of group.themes) byTheme[t.id] = { id: t.id, label: t.label, kind: t.kind ?? "problem", reviews: 0, inStars: 0, apps: new Set(), example: null };
+  const byTheme: Record<string, { id: string; label: string; kind: "problem" | "praise"; action: Theme["action"] | null; reviews: number; inStars: number; apps: Set<string>; example: string | null }> = {};
+  for (const t of group.themes) byTheme[t.id] = { id: t.id, label: t.label, kind: t.kind ?? "problem", action: t.kind === "praise" ? null : t.action ?? null, reviews: 0, inStars: 0, apps: new Set(), example: null };
   for (const r of group.reviews) {
     for (const t of r.themes) {
       const b = byTheme[t];
@@ -31,14 +31,22 @@ export function detail(group: LabelledGroup) {
   const stars = group.stars?.length ? group.stars : [1, 2];
   const perApp: Record<string, { id: string; n: number; k: number; play: number }> = {};
   const matrix: Record<string, Record<string, number>> = {};
+  // Sources: "play" for Google Play, else the App Store country ("us", "gb"…; "store" in older runs).
+  const srcOf = (r: { source?: string; country?: string }) => (r.source === "play" ? "play" : r.country || "store");
+  const sourceCounts: Record<string, number> = {}, themeSources: Record<string, Record<string, number>> = {};
   for (const r of group.reviews) {
     const a = (perApp[r.appId] ??= { id: r.appId, n: 0, k: 0, play: 0 });
     a.n++; if (stars.includes(r.rating)) a.k++; if (r.source === "play") a.play++;
-    for (const t of r.themes) { matrix[t] ??= {}; matrix[t][r.appId] = (matrix[t][r.appId] || 0) + 1; }
+    const src = srcOf(r);
+    sourceCounts[src] = (sourceCounts[src] || 0) + 1;
+    for (const t of r.themes) {
+      matrix[t] ??= {}; matrix[t][r.appId] = (matrix[t][r.appId] || 0) + 1;
+      themeSources[t] ??= {}; themeSources[t][src] = (themeSources[t][src] || 0) + 1;
+    }
   }
   return {
     perApp: Object.values(perApp).sort((a, b) => b.n - a.n),
-    matrix,
+    matrix, sourceCounts, themeSources,
     inStars: group.reviews.filter((r) => stars.includes(r.rating)).length,
     requestCount: group.reviews.filter((r) => r.request).length,
     whoCount: group.reviews.filter((r) => r.who).length,

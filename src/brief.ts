@@ -44,10 +44,14 @@ export function renderBrief(run: RunFile, currentApps: App[]): string {
   const where = COUNTRY_NAMES[run.country || "us"] || (run.country || "us").toUpperCase();
 
   // What to build first: the biggest shared problems, then the most asked-for features.
+  // Only what a newcomer can win on: features to build better and pricing to do differently.
+  // Table stakes (crashes, bugs…) are listed apart: they must work, but don't win users.
+  const verb = (t: { action?: string | null }) => (t.action === "pricing" ? "Price it differently" : "Do it better");
+  const actionable = problems.filter((t) => t.action !== "table_stakes"), stakes = problems.filter((t) => t.action === "table_stakes");
   const build = [
-    ...problems.slice(0, 3).map((t) => `<li><b>Fix: ${esc(t.label)}</b> <span>${fmt(t.reviews)} reviews · ${t.apps} of ${run.apps.length} apps</span></li>`),
+    ...actionable.slice(0, 3).map((t) => `<li><b>${verb(t)}: ${esc(t.label)}</b> <span>${fmt(t.reviews)} reviews · ${t.apps} of ${run.apps.length} apps</span></li>`),
     ...(x.requests || []).slice(0, 2).map((r) => `<li><b>Add: ${esc(r.label)}</b> <span>asked in ${fmt(r.count)} reviews</span></li>`),
-  ].join("");
+  ].join("") + (stakes.length ? `<li class="stakes"><b>Must also work: ${stakes.slice(0, 3).map((t) => esc(t.label.toLowerCase())).join(", ")}</b> <span>table stakes</span></li>` : "");
 
   const appsRows = run.apps.map((a) => {
     const now = byId.get(a.id);
@@ -75,6 +79,7 @@ h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#78716c;ma
 .build{list-style:none;margin:0;padding:0;counter-reset:b}.build li{counter-increment:b;display:flex;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px dashed #e7e5e4}
 .build li:before{content:counter(b);flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1c1917;color:#fff;font-size:12px;font-weight:700}
 .build li span{color:#78716c;font-size:13px;margin-left:auto;white-space:nowrap}
+.build li.stakes:before{content:"·";background:#e7e5e4;color:#57534e}.build li.stakes b{font-weight:500;color:#57534e}
 table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:12px;color:#78716c;font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4}
 td{padding:8px;border-bottom:1px solid #f5f5f4;vertical-align:top}.n{text-align:right;white-space:nowrap}.dev{font-size:12px;color:#a8a29e}
 .bar{height:6px;border-radius:3px;background:#e8743b;min-width:2px}.ex{color:#78716c;font-style:italic;font-size:13px}

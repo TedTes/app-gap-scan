@@ -21,10 +21,14 @@ async function buildTaxonomy(job: string, reviews: Review[], mood: Mood) {
   const system =
     `You analyze app store reviews. From the reviews given, list ${what}. ` +
     'Each theme: short snake_case id, a plain-English label of at most 6 words, and kind "problem" or "praise". Merge near-duplicates. ' +
-    'Return JSON only: [{"id":"sync_data_loss","label":"Sync loses or deletes data","kind":"problem"}]';
+    'For each problem also give action: "build" if a new app could win by building something better (a feature, accuracy, speed of a task, design of a workflow), ' +
+    '"pricing" if it is about price, subscriptions, paywalls, ads, trials or data lock-in, ' +
+    '"table_stakes" if it is basic reliability any app must get right (crashes, bugs, slowness, login, sync errors) and would not win users by itself. ' +
+    'Return JSON only: [{"id":"sync_data_loss","label":"Sync loses or deletes data","kind":"problem","action":"table_stakes"}]';
   const { data: themes, usage } = await askJSON<Theme[]>(system, `Apps that do this job: ${job}\nReviews:\n${JSON.stringify(sample)}`);
   if (!Array.isArray(themes) || !themes.length) throw new Error("The model didn't return a theme list.");
-  return { themes: themes.map((t) => ({ ...t, kind: t.kind === "praise" ? "praise" as const : "problem" as const })), usage };
+  const act = (a: unknown): Theme["action"] => (a === "build" || a === "pricing" || a === "table_stakes" ? a : "build");
+  return { themes: themes.map((t) => (t.kind === "praise" ? { ...t, kind: "praise" as const, action: undefined } : { ...t, kind: "problem" as const, action: act(t.action) })), usage };
 }
 
 // Step B: label every review against that fixed list. The model only labels; code counts.

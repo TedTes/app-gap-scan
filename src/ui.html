@@ -206,6 +206,23 @@ body.sbmini #watchBox{display:none}
 a.pill{text-decoration:none}
 section.panel>.head h2{font-size:20px;letter-spacing:-.01em;margin:0}
 main{padding-bottom:120px}
+.tcard{display:flex;gap:14px;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.tcard>h3{margin:0 0 4px}.tcard p{margin:4px 0 10px;color:#3f3f46}
+.tn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.tb{flex:1;min-width:0}.tb h3{margin:2px 0 2px;font-size:15px}.tdesc{font-size:13px;color:var(--sub)!important}
+.tb .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);margin:8px 0}
+.tb .field input,.tb .field textarea{font:inherit;font-size:14px;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;resize:vertical}
+.tb .prow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.kwrow{display:grid;grid-template-columns:130px 1fr auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid #f4f4f5;font-size:13px}
+.kw{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin:0 4px 4px 0;font-size:12.5px;background:#fff}
+.angle{font-size:13.5px;margin-bottom:3px}
+.plan{margin:0 0 6px;padding-left:18px;font-size:13.5px}.plan li{margin:3px 0}
+.passrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.passrow>*{min-width:0}.tb .field input,.tb .field textarea{min-width:0;width:100%}.tb .prow .btnlink{white-space:nowrap}
+.verdict{margin-top:12px;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.verdict b{font-size:16px}.verdict span{font-size:13px}
+.verdict.build{background:#ecfdf5;color:#065f46}.verdict.adjust{background:#fef3c7;color:#92400e}.verdict.drop{background:#fef2f2;color:#991b1b}
+@media (max-width:640px){.kwrow{grid-template-columns:1fr}.passrow{grid-template-columns:1fr 1fr}.tcard{padding:14px;gap:10px}}
+a.btnlink{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12.5px;font-weight:500;background:#fff}
 .empty-state{border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center}.empty-state p{margin:0 0 10px;color:var(--sub)}
 .hnrow.on{background:#fff;box-shadow:0 0 0 1px var(--line)}
 /* Sidebar navigation */
@@ -281,6 +298,11 @@ body.sbmini .sbnav span,body.sbmini .navcnt{display:none}body.sbmini .sbnav{padd
 .build li:before{content:counter(b);flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700}
 .build li span{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}
 .hint{font-weight:400;color:var(--sub)}
+.seen{white-space:nowrap}.seen span{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-right:3px;color:#3f3f46}
+.seen .conf{color:#15803d;margin-right:5px}
+.atype{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.02em;border-radius:5px;padding:1px 6px;margin-right:7px;vertical-align:1px;text-transform:uppercase}
+.atype.build{background:#e0f2fe;color:#075985}.atype.pricing{background:#fef3c7;color:#92400e}.atype.table_stakes{background:#f4f4f5;color:#71717a}
+.build li.stakes:before{content:"·";background:#e4e4e7;color:#52525b}.build li.stakes b{font-weight:500;color:#52525b}
 #results tr{cursor:pointer}#results tr:hover td{background:#fafafa}
 #results .ex2{display:block;font-size:12px;color:var(--sub);font-style:italic;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:520px}
 .dl{font-size:12px;font-weight:600;white-space:nowrap}.dl.up{color:#b91c1c}.dl.down{color:#15803d}.dl.flat{color:var(--sub)}
@@ -478,6 +500,7 @@ section.panel{margin-top:12px}
     <button class="sbbtn keep" id="sbMini" title="Collapse">«</button><button class="sbbtn sbclose keep" id="sbClose" aria-label="Close">×</button></div>
   <nav class="sbnav" id="sbNav" aria-label="Main">
     <a href="#discover" data-nav="discover"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6M11 8v6"/></svg><span>Discover</span></a>
+    <a href="#abandoned" data-nav="abandoned"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg><span>Abandoned</span><em class="navcnt" id="navAband" hidden></em></a>
     <a href="#apps" data-nav="filter"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span>Apps</span></a>
     <a href="#watch" data-nav="watch"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Watchlist</span><em class="navcnt" id="navWatch" hidden></em></a>
     <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span><em class="navwarn" id="navSettings" hidden>!</em></a>
@@ -560,7 +583,7 @@ section.panel{margin-top:12px}
     <div class="ntitle"><span class="mono big" id="nicheMono"></span><div><h2 id="nicheTitle">Niche</h2><p class="sub" id="nicheSub"></p></div></div>
     <div class="hbtns"><span class="opp" id="nicheOpp"></span><button class="ghost small keep" id="resWatch"></button><button class="ghost small" id="briefBtn" hidden title="One clean page for this niche: findings, chart and what to build. Share it or save as PDF.">Brief ↗</button></div>
   </div>
-  <div class="ntabs" id="nicheTabs" role="tablist"><button data-sec="overview" role="tab">Overview</button><button data-sec="analysis" role="tab">Analysis</button><button data-sec="history" role="tab">History <em id="histCount"></em></button></div>
+  <div class="ntabs" id="nicheTabs" role="tablist"><button data-sec="overview" role="tab">Overview</button><button data-sec="analysis" role="tab">Analysis</button><button data-sec="test" role="tab">Test <em id="testMark"></em></button><button data-sec="history" role="tab">History <em id="histCount"></em></button></div>
 
   <div class="nsec" data-sec="overview">
     <p class="howto" data-howto="niche" hidden><span>Everything about this niche. Tick the apps to read, then Analyze at the bottom. Tap the Opening score for why it's ranked where it is.</span><button class="keep" aria-label="Hide this tip">×</button></p>
@@ -580,7 +603,8 @@ section.panel{margin-top:12px}
     <p class="cmpnote" id="cmpNote" hidden></p>
     <div class="buildbox" id="buildBox" hidden><h3>What to build first</h3><ol class="build" id="buildList"></ol></div>
     <h3 class="sec" id="themesTitle">Problems, ranked</h3>
-    <div class="tablewrap"><table id="resultsTable"><thead><tr><th>Theme <span class="hint">· tap a row for its reviews</span></th><th style="width:18%" class="hide-sm"></th><th class="n">Reviews</th><th class="n" title="Share of all reviews in this analysis">Share</th><th class="n hide-sm" id="resStarsHead" title="Of this theme's reviews, how many have the chosen stars">1–2★</th><th class="n" id="cmpHead" hidden title="Change in share since the previous run of this niche">vs last run</th></tr></thead><tbody id="results"></tbody></table></div>
+    <div class="flagchips" id="actChips" hidden></div>
+    <div class="tablewrap"><table id="resultsTable"><thead><tr><th>Theme <span class="hint">· tap a row for its reviews</span></th><th style="width:18%" class="hide-sm"></th><th class="n">Reviews</th><th class="n" title="Share of all reviews in this analysis">Share</th><th class="n hide-sm" id="resStarsHead" title="Of this theme's reviews, how many have the chosen stars">1–2★</th><th id="seenHead" class="hide-sm" hidden title="Where the problem shows up. ✓ = raised in 2+ places (2+ reviews each): confirmed, not one market's quirk.">Seen in</th><th class="n" id="cmpHead" hidden title="Change in share since the previous run of this niche">vs last run</th></tr></thead><tbody id="results"></tbody></table></div>
     <div class="insights" id="insights" hidden></div>
     <div id="matrixBox" hidden><h3 class="sec">Where each app falls short</h3><p class="note">Share of each app's reviews that mention the theme. The darkest cell in a column is that app's weakest spot. Tap an app for its reviews.</p><div class="tablewrap"><table class="matrix" id="matrix"></table></div></div>
     <div class="monthly" id="monthlyBox" hidden><h3 class="sec" id="monthlyTitle"></h3><div class="chartbox"><canvas id="monthlyChart"></canvas></div><p class="note" id="monthlyNote"></p></div>
@@ -588,9 +612,22 @@ section.panel{margin-top:12px}
   </div>
   </div>
 
+  <div class="nsec" data-sec="test">
+    <p class="howto" data-howto="test" hidden><span>Check in a week whether people would switch, before you build: a landing page with a waitlist, Search Ads on the competitors' names, and a verdict against pass marks you set first.</span><button class="keep" aria-label="Hide this tip">×</button></p>
+    <div id="testBody"></div>
+  </div>
+
   <div class="nsec" data-sec="history">
     <div id="nicheHistory"></div>
   </div>
+</section>
+
+<section class="panel" data-panel="abandoned">
+  <p class="howto" data-howto="abandoned" hidden><span>Apps nobody has updated for a year, that people still review. Their users are still there and the developer isn't: replace the app, or ask to buy it.</span><button class="keep" aria-label="Hide this tip">×</button></p>
+  <div class="head"><div><h2>Abandoned apps</h2><p class="sub" id="abSub"></p></div>
+    <div class="hbtns"><span class="gsort">Sort <select id="abSort" class="keep"><option value="recent">Most reviews lately</option><option value="unhappy">Most unhappy</option><option value="old">Longest without update</option><option value="ratings">Most ratings</option></select></span></div></div>
+  <div class="tablewrap"><table class="ovapps abl"><thead><tr><th>App</th><th class="n">Last update</th><th class="n" title="Reviews in the last 90 days: people still use it">Reviews, 90 d</th><th class="n hide-sm" id="abShareHead"></th><th class="n hide-sm">Ratings</th><th></th></tr></thead><tbody id="abList"></tbody></table></div>
+  <p class="note">Abandoned = no update for 12+ months and 5+ reviews in the last 90 days. Shows every app in your data, whatever the filters. Apps checked before review dates were kept need a re-check (Settings → Recent reviews) to show up.</p>
 </section>
 
 <section class="panel" data-panel="watch">
@@ -625,7 +662,7 @@ section.panel{margin-top:12px}
 <div class="sbshade" id="evShade" hidden></div>
 <div class="tip" id="tapTip" hidden></div>
 <div class="actionbar" id="actionbar" hidden>
-  <div class="actinfo" id="actInfo"><div class="ai1" id="actWhat"></div><div class="ai2"><span id="winAnalyze"></span><label title="Finds each app on Google Play by name and developer and adds its newest reviews (up to 500). Uses an unofficial library: if Google changes its pages, Analyze goes on with App Store reviews only."><input type="checkbox" id="withPlay" class="keep"> + Google Play reviews</label></div></div>
+  <div class="actinfo" id="actInfo"><div class="ai1" id="actWhat"></div><div class="ai2"><span id="winAnalyze"></span><label title="Finds each app on Google Play by name and developer and adds its newest reviews (up to 500). Uses an unofficial library: if Google changes its pages, Analyze goes on with App Store reviews only."><input type="checkbox" id="withPlay" class="keep"> + Google Play reviews</label><label id="abroadLbl" title="Reads the same apps' reviews in other App Store countries (up to 100 more per app and country). A problem raised in several countries is confirmed, not one market's quirk. Free."><input type="checkbox" id="withAbroad" class="keep"> + <span id="abroadNames">US, UK, CA, AU</span></label></div></div>
   <div class="act">
     <span class="actctl" id="actCtl" hidden><span class="tlink" data-log>log</span><span class="tstop" data-stop>■ Stop</span></span>
     <button class="nextbtn" id="nextBtn"><span id="nextText">…</span><small id="nextCap"></small><i class="abar" id="actBar"></i></button>
@@ -657,10 +694,10 @@ function parseHash() {
   const h = location.hash.slice(1) || "discover";
   if (h.startsWith("niche/")) {
     const [, job, sec, runId] = h.split("/").map((x) => decodeURIComponent(x || ""));
-    return { tab: "niche", job, sec: ["overview", "analysis", "history"].includes(sec) ? sec : "overview", runId: runId || null };
+    return { tab: "niche", job, sec: ["overview", "analysis", "test", "history"].includes(sec) ? sec : "overview", runId: runId || null };
   }
   // Older links: #filter, #jobs, #results.
-  return { tab: { discover: "discover", apps: "filter", filter: "filter", jobs: "discover", reviews: "discover", results: "results", watch: "watch", settings: "settings" }[h] || "discover" };
+  return { tab: { abandoned: "abandoned", discover: "discover", apps: "filter", filter: "filter", jobs: "discover", reviews: "discover", results: "results", watch: "watch", settings: "settings" }[h] || "discover" };
 }
 const nicheHash = () => `niche/${encodeURIComponent(nicheJob)}/${nicheSec}${nicheSec === "analysis" && viewRunId ? "/" + encodeURIComponent(viewRunId) : ""}`;
 const closePops = () => document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
@@ -687,6 +724,7 @@ function show(name, o = {}) {
   if (tab === "niche") enterNiche();
   else if (tab === "watch") renderWatchPage();
   else if (tab === "settings") renderSettings();
+  else if (tab === "abandoned") renderAbandoned();
   renderHistory();
   tabStatus();
 }
@@ -843,7 +881,7 @@ function tabStatus() {
   try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, bandsV: BANDS_VERSION, bandLo, bandHi, maxStars: o.maxStars, minLowShare: o.minLowShare, stars: o.stars, query: o.query, win })); } catch {}
   const r = (S.results || [])[0], prog = progressText || "Running…", G = liveGroups(), N = S.niches;
   // Bottom bar: only on the groups page (Analyze), or anywhere while a job runs or after one failed.
-  const nx0 = nextAction(), analyzing = tab === "niche" && nicheSec !== "history" && !busy && !failedStep && !nx0.disabled && nx0.run === analyze;
+  const nx0 = nextAction(), analyzing = tab === "niche" && (nicheSec === "overview" || nicheSec === "analysis") && !busy && !failedStep && !nx0.disabled && nx0.run === analyze;
   // Bottom bar: on the groups page once there's something to do (a picked group → Analyze, or labelling),
   // or anywhere while a job runs or after one failed. No disabled "pick a group" button.
   $("actionbar").hidden = !(((tab === "discover" || tab === "filter") && !nx0.disabled && nx0.run !== analyze) || analyzing || busy || failedStep);
@@ -852,6 +890,7 @@ function tabStatus() {
     const names = nicheApps(chosen).filter((a) => picked.has(a.id)).map((a) => a.name.split(/[:\-–|]/)[0].trim());
     $("actWhat").textContent = `${chosen.charAt(0).toUpperCase() + chosen.slice(1)}: ${names.join(", ")}`;
     $("winAnalyze").textContent = signal === "recent" && win ? `Reviews from the last ${winText()}` : "Each app's recent reviews";
+    $("abroadNames").textContent = ABROAD.filter((c) => c !== S.country).map(srcName).join(", ");
   }
   // "Group by niche" above the table.
   const gb = $("groupBtn");
@@ -860,6 +899,7 @@ function tabStatus() {
   gb.disabled = !!busy;
   $("briefBtn").hidden = !curRun()?.runId;
   $("navWatch").hidden = !S.watch.niches.length; $("navWatch").textContent = S.watch.niches.length;
+  const nAb = S.apps.filter((a) => a.kind !== "companion" && abandoned(a)).length; $("navAband").hidden = !nAb; $("navAband").textContent = nAb;
   $("navSettings").hidden = S.llm.ready && S.apps.length > 0; $("navSettings").title = !S.apps.length ? "No data yet" : "No model set up";
   const btn = $("nextBtn"), next = nextAction();
   $("nextText").textContent = busy ? prog : next.label;
@@ -895,7 +935,7 @@ function groupClick() {
 }
 // After an analysis: open its niche on the new run.
 const afterAnalyze = (job) => () => { viewRun = null; openNiche(job, "analysis", (S.results || [])[0]?.runId || null); };
-function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked], stars: signal === "recent" ? stars : [1, 2], days: signal === "recent" && win ? win : undefined, play: $("withPlay").checked }, { step: "niche", then: afterAnalyze(chosen) }); }
+function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked], stars: signal === "recent" ? stars : [1, 2], days: signal === "recent" && win ? win : undefined, play: $("withPlay").checked, countries: abroad() }, { step: "niche", then: afterAnalyze(chosen) }); }
 function openModel() { closePops(); show("settings"); }
 
 function renderModel() {
@@ -1190,6 +1230,7 @@ function renderNiche(loading = false) {
   if (loading) { $("noResults").hidden = false; $("noResults").textContent = "Loading the analysis…"; $("resBody").hidden = true; $("runTags").innerHTML = ""; $("resultsSub").textContent = ""; }
   else { $("noResults").textContent = "Not analyzed yet. Tick apps in Overview, then Analyze."; renderResults(); }
   renderNicheHistory(runs);
+  renderTest(job, runs);
   tabStatus();
 }
 function renderOverview(job, g) {
@@ -1222,6 +1263,80 @@ function renderNicheHistory(runs) {
       <td class="hide-sm">${r.days ? `last ${r.days} days` : "recent"}</td><td class="n hide-sm">${r.switching != null ? pct(r.switching) : "–"}</td><td class="hide-sm">${esc(r.topTheme || "–")}</td><td>${viewRun?.runId === r.id ? '<span class="vw">viewing</span>' : ""}</td></tr>`).join("")}
     </tbody></table></div><p class="note">Click a run to open it in Analysis. Arrows in Analysis compare each run with the one before it.</p>`
     : `<p class="muted">No analyses yet. Tick apps in Overview, then Analyze.</p>`;
+}
+
+// ---------- Test tab: insight → a one-week test ----------
+function renderTest(job, runs) {
+  const kit = S.tests?.[job], latest = runs[0], v = kit?.verdict;
+  $("testMark").textContent = v ? ({ build: "✓", adjust: "~", drop: "✕" })[v.call] : kit ? "•" : "";
+  const box = $("testBody");
+  if (!latest) { box.innerHTML = `<p class="muted">Analyze this niche first: the test is written from what its reviewers complain about.</p>`; return; }
+  if (!kit) {
+    box.innerHTML = `<div class="tcard"><h3>Turn this analysis into a one-week test</h3>
+      <p>Writes a pitch and a landing page from the problems you can win on, lists the Search Ads targets, and sets up the plan. One small model call (about a cent).</p>
+      <button class="keep" id="testGen" ${S.llm.ready ? "" : "disabled title=\"Set up a model in Settings\""}>Write the test kit</button></div>`;
+    $("testGen").onclick = () => run("/api/test/generate", { job, runId: viewRun?.runId || latest.id }, { step: "niche", then: () => openNiche(job, "test") });
+    return;
+  }
+  const old = kit.runId && kit.runId !== latest.id;
+  const chip = (t) => `<span class="kw">${esc(t)}</span>`;
+  box.innerHTML = `
+    ${old ? `<p class="cmpnote">Written from an earlier analysis (${whenShort((runs.find((r) => r.id === kit.runId) || {}).at || kit.createdAt)}). <button class="linkbtn keep" id="testRegen">Rewrite from the latest</button></p>` : ""}
+    <div class="tcard"><div class="tn">1</div><div class="tb"><h3>Pitch</h3>
+      <p class="tdesc">Built from the problems you can win on. Edit anything; it's what the page and ads say.</p>
+      <label class="field">Product name <input id="tName" value="${esc(kit.name)}" maxlength="40"></label>
+      <label class="field">One-line pitch <input id="tPitch" value="${esc(kit.pitch)}" maxlength="140"></label>
+      <label class="field">Page headline <input id="tHead" value="${esc(kit.headline)}" maxlength="80"></label>
+      <label class="field">Under the headline <textarea id="tSub" rows="2" maxlength="200">${esc(kit.subhead)}</textarea></label>
+      ${[0, 1, 2].map((i) => `<label class="field">Benefit ${i + 1} <input class="tBul" value="${esc(kit.bullets[i] || "")}" maxlength="90"></label>`).join("")}
+      <div class="prow"><button class="small keep" data-tsave="pitch">Save</button><span class="muted" id="tMsg1"></span></div></div></div>
+
+    <div class="tcard"><div class="tn">2</div><div class="tb"><h3>Landing page + waitlist</h3>
+      <p class="tdesc">One page with an email form. The app runs on your computer, so the form posts to a form service you choose: make a free form with one <b>email</b> field (Tally, Formspree…) and paste its address. Then put the downloaded page online (Netlify Drop or GitHub Pages take a minute).</p>
+      <label class="field">Form address <input id="tForm" value="${esc(kit.formUrl)}" placeholder="https://formspree.io/f/…" inputmode="url"></label>
+      <div class="prow"><button class="small keep" data-tsave="form">Save</button><a class="btnlink" href="/test-page?job=${encodeURIComponent(job)}" target="_blank" rel="noopener">Preview ↗</a><a class="btnlink" href="/test-page?job=${encodeURIComponent(job)}&download=1">Download page</a><span class="muted" id="tMsg2"></span></div>
+      ${kit.formUrl ? "" : `<p class="note warn-note">No form address yet: the page works as a preview but won't collect emails.</p>`}</div></div>
+
+    <div class="tcard"><div class="tn">3</div><div class="tb"><h3>Apple Search Ads targets</h3>
+      <p class="tdesc">People searching for these are already looking for this kind of app. Bidding on competitors' names is allowed; using their names in your own ad text isn't. Create the campaign at ads.apple.com; you run it, the tool only prepares it.</p>
+      <div class="kwrow"><b>Competitors</b><div>${kit.keywords.competitors.map(chip).join("") || '<span class="muted">–</span>'}</div><button class="ghost small keep" data-copy="comp">Copy</button></div>
+      <div class="kwrow"><b>Problem searches</b><div>${kit.keywords.problems.map(chip).join("") || '<span class="muted">–</span>'}</div><button class="ghost small keep" data-copy="prob">Copy</button></div>
+      <div class="kwrow"><b>Ad angles</b><div>${kit.adAngles.map((a) => `<div class="angle">“${esc(a)}”</div>`).join("")}</div><button class="ghost small keep" data-copy="angles">Copy</button></div></div></div>
+
+    <div class="tcard"><div class="tn">4</div><div class="tb"><h3>Plan and pass marks</h3>
+      <p class="tdesc">Set what counts as a pass <b>before</b> you start, so the result decides, not your hopes.</p>
+      <ol class="plan"><li><b>Day 1:</b> page online with the form; Search Ads campaign on the targets above, budget spread over 7 days.</li><li><b>Days 2–6:</b> leave it running. Don't change the page mid-test.</li><li><b>Day 7:</b> enter spend, taps and sign-ups below.</li></ol>
+      <div class="passrow"><label class="field">Budget ($) <input type="number" min="0" id="pBudget" value="${kit.pass.budget}"></label><label class="field">Taps to pass <input type="number" min="0" id="pTaps" value="${kit.pass.taps}"></label><label class="field">Sign-ups to pass <input type="number" min="0" id="pSign" value="${kit.pass.signups}"></label></div>
+      <div class="prow"><button class="small keep" data-tsave="pass">Save</button><span class="muted" id="tMsg4"></span></div></div></div>
+
+    <div class="tcard"><div class="tn">5</div><div class="tb"><h3>Results</h3>
+      <div class="passrow"><label class="field">Spent ($) <input type="number" min="0" id="rSpend" value="${kit.results?.spend ?? ""}"></label><label class="field">Taps <input type="number" min="0" id="rTaps" value="${kit.results?.taps ?? ""}"></label><label class="field">Sign-ups <input type="number" min="0" id="rSign" value="${kit.results?.signups ?? ""}"></label></div>
+      <div class="prow"><button class="small keep" data-tsave="results">Get the verdict</button>${kit.results ? '<button class="ghost small keep" data-tsave="clear">Clear</button>' : ""}<span class="muted" id="tMsg5"></span></div>
+      ${v ? `<div class="verdict ${v.call}"><b>${({ build: "Build it", adjust: "Adjust the pitch", drop: "Drop it" })[v.call]}</b><span>${esc(v.why)}</span></div>` : ""}</div></div>`;
+  if ($("testRegen")) $("testRegen").onclick = () => run("/api/test/generate", { job, runId: latest.id }, { step: "niche", then: () => openNiche(job, "test") });
+}
+async function saveTest(job, patch, msgId) {
+  const r = await fetch("/api/test/save", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ job, patch }) });
+  const d = await r.json();
+  if (!r.ok) { if ($(msgId)) $(msgId).textContent = d.error; return; }
+  S.tests[job] = d; renderTest(job, (S.runs || []).filter((x) => x.job === job));
+  if ($(msgId)) { $(msgId).textContent = "Saved ✓"; setTimeout(() => $(msgId) && ($(msgId).textContent = ""), 2000); }
+}
+
+// ---------- Abandoned apps ----------
+let abSort = "recent";
+function renderAbandoned() {
+  const list = S.apps.filter((a) => a.kind !== "companion" && abandoned(a)).map((a) => ({ ...a, ab: abandoned(a), sh: share(a) }));
+  const key = { recent: (a) => a.ab.n, unhappy: (a) => a.sh ?? -1, old: (a) => a.upd, ratings: (a) => a.ratingCount }[abSort];
+  list.sort((a, b) => key(b) - key(a));
+  $("abSub").textContent = `${fmt(list.length)} app${list.length === 1 ? "" : "s"} not updated for a year that people still review.`;
+  $("abShareHead").textContent = `Recent ${starLabel()}`;
+  $("abList").innerHTML = list.map((a) => `<tr><td><div class="nm1" title="${esc(a.name)}">${esc(a.name)}</div><div class="cat"><span class="dev">${esc(a.dev || "")}</span>${a.job ? `<span class="tag">${esc(a.job)}</span>` : ""}${a.gross > 0 ? `<span class="tag gross">$ #${a.gross}</span>` : ""}</div></td>
+      <td class="n">${a.ab.months >= 24 ? (a.ab.months / 12).toFixed(1) + " yr" : a.ab.months + " mo"} ago</td><td class="n">${fmt(a.ab.n)}</td>
+      <td class="n hide-sm">${pct(a.sh)}</td><td class="n hide-sm">${fmtK(a.ratingCount)}</td>
+      <td class="n" style="white-space:nowrap"><button class="ghost small" data-replace="${a.id}" ${a.job ? "" : 'disabled title="No niche yet: label niches in Settings"'} title="Open its niche with this app ticked for Analyze">Replace</button>
+        <a class="ghost small btnlink" href="https://apps.apple.com/app/id${a.id}" target="_blank" rel="noopener" title="App Store page: the developer's contact and website are there">App Store ↗</a></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">None right now. ${S.apps.some((a) => a.low != null && !a.rv) ? "Many apps were checked before review dates were kept: re-check recent reviews in Settings." : "Add categories or re-check later."}</td></tr>`;
 }
 
 // ---------- Watchlist page ----------
@@ -1270,7 +1385,14 @@ function renderHistory() {
     const st = nicheStyle(job), on = tab === "niche" && nicheJob === job;
     return `<button class="hnrow ${on ? "on" : ""}" data-niche="${esc(job)}" title="${esc(cap(job))} · ${list.length} analys${list.length === 1 ? "is" : "es"}, last ${whenShort(list[0].at)}"><span class="mono" style="${st.css}">${esc(st.mark)}</span><span class="hnname">${esc(cap(job))}</span><span class="hncount">${list.length}</span></button>`;
   }).join("");
-}const curRun = () => (tab === "niche" ? viewRun : null);
+}// What a newcomer can do about a problem (set by the model when it names the themes).
+const ACTIONS = {
+  build: { label: "Build", tip: "A newcomer can win here by building something better: a feature, accuracy, a faster task" },
+  pricing: { label: "Pricing", tip: "About price, subscriptions, paywalls, ads or lock-in: win by charging differently" },
+  table_stakes: { label: "Table stakes", tip: "Basic reliability (crashes, bugs, slowness): must work, but won't win users by itself" },
+};
+let actFilter = "all";
+const curRun = () => (tab === "niche" ? viewRun : null);
 function renderResults() {
   const r = curRun();
   $("noResults").hidden = !!r; $("resBody").hidden = !r;
@@ -1281,7 +1403,7 @@ function renderResults() {
   const unhappy = r.mood !== "loved", C = r.compare;
   $("runTags").innerHTML = [
     `${fmt(r.reviews)} reviews`, r.days ? `last ${r.days} days` : "recent reviews",
-    r.play ? `${fmt(r.play)} from Google Play` : "App Store", `${st} = ${unhappy ? "unhappy" : "happy"}`,
+    ...(r.sourceCounts && Object.keys(r.sourceCounts).length > 1 ? [Object.entries(r.sourceCounts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${srcName(k)} ${fmt(n)}`).join(" · ")] : [r.play ? `${fmt(r.play)} from Google Play` : "App Store"]), `${st} = ${unhappy ? "unhappy" : "happy"}`,
     runMeta ? new Date(runMeta.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "",
     runMeta?.model ? runMeta.model.split("·").pop().trim() : "",
   ].filter(Boolean).map((t, i) => `<span class="${i === 0 ? "acc" : ""}">${esc(t)}</span>`).join("");
@@ -1307,9 +1429,12 @@ function renderResults() {
   if (C) $("cmpNote").textContent = `Arrows compare with the previous run of this niche (${new Date(C.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${fmt(C.reviews)} reviews). Themes are matched by wording, so a few may not line up.`;
 
   // What to build first: the biggest shared problems, then the most asked-for features.
+  // Only what a newcomer can win on (build better, price differently); table stakes listed apart.
+  const actionable = problems.filter((t) => t.action !== "table_stakes"), stakes = problems.filter((t) => t.action === "table_stakes");
   const build = unhappy ? [
-    ...problems.slice(0, 3).map((t) => `<li data-ev="theme" data-key="${esc(t.id)}"><b>Fix: ${esc(t.label)}</b><span>${fmt(t.reviews)} reviews · ${t.apps} of ${r.apps} apps</span></li>`),
+    ...actionable.slice(0, 3).map((t) => `<li data-ev="theme" data-key="${esc(t.id)}"><b>${t.action === "pricing" ? "Price it differently" : "Do it better"}: ${esc(t.label)}</b><span>${fmt(t.reviews)} reviews · ${t.apps} of ${r.apps} apps</span></li>`),
     ...(r.requests || []).slice(0, 2).map((q) => `<li data-ev="request" data-key="${esc(q.label)}"><b>Add: ${esc(q.label)}</b><span>asked in ${fmt(q.count)} reviews</span></li>`),
+    ...(stakes.length ? [`<li class="stakes" title="Basic reliability: any app must get it right, but it won't win users by itself"><b>Must also work: ${stakes.slice(0, 3).map((t) => esc(t.label.toLowerCase())).join(", ")}</b><span>table stakes</span></li>`] : []),
   ] : [];
   $("buildBox").hidden = !build.length; $("buildList").innerHTML = build.join("");
 
@@ -1317,14 +1442,23 @@ function renderResults() {
   $("themesTitle").textContent = r.mood === "loved" ? "What users love, ranked" : r.mood === "mixed" ? "What users love and hate, ranked" : "Problems, ranked";
   $("resStarsHead").textContent = `${st} of them`;
   $("cmpHead").hidden = !C;
+  const multi = r.sourceCounts && Object.keys(r.sourceCounts).length > 1;
+  $("seenHead").hidden = !multi;
+  const seen = (t) => { const m = (r.themeSources || {})[t.id] || {}, keys = Object.entries(m).sort((a, b) => b[1] - a[1]), ok = keys.filter(([, n]) => n >= 2).length >= 2;
+    return `<td class="hide-sm seen">${ok ? '<b class="conf" title="Raised in 2+ places">✓</b>' : ""}${keys.map(([k, n]) => `<span title="${n} review${n === 1 ? "" : "s"}">${srcName(k)}</span>`).join("")}</td>`; };
   const max = Math.max(...r.themes.map((t) => t.reviews), 1);
-  $("results").innerHTML = r.themes.map((t) => {
+  const hasActions = r.themes.some((t) => t.action);
+  if (!hasActions) actFilter = "all";
+  $("actChips").hidden = !hasActions;
+  if (hasActions) $("actChips").innerHTML = [["all", "All", r.themes.length], ...Object.entries(ACTIONS).map(([k, v]) => [k, v.label, r.themes.filter((t) => t.action === k).length])]
+    .map(([k, l, n]) => `<button data-act="${k}" class="${actFilter === k ? "on" : ""}" ${n ? "" : "disabled"} title="${k === "all" ? "" : ACTIONS[k].tip}">${l}<small>${n}</small></button>`).join("");
+  $("results").innerHTML = r.themes.filter((t) => actFilter === "all" || t.action === actFilter).map((t) => {
     const share = t.reviews / Math.max(1, r.reviews), was = C?.themes?.[t.id];
     const d = was ? Math.round(100 * (share - was.share)) : null;
-    return `<tr data-ev="theme" data-key="${esc(t.id)}"><td>${r.mood === "mixed" ? `<span class="kind ${t.kind}">${t.kind === "praise" ? "LOVE" : "HATE"}</span>` : ""}${esc(t.label)}${t.example ? `<span class="ex2">“${esc(t.example)}”</span>` : ""}</td>
+    return `<tr data-ev="theme" data-key="${esc(t.id)}"><td>${r.mood === "mixed" ? `<span class="kind ${t.kind}">${t.kind === "praise" ? "LOVE" : "HATE"}</span>` : ""}${t.action ? `<span class="atype ${t.action}" title="${ACTIONS[t.action].tip}">${ACTIONS[t.action].label}</span>` : ""}${esc(t.label)}${t.example ? `<span class="ex2">“${esc(t.example)}”</span>` : ""}</td>
       <td class="hide-sm"><div class="bar" style="width:${(100 * t.reviews / max).toFixed(0)}%"></div></td>
       <td class="n">${fmt(t.reviews)}</td><td class="n">${pct(share)}</td><td class="n hide-sm">${pct(t.inStars / Math.max(1, t.reviews))}</td>
-      ${C ? `<td class="n">${d == null ? `<span class="dl flat" title="No matching theme in the previous run">new</span>` : `<span class="dl ${d > 0 ? "up" : d < 0 ? "down" : "flat"}" title="Previous run: ${esc(was.label)}, ${pct(was.share)}">${d > 0 ? "↑" : d < 0 ? "↓" : "±"}${Math.abs(d)} pts</span>`}</td>` : ""}</tr>`;
+      ${multi ? seen(t) : ""}${C ? `<td class="n">${d == null ? `<span class="dl flat" title="No matching theme in the previous run">new</span>` : `<span class="dl ${d > 0 ? "up" : d < 0 ? "down" : "flat"}" title="Previous run: ${esc(was.label)}, ${pct(was.share)}">${d > 0 ? "↑" : d < 0 ? "↓" : "±"}${Math.abs(d)} pts</span>`}</td>` : ""}</tr>`;
   }).join("");
 
   renderInsights(r); renderMatrix(r, appName); renderMonthly(r);
@@ -1360,7 +1494,7 @@ async function openEvidence(kind, key, title) {
   try {
     const d = await (await fetch(`/api/evidence?kind=${encodeURIComponent(kind)}&key=${encodeURIComponent(key)}${r?.runId ? "&run=" + encodeURIComponent(r.runId) : ""}`)).json();
     $("evSub").textContent = `${fmt(d.total)} review${d.total === 1 ? "" : "s"}${d.total > d.reviews.length ? ` · newest ${d.reviews.length} shown` : ""} · newest first`;
-    $("evList").innerHTML = d.reviews.map((v) => `<div class="rev"><div class="rmeta"><span class="stars" aria-label="${v.rating} stars">${"★".repeat(v.rating)}<span style="color:#e4e4e7">${"★".repeat(5 - v.rating)}</span></span><span>${esc(appName(v.appId))}</span>${v.date ? `<span>${new Date(v.date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>` : ""}<span class="src">${v.source === "play" ? "Google Play" : "App Store"}</span></div>
+    $("evList").innerHTML = d.reviews.map((v) => `<div class="rev"><div class="rmeta"><span class="stars" aria-label="${v.rating} stars">${"★".repeat(v.rating)}<span style="color:#e4e4e7">${"★".repeat(5 - v.rating)}</span></span><span>${esc(appName(v.appId))}</span>${v.date ? `<span>${new Date(v.date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>` : ""}<span class="src">${v.source === "play" ? "Google Play" : "App Store" + (v.country ? " " + srcName(v.country) : "")}</span></div>
       ${v.title ? `<div class="rt">${esc(v.title)}</div>` : ""}<p>${esc(v.text)}</p>
       ${v.request || v.who ? `<div class="note2">${v.request ? `Asks for: ${esc(v.request)}` : ""}${v.request && v.who ? " · " : ""}${v.who ? `Says they're: ${esc(v.who)}` : ""}</div>` : ""}</div>`).join("") || `<p class="muted">No reviews.</p>`;
   } catch { $("evSub").textContent = "Couldn't load the reviews."; }
@@ -1518,7 +1652,12 @@ function flash(text, keep = false) {
 
 $("groupSort").onchange = (e) => { groupSort = e.target.value; try { localStorage.setItem("gapscan.groupSort", groupSort); } catch {} renderGroups(); };
 try { groupSort = localStorage.getItem("gapscan.groupSort") || "open"; $("groupSort").value = groupSort; } catch {}
-try { $("withPlay").checked = localStorage.getItem("gapscan.play") === "1"; } catch {}
+try { $("withPlay").checked = localStorage.getItem("gapscan.play") === "1"; $("withAbroad").checked = localStorage.getItem("gapscan.abroad") === "1"; } catch {}
+$("withAbroad").onchange = (e) => { try { localStorage.setItem("gapscan.abroad", e.target.checked ? "1" : "0"); } catch {} };
+// Other App Store countries Analyze can add: the main English-speaking stores, minus the current one.
+const ABROAD = ["us", "gb", "ca", "au"];
+const abroad = () => ($("withAbroad").checked ? ABROAD.filter((c) => c !== S.country) : []);
+const srcName = (k) => (k === "play" ? "Google Play" : k === "store" ? "App Store" : k === "gb" ? "UK" : k.toUpperCase());
 $("withPlay").onchange = (e) => { try { localStorage.setItem("gapscan.play", e.target.checked ? "1" : "0"); } catch {} };
 $("watchBtn").onclick = () => run("/api/watch", {}, { step: tab });
 $("watchBox").onclick = (e) => {
@@ -1544,12 +1683,31 @@ $("resultsBox").addEventListener("click", (e) => {
   if (nx.dataset.next === "watch") return toggleWatch(r.job);
   if (nx.dataset.next === "brief") return $("briefBtn").click();
   const ids = r.appIds?.length ? r.appIds : runMeta?.apps.map((a) => a.id);
-  run("/api/analyze", { job: r.job, appIds: ids, stars: r.stars, days: signal === "recent" && win ? win : undefined, play: nx.dataset.next === "play" || $("withPlay").checked }, { step: "niche", then: afterAnalyze(r.job) });
+  run("/api/analyze", { job: r.job, appIds: ids, stars: r.stars, days: signal === "recent" && win ? win : undefined, play: nx.dataset.next === "play" || $("withPlay").checked, countries: abroad() }, { step: "niche", then: afterAnalyze(r.job) });
 });
+$("actChips").onclick = (e) => { const b = e.target.closest("[data-act]"); if (!b || b.disabled) return; actFilter = b.dataset.act; renderResults(); };
 $("resWatch").onclick = () => toggleWatch($("resWatch").dataset.job);
 $("nicheTabs").onclick = (e) => { const b = e.target.closest("[data-sec]"); if (!b) return; show("niche", { sec: b.dataset.sec, keepScroll: true }); };
 $("ovApps").onchange = (e) => { const id = e.target.dataset.id; if (!id) return; e.target.checked ? picked.add(id) : picked.delete(id); $("ovAppsHint").textContent = `· ${picked.size} ticked for Analyze`; tabStatus(); };
 $("nicheHistory").onclick = (e) => { const tr = e.target.closest("[data-run]"); if (!tr) return; viewRunId = tr.dataset.run; show("niche", { sec: "analysis", runId: tr.dataset.run }); };
+$("testBody").onclick = (e) => {
+  const job = nicheJob, kit = S.tests?.[job]; if (!kit) return;
+  const sv = e.target.closest("[data-tsave]"), cp = e.target.closest("[data-copy]");
+  if (cp) {
+    const text = cp.dataset.copy === "comp" ? kit.keywords.competitors.join("\n") : cp.dataset.copy === "prob" ? kit.keywords.problems.join("\n") : kit.adAngles.join("\n");
+    navigator.clipboard?.writeText(text).then(() => { cp.textContent = "Copied ✓"; setTimeout(() => (cp.textContent = "Copy"), 1500); }).catch(() => {});
+    return;
+  }
+  if (!sv) return;
+  const k = sv.dataset.tsave, val = (id) => $(id).value;
+  if (k === "pitch") saveTest(job, { name: val("tName"), pitch: val("tPitch"), headline: val("tHead"), subhead: val("tSub"), bullets: [...document.querySelectorAll(".tBul")].map((x) => x.value) }, "tMsg1");
+  if (k === "form") saveTest(job, { formUrl: val("tForm") }, "tMsg2");
+  if (k === "pass") saveTest(job, { pass: { budget: val("pBudget"), taps: val("pTaps"), signups: val("pSign") } }, "tMsg4");
+  if (k === "results") saveTest(job, { results: { spend: val("rSpend"), taps: val("rTaps"), signups: val("rSign") } }, "tMsg5");
+  if (k === "clear") saveTest(job, { results: null }, "tMsg5");
+};
+$("abSort").onchange = (e) => { abSort = e.target.value; renderAbandoned(); };
+$("abList").onclick = (e) => { const b = e.target.closest("[data-replace]"); if (!b || b.disabled) return; const a = S.apps.find((x) => x.id === b.dataset.replace); if (!a?.job) return; openNiche(a.job); picked.add(a.id); renderNiche(); };
 $("watchPage").onclick = (e) => { const w = e.target.closest("[data-wjob]"); if (w) openNiche(w.dataset.wjob); };
 $("watchCheck2").onclick = () => run("/api/watch", {}, { step: "watch" });
 $("sbNav").onclick = () => sb(false);

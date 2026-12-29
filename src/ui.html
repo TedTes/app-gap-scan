@@ -6,7 +6,7 @@
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
 /* Past runs: a sidebar on wide screens, a drawer (☰) on narrower ones */
-/* Past runs sidebar: resizable (drag its edge), collapsible to a rail; a drawer (☰) below 1100px */
+/* Past runs sidebar: resizable (drag its edge), collapsible to a rail; the icon rail on mid-size windows, a drawer (☰) only on phones */
 :root{--sbw:264px}
 #sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sbw);z-index:40;display:flex;flex-direction:column;
   background:linear-gradient(180deg,#fffaf6 0%,#fff 38%);border-right:1px solid var(--line)}
@@ -46,8 +46,15 @@ body.sbmini .sbhead{flex-direction:column;padding:16px 0 10px}
 body.sbmini #histList{padding:4px 8px}
 body.sbmini .hnrow{justify-content:center;padding:6px 0}
 .sbclose,.sbopen{display:none}
-@media (min-width:1101px){body{padding-left:var(--sbw)}}
-@media (max-width:1100px){
+@media (min-width:641px){body{padding-left:var(--sbw)}}
+/* Mid-size windows: always the icon rail; » opens the full sidebar over the page. */
+@media (min-width:641px) and (max-width:1100px){
+  body{padding-left:64px!important}
+  .sbgrip{display:none!important}
+  body.sbfloat #sidebar{box-shadow:0 0 40px rgba(0,0,0,.18)}
+  body.sbfloat .sbshade{position:fixed;inset:0;background:rgba(0,0,0,.12);z-index:39}
+}
+@media (max-width:640px){
   #sidebar{width:300px;max-width:85vw;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.18)}
   body.sbon #sidebar{transform:none}
   body:not(.sbon) #sidebar{box-shadow:none;visibility:hidden;transition:transform .2s,visibility 0s .2s}
@@ -333,7 +340,7 @@ body.sbmini .sbnav span,body.sbmini .navcnt{display:none}body.sbmini .sbnav{padd
 body:not([data-tab="discover"]):not([data-tab="filter"]) .criteria,
 body:not([data-tab="discover"]):not([data-tab="filter"]) .titlebox{display:none}
 body:not([data-tab="discover"]):not([data-tab="filter"]) .hright{margin-left:auto}
-@media (min-width:1101px){body:not([data-tab="discover"]):not([data-tab="filter"]) header{display:none}}
+@media (min-width:641px){body:not([data-tab="discover"]):not([data-tab="filter"]) header{display:none}}
 /* Pages read as pages, not boxes: white page, no frame around the content. */
 body{background:#fff;overflow-x:clip}
 html{scrollbar-gutter:stable}
@@ -1844,13 +1851,22 @@ let sbPrefs = { w: SBW.def, mini: false };
 try { sbPrefs = { ...sbPrefs, ...JSON.parse(localStorage.getItem("gapscan.sidebar") || "{}") }; } catch {}
 sbPrefs.w = Math.max(SBW.min, Math.min(SBW.max, +sbPrefs.w || SBW.def));
 const saveSb = () => { try { localStorage.setItem("gapscan.sidebar", JSON.stringify(sbPrefs)); } catch {} };
+// Mid-size windows always show the icon rail; » opens the full sidebar over the page until you pick something.
+const midWin = matchMedia("(min-width:641px) and (max-width:1100px)");
+let midOpen = false;
 const applySb = () => {
-  document.documentElement.style.setProperty("--sbw", sbPrefs.w + "px");
-  document.body.classList.toggle("sbmini", sbPrefs.mini);
-  $("sbMini").textContent = sbPrefs.mini ? "»" : "«"; $("sbMini").title = sbPrefs.mini ? "Expand" : "Collapse";
+  const mid = midWin.matches, mini = mid ? !midOpen : sbPrefs.mini;
+  document.documentElement.style.setProperty("--sbw", (mid ? SBW.def : sbPrefs.w) + "px");
+  document.body.classList.toggle("sbmini", mini);
+  document.body.classList.toggle("sbfloat", mid && midOpen);
+  if (mid) $("sbShade").hidden = !midOpen;
+  $("sbMini").textContent = mini ? "»" : "«"; $("sbMini").title = mini ? "Expand" : "Collapse";
 };
+const closeMid = () => { if (midOpen) { midOpen = false; applySb(); } };
+midWin.addEventListener("change", () => { midOpen = false; $("sbShade").hidden = true; applySb(); });
+window.addEventListener("hashchange", closeMid);
 applySb();
-$("sbMini").onclick = () => { sbPrefs.mini = !sbPrefs.mini; saveSb(); applySb(); };
+$("sbMini").onclick = () => { if (midWin.matches) { midOpen = !midOpen; applySb(); return; } sbPrefs.mini = !sbPrefs.mini; saveSb(); applySb(); };
 $("sbGrip").addEventListener("dblclick", () => { sbPrefs.w = SBW.def; saveSb(); applySb(); });
 $("sbGrip").addEventListener("pointerdown", (e) => {
   e.preventDefault(); document.body.classList.add("sbdrag");
@@ -1860,10 +1876,10 @@ $("sbGrip").addEventListener("pointerdown", (e) => {
 });
 const sb = (open) => { document.body.classList.toggle("sbon", open); $("sbShade").hidden = !open; };
 $("sbOpen").onclick = () => sb(true);
-$("sbClose").onclick = $("sbShade").onclick = () => sb(false);
+$("sbClose").onclick = $("sbShade").onclick = () => { sb(false); closeMid(); };
 $("histList").onclick = (e) => {
   const n = e.target.closest("[data-niche]"); if (!n) return;
-  sb(false); openNiche(n.dataset.niche, "analysis", null);
+  sb(false); closeMid(); openNiche(n.dataset.niche, "analysis", null);
 };
 document.querySelectorAll("a.back").forEach((a) => (a.onclick = () => show(a.dataset.go)));
 $("starPick").onclick = (e) => {

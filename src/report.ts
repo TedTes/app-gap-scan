@@ -25,6 +25,46 @@ export function countThemes(group: LabelledGroup): ThemeCount[] {
     .sort((a, b) => b.reviews - a.reviews);
 }
 
+// Per-app breakdown: reviews and chosen-star reviews per app, and each theme's count per app,
+// so the page can show where each competitor falls short.
+export function detail(group: LabelledGroup) {
+  const stars = group.stars?.length ? group.stars : [1, 2];
+  const perApp: Record<string, { id: string; n: number; k: number; play: number }> = {};
+  const matrix: Record<string, Record<string, number>> = {};
+  for (const r of group.reviews) {
+    const a = (perApp[r.appId] ??= { id: r.appId, n: 0, k: 0, play: 0 });
+    a.n++; if (stars.includes(r.rating)) a.k++; if (r.source === "play") a.play++;
+    for (const t of r.themes) { matrix[t] ??= {}; matrix[t][r.appId] = (matrix[t][r.appId] || 0) + 1; }
+  }
+  return {
+    perApp: Object.values(perApp).sort((a, b) => b.n - a.n),
+    matrix,
+    inStars: group.reviews.filter((r) => stars.includes(r.rating)).length,
+    requestCount: group.reviews.filter((r) => r.request).length,
+    whoCount: group.reviews.filter((r) => r.who).length,
+  };
+}
+
+// Compare with an earlier run of the same niche. Themes are named fresh each run, so they're
+// matched by wording (most words in common); the overall numbers always compare.
+const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !["the", "and", "for", "too", "not", "app"].includes(w)));
+export function compareRuns(now: LabelledGroup, prev: LabelledGroup, prevAt: string) {
+  const sh = (g: LabelledGroup) => { const st = g.stars?.length ? g.stars : [1, 2]; return g.reviews.filter((r) => st.includes(r.rating)).length / Math.max(1, g.reviews.length); };
+  const sw = (g: LabelledGroup) => (g.reviews.some((r) => r.switch !== undefined) ? g.reviews.filter((r) => r.switch).length / Math.max(1, g.reviews.length) : null);
+  const prevThemes = countThemes(prev).map((t) => ({ ...t, w: words(t.label), share: t.reviews / Math.max(1, prev.reviews.length) }));
+  const themes: Record<string, { label: string; share: number }> = {};
+  for (const t of countThemes(now)) {
+    const w = words(t.label);
+    let best: (typeof prevThemes)[number] | null = null, score = 0;
+    for (const p of prevThemes) {
+      const common = [...w].filter((x) => p.w.has(x)).length, s = common / Math.max(1, Math.min(w.size, p.w.size));
+      if (s > score) { score = s; best = p; }
+    }
+    if (best && score >= 0.5) themes[t.id] = { label: best.label, share: best.share };
+  }
+  return { at: prevAt, reviews: prev.reviews.length, inStarsShare: sh(prev), switching: sw(prev), themes };
+}
+
 // What the analysis says beyond themes: who wants to leave, what they ask for, who they are,
 // and how many reviews came in each month. Older runs have no switch/request/who data (null).
 export function extras(group: LabelledGroup) {

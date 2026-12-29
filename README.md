@@ -124,6 +124,16 @@ It's a way to sort, not a verdict. The parts are there so you can disagree with 
 
 **Other countries.** Data menu → **Store country**. Each country keeps its own data (`data/ca/`, `data/gb/`…; the US stays in `data/`). A new country starts empty: click **Collect apps** at the top. Some gaps are local.
 
+**Results page.** The niche is the heading, with tags for what the run used (reviews, time window, stores, stars, date, model). The filter bar is hidden there, since it doesn't change a saved run. From the top:
+- four headline numbers (unhappy share, want to switch, top problem, apps on a top-grossing chart), with ↑/↓ against the previous run of the same niche
+- **What to build first**: the top 3 shared problems and top 2 requests
+- the themes, with share of reviews and change since the last run (themes are matched by wording, so a few may not line up)
+- want to switch / what they ask for / who's asking
+- **Where each app falls short**: themes × apps, as the share of each app's reviews; the outlined cell is that app's weakest spot
+- reviews per month, then next steps: watch the niche, re-run (with your filter's window, or with Google Play), niche brief
+
+Tap any number, theme, request, reviewer group or app to read the reviews behind it, newest first. On phones and tablets, tapping something that has a hover note shows the note.
+
 **Niche brief.** On results, **Niche brief ↗** opens one clean page for that run: key numbers, what to build first (top problems and requests), the ranked themes, who's asking, reviews per month and the apps. **Save as PDF** to share it or turn it into a post.
 
 ## Settings

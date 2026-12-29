@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as pipeline from "./pipeline.ts";
-import { countThemes, extras } from "./report.ts";
+import { countThemes, extras, detail, compareRuns } from "./report.ts";
 import { hasRecent, starShare } from "./score.ts";
 import { fillMarket, loadMarkets, marketStats, isBig } from "./market.ts";
 import { labelApps, needsLabel } from "./niches.ts";
@@ -97,7 +97,33 @@ function state() {
       days: g.days ?? null, play: g.reviews.filter((r) => r.source === "play").length,
       themes: countThemes(g),
       ...extras(g),
+      ...detail(g),
+      appIds: [...new Set(g.reviews.map((r) => r.appId))],
+      compare: previousRun(g),
     })),
+  };
+}
+
+// The run of the same niche just before this one, compared (null if none).
+function previousRun(g: LabelledGroup) {
+  if (!g.runId) return null;
+  const runs = listRuns(), cur = runs.find((r) => r.id === g.runId);
+  const prev = cur && runs.find((r) => r.job === cur.job && r.id !== cur.id && r.at < cur.at);
+  if (!prev) return null;
+  try { return { id: prev.id, ...compareRuns(g, readRun(prev.id).labelled, prev.at) }; } catch { return null; }
+}
+
+// The reviews behind a number on the results page: a theme, a request group, a "who" group, or switching.
+function evidence(kind: string, key: string) {
+  const g = (read<LabelledGroup[]>(path.join(dataDir(), "labelled.json")) || [])[0];
+  if (!g) return { reviews: [] };
+  const ids = kind === "request" ? new Set(g.requests?.find((x) => x.label === key)?.ids ?? [])
+    : kind === "who" ? new Set(g.who?.find((x) => x.label === key)?.ids ?? []) : null;
+  const pick = g.reviews.filter((r) => kind === "theme" ? r.themes.includes(key) : kind === "switch" ? r.switch : kind === "app" ? r.appId === key : ids!.has(r.id));
+  return {
+    total: pick.length,
+    reviews: pick.sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 300)
+      .map((r) => ({ rating: r.rating, appId: r.appId, date: r.date, source: r.source ?? "app_store", title: r.title, text: r.text, request: r.request ?? null, who: r.who ?? null })),
   };
 }
 
@@ -129,6 +155,7 @@ http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/") return send(res, 200, fs.readFileSync(path.join(here, "ui.html"), "utf8"), "text/html; charset=utf-8");
     if (req.method === "GET" && url.pathname === "/api/state") return send(res, 200, state());
     if (req.method === "GET" && url.pathname === "/api/job") return send(res, 200, job);
+    if (req.method === "GET" && url.pathname === "/api/evidence") return send(res, 200, evidence(url.searchParams.get("kind") || "", url.searchParams.get("key") || ""));
     if (req.method === "GET" && url.pathname === "/brief") {
       try { return send(res, 200, renderBrief(readRun(url.searchParams.get("run") || ""), read<App[]>(path.join(dataDir(), "apps.json")) || []), "text/html; charset=utf-8"); }
       catch (e) { return send(res, 404, (e as Error).message, "text/plain; charset=utf-8"); }

@@ -56,10 +56,18 @@ npm run collect   # ~1,000 apps from the App Store charts (free, ~3 min)
 npm run ui        # opens http://localhost:4321
 ```
 
-Start `npm run ui` in the same terminal where you set the key. The top card holds the criteria on one line: the filters and a search box on the right. The page starts with all apps (chart and table). **Group by niche →** above the table (later **See N groups →**) opens the groups; pick a group and tick apps, then **Analyze** (bottom right) opens the results. **← All apps** and **← Groups** take you back. Then:
+Start `npm run ui` in the same terminal where you set the key. The app is built around **niches**, with a sidebar to move around:
 
-1. **Filter.** The filter reads as a sentence: *[**5 categories**] with **20,000+ ratings** where **60%+ of recent reviews are 1–2★***. Click any highlighted part to change it (categories, including adding new ones, live in the first one). The **data pill** (top right) refreshes data: open it and click **Check** for recent reviews (free, ~8 min): for every app with 20+ ratings it reads the latest ~50 reviews and measures the share that are 1–2★. Then set the minimum ratings and the 1–2★ threshold. The chart and list update instantly.
-   **History:** every Analyze run is saved in `data/runs/` (niche, apps, date, model, results). A **Past runs** sidebar on every page (☰ on smaller screens; drag its edge to resize, « to collapse it to icons) lists them by niche, each niche expanding to its runs (date and number of apps; hover for app names and top complaint). Click a run to reopen its results; the report follows it.
+- **Discover** (home): niches ranked by **Opening** score, built live from the apps that pass your **Filters** (the bar at the top). Each row shows the niche's unhappy reviews a month, a 12-month trend, flags and when it was last analyzed. Click one to open it.
+- **Niche page**: everything about one niche, in three tabs. **Overview**: the Opening score and its parts, demand, trend, top-grossing, the whole market (or **Find all apps in this niche**), and every app in the niche (apps outside your filters are greyed but can still be ticked). Tick apps, then **Analyze** in the bar at the bottom. **Analysis**: the results of the latest run (or the one picked in History). **History**: every run of the niche; click one to open it. **☆ Watch** and **Brief ↗** sit in the header.
+- **Apps**: every app that passes your filters, as a chart and a list, for exploring single apps.
+- **Watchlist**: watched niches, what changed since the last re-check, and new spikes.
+- **Settings**: the model and API key, store country, data checks (recent reviews, top-grossing, niche labels, collecting a new country) and the all-groups report. The status pill at the top right links here.
+
+The sidebar also lists watched niches and analyzed niches as shortcuts. Links are shareable within your browser (`#niche/pdf%20editor/analysis`), and Back works. Then:
+
+1. **Filter.** The filter reads as a sentence: *[**5 categories**] with **20,000+ ratings** where **60%+ of recent reviews are 1–2★***. Click any highlighted part to change it (categories, including adding new ones, live in the first one). **Settings → Recent reviews → Check** reads recent reviews (free, ~8 min): for every app with 20+ ratings it reads the latest ~50 reviews and measures the share that are 1–2★. Then set the minimum ratings and the 1–2★ threshold. The chart and list update instantly.
+   **History:** every Analyze run is saved in `data/runs/` (niche, apps, date, model, results) and shows up in that niche's **History** tab. The sidebar (☰ on smaller screens; drag its edge to resize, « to collapse it to icons) lists analyzed niches.
    **Fill market:** a group shows the apps in your data that pass the filter. Click **Find all apps in this niche** on a group (or **Find all apps for the top N niches**) to search the App Store for that job, keep the apps that really do it (one small model call) and check their recent reviews. The card then shows the whole market: how many apps, total ratings, the typical app's 1–2★ share, the **best** competitor's share, and any big players (Google, Microsoft, Apple…). Filled groups come first, sorted by how unhappy even the best competitor's users are, weighted by market size.
    **Search:** the box above the list searches all your apps by name or category (`ai` also matches apps tagged as AI from their description). The chart, list and next steps follow the search. To pull in apps that aren't in your data yet, click **+ App Store** next to the box: it adds the matches and checks their recent reviews (free, about a minute). `npm run ai` still does a big one-off AI sweep (~20 AI search terms) from the terminal.
 2. **Groups by niche.** The first time, click **Label niches (one time)**: the model reads each app's name and description once, in batches of 80, names its niche (e.g. "tv remote") and marks companion apps (banks, carriers, gyms…). A last pass merges names that mean the same niche. The labels are saved with the apps, so from then on groups are built in plain code and follow your filter live: no re-grouping, no top-40 limit. New apps from a search are labelled as they arrive; others show a **Label N new apps** button. Roughly $1–2 on Sonnet for ~4,000 apps.
@@ -99,7 +107,7 @@ The list is sorted by **unhappy reviews per month** (see below); click Ratings o
 - **Flags** on each app, with **Only:** chips above the list to keep just those apps:
   - **↑ spiking**: the share of the chosen stars in the last 30 days is 20+ points above the 11 months before (often a bad update or a price change).
   - **abandoned**: no update for 12+ months, but still 5+ reviews in the last 90 days. Users are still there; the developer isn't.
-  - **$ #N**: on Apple's top-grossing chart for its category, so users already pay. Check it once from the data menu (top right): **Top-grossing → Check**, free, under a minute. New categories are checked automatically.
+  - **$ #N**: on Apple's top-grossing chart for its category, so users already pay. Check it once in **Settings → Top-grossing → Check**, free, under a minute. New categories are checked automatically.
 - **Group cards** show the niche's total unhappy reviews a month, a 12-month trend line of the unhappy share (rising, steady, falling) and how many apps carry each flag.
 - **Results** add three panels from the same model call that tags themes (a few more output tokens, no extra calls except two small grouping calls): **Want to switch** (reviews where people left, cancelled or want an alternative), **What they ask for** (feature requests, grouped) and **Who's asking** (what reviewers say they are, grouped). Plus a **reviews per month** chart with the unhappy share. Runs from before this version don't have these panels.
 
@@ -122,13 +130,13 @@ It's a way to sort, not a verdict. The parts are there so you can disagree with 
 
 **Watchlist.** Click ☆ on a group to watch the niche. The sidebar lists watched niches with their unhappy reviews a month, the change since the previous re-check (↑/↓) and new spiking apps. **Re-check** refreshes their apps' ratings and recent reviews (free). It says "due" after 7 days. To run it on a schedule without the page open, use `npm run watch`, e.g. weekly with cron: `0 9 * * 1 cd /path/to/app-gap-scan && npm run watch`.
 
-**Other countries.** Data menu → **Store country**. Each country keeps its own data (`data/ca/`, `data/gb/`…; the US stays in `data/`). A new country starts empty: click **Collect apps** at the top. Some gaps are local.
+**Other countries.** **Settings → Store country**. Each country keeps its own data (`data/ca/`, `data/gb/`…; the US stays in `data/`). A new country starts empty: click **Collect apps** in Settings. Some gaps are local.
 
-**Groups page.** Each card shows the niche's **Opening** score, its unhappy reviews a month with a 12-month trend, flags, and its apps. **Details** holds the counts, growth and the full market (after **Find all apps in this niche**). Once you pick a card, a bar at the bottom shows what will be analyzed, the time window, a **+ Google Play reviews** switch and **Analyze**. Growth leaves out apps whose rating count Apple reset (a jump of more than half the count in a month).
+**Analyze bar.** On a niche page, the bar at the bottom shows what will be analyzed, the time window, a **+ Google Play reviews** switch and **Analyze**; afterwards the niche opens on the new run. Growth leaves out apps whose rating count Apple reset (a jump of more than half the count in a month).
 
 **On a phone** the app list comes before the chart (**Show chart** below the list), and each page has a one-line tip on how to read it; close it with × and it stays closed.
 
-**Results page.** The niche is the heading, with tags for what the run used (reviews, time window, stores, stars, date, model). The filter bar is hidden there, since it doesn't change a saved run. From the top:
+**Analysis tab.** Tags say what the run used (reviews, time window, stores, stars, date, model). From the top:
 - four headline numbers (unhappy share, want to switch, top problem, apps on a top-grossing chart), with ↑/↓ against the previous run of the same niche
 - **What to build first**: the top 3 shared problems and top 2 requests
 - the themes, with share of reviews and change since the last run (themes are matched by wording, so a few may not line up)
@@ -142,7 +150,7 @@ Tap any number, theme, request, reviewer group or app to read the reviews behind
 
 ## Settings
 
-Edit `src/config.ts`: categories, how many apps get their reviews read, scoring weights, model. Pick the store country in the data menu, or `COUNTRY=ca npm run all` in the terminal.
+Edit `src/config.ts`: categories, how many apps get their reviews read, scoring weights, model. Pick the store country in Settings, or `COUNTRY=ca npm run all` in the terminal.
 
 ## Cost and time
 

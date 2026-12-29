@@ -202,6 +202,66 @@ body.sbmini #watchBox{display:none}
 .monthly .chartbox{position:relative;height:190px}
 #evShade{position:fixed;inset:0;background:rgba(0,0,0,.25)}
 .rhead{min-width:0}
+.navwarn[hidden],.navcnt[hidden]{display:none}
+a.pill{text-decoration:none}
+section.panel>.head h2{font-size:20px;letter-spacing:-.01em;margin:0}
+main{padding-bottom:120px}
+.empty-state{border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center}.empty-state p{margin:0 0 10px;color:var(--sub)}
+.hnrow.on{background:#fff;box-shadow:0 0 0 1px var(--line)}
+/* Sidebar navigation */
+.sbnav{display:flex;flex-direction:column;gap:2px;padding:2px 10px 8px}
+.sbnav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;color:#3f3f46;text-decoration:none;font-size:13.5px;font-weight:500}
+.sbnav a:hover{background:rgba(0,0,0,.04)}.sbnav a.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line);font-weight:600}
+.sbnav svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sbnav a.on svg{color:var(--accent)}.sbnav span{flex:1}
+.navcnt{font-style:normal;font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:0 6px;background:#fff}
+.navwarn{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:999px;width:16px;height:16px;display:grid;place-items:center}
+body.sbmini .sbnav span,body.sbmini .navcnt{display:none}body.sbmini .sbnav{padding:2px 8px}body.sbmini .sbnav a{justify-content:center;padding:8px 0}
+.crlabel{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);flex:none;cursor:help}
+@media (max-width:640px){.crlabel{display:none}}
+/* Discover: niches as rows */
+.nlist{width:100%;border-collapse:collapse}.nlist th{font-size:12px;color:var(--sub);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.nlist td{padding:10px 8px;border-bottom:1px solid #f4f4f5;vertical-align:middle}.nlist tr.row{cursor:pointer}.nlist tr.row:hover td{background:#fafafa}
+.nlist .nn{display:flex;align-items:center;gap:10px;min-width:0}.nlist .nn b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nlist .nsub{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.nlist .nsub .tag{margin-left:0}
+.nlist .an{font-size:12px;color:var(--sub);white-space:nowrap}.nlist .st{color:var(--accent);font-size:15px}
+.nlist td.tr svg{vertical-align:middle}.nlist td.tr span{font-size:12px;color:var(--sub);margin-left:6px}
+@media (max-width:820px){.nlist .hide-md{display:none}}
+/* Niche page */
+.nhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.ntitle{display:flex;align-items:center;gap:12px;min-width:0}.ntitle h2{font-size:22px;letter-spacing:-.01em;margin:0}.ntitle .sub{margin:2px 0 0}
+.mono.big{width:40px;height:40px;border-radius:11px;font-size:14px}
+.ntabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0 14px;overflow-x:auto}
+.ntabs button{font:inherit;font-size:14px;font-weight:500;background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);padding:8px 12px;cursor:pointer;margin-bottom:-1px;white-space:nowrap;border-radius:0}
+.ntabs button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}.ntabs em{font-style:normal;font-size:11px;color:var(--sub);margin-left:3px}
+.nsec[hidden]{display:none}
+.ovgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ovgrid .kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}.ovgrid .kpi b{display:block;font-size:22px;letter-spacing:-.02em}.ovgrid .kpi span{display:block;font-size:12px;color:var(--sub)}
+.ovgrid .kpi svg{margin-top:4px}
+.parts{display:flex;flex-direction:column;gap:5px;margin-top:6px}.parts div{display:grid;grid-template-columns:92px 1fr 26px;align-items:center;gap:6px;font-size:11.5px;color:var(--sub)}
+.parts i{display:block;height:5px;border-radius:3px;background:#f1f1f3;overflow:hidden}.parts i b{display:block;height:100%;background:var(--accent);font-size:0}
+.mkt{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13px}
+.mkt b{font-weight:600}.mkt .warn{color:#9a3412}.mkt button{margin-left:auto}
+.ovapps{width:100%;border-collapse:collapse;font-size:13.5px}.ovapps th{font-size:12px;color:var(--sub);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.ovapps td{padding:8px;border-bottom:1px solid #f4f4f5;vertical-align:middle}.ovapps td:first-child{width:28px}
+.ovapps tr.out td{color:#a1a1aa}.ovapps tr.out .tag{opacity:.7}.ovapps .dev{font-size:12px;color:var(--sub)}
+.ovapps label{display:flex;align-items:center;cursor:pointer}
+/* History */
+.hist{width:100%;border-collapse:collapse;font-size:13.5px}.hist th{font-size:12px;color:var(--sub);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.hist td{padding:9px 8px;border-bottom:1px solid #f4f4f5}.hist tr.row{cursor:pointer}.hist tr.row:hover td{background:#fafafa}.hist tr.on td{background:#fffaf6}
+.hist .vw{font-size:11px;font-weight:600;color:var(--accent)}
+/* Watchlist + Settings */
+.wlist{display:flex;flex-direction:column;gap:8px}
+.witem{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.witem .alert{font-size:10.5px;font-weight:700;color:#fff;background:#dc2626;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.witem:hover{border-color:#d4d4d8}.witem .wn{font-weight:600}.witem .ws{font-size:12px;color:var(--sub);margin-top:2px}
+.witem .wr{text-align:right;font-size:13px;white-space:nowrap}.witem .wr b.up{color:#b91c1c}.witem .wr b.down{color:#15803d}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:14px}
+.setcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px}.setcard h3{margin:0 0 2px;font-size:15px}.setcard>p.muted{margin:0 0 10px;font-size:12.5px}
+.setcard .field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);margin:8px 0}.setcard .field input,.setcard .field select{font:inherit;font-size:14px;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff}
+.setcard .mrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #f4f4f5}.setcard .mrow:first-child{border-top:0;padding-top:2px}
+.mnow{margin:0 0 4px;font-size:13px}
+@media (max-width:820px){.ovgrid{grid-template-columns:1fr 1fr}}
 .rtags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.rtags span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:#3f3f46;background:#fff;white-space:nowrap}
 .rtags span.acc{border-color:#f3c9b0;background:#fdf3ec;color:#9a3412}
 #resultsTitle{font-size:20px;letter-spacing:-.01em}
@@ -242,15 +302,17 @@ body.sbmini #watchBox{display:none}
 .rev .note2{font-size:12px;color:#9a3412;margin-top:4px}
 #evShade{z-index:59}
 .tip{position:fixed;z-index:70;max-width:min(320px,90vw);background:var(--ink);color:#fff;font-size:12.5px;line-height:1.45;padding:8px 10px;border-radius:8px;white-space:pre-line;box-shadow:0 6px 20px rgba(0,0,0,.2)}
-/* Results: no page title or filter bar (they don't apply to a saved run); the data pill stays on the right. */
-body[data-tab="results"] .criteria,body[data-tab="results"] .titlebox{display:none}
-body[data-tab="results"] .hright{margin-left:auto}
-@media (min-width:1101px){body[data-tab="results"] header{display:none}}
-/* Results read as a page, not a box: white page, no frame around the content. */
-body[data-tab="results"]{background:#fff}
-body[data-tab="results"] section[data-panel="results"]{background:none;border:0;border-radius:0;padding:4px 8px 0;margin-top:0}
-body[data-tab="results"] #sidebar{background:#fafafa}
-@media (max-width:640px){body[data-tab="results"] section[data-panel="results"]{padding:0;margin-top:10px}}
+/* Pages. Filters show only where they apply (Discover, Apps). The other pages have their own heading,
+   so the page title goes; on wide screens the whole header row goes (the sidebar is the navigation). */
+body:not([data-tab="discover"]):not([data-tab="filter"]) .criteria,
+body:not([data-tab="discover"]):not([data-tab="filter"]) .titlebox{display:none}
+body:not([data-tab="discover"]):not([data-tab="filter"]) .hright{margin-left:auto}
+@media (min-width:1101px){body:not([data-tab="discover"]):not([data-tab="filter"]) header{display:none}}
+/* Pages read as pages, not boxes: white page, no frame around the content. */
+body{background:#fff}
+section.panel{background:none;border:0;border-radius:0;padding:4px 4px 0;margin-top:14px}
+#sidebar{background:#fafafa}
+@media (max-width:640px){section.panel{padding:0}}
 @media (max-width:820px){#resBody .kpis{grid-template-columns:1fr 1fr}#results .ex2{max-width:62vw}}
 @media (max-width:640px){
   #title{font-size:16px;line-height:1.25}
@@ -411,49 +473,37 @@ section.panel{margin-top:12px}
 }
 </style></head>
 <body>
-<aside id="sidebar" aria-label="Past runs">
+<aside id="sidebar" aria-label="Navigation">
   <div class="sbhead"><span class="sblogo" title="App Gap Scan: finds the missing piece in an app's stars"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#18181b"/><g transform="translate(3.1 4.9)"><polygon fill="#fff" points="12,2.4 14.35,8.76 15.8,13.24 17.64,19.77 12,16 6.36,19.77 8.2,13.24 2.87,9.03 9.65,8.76"/><polygon fill="#e8743b" points="16.16,8.17 22.94,8.44 17.61,12.65"/></g></svg></span><span class="sbtitle"><b>App <em>Gap</em> Scan</b></span>
     <button class="sbbtn keep" id="sbMini" title="Collapse">«</button><button class="sbbtn sbclose keep" id="sbClose" aria-label="Close">×</button></div>
+  <nav class="sbnav" id="sbNav" aria-label="Main">
+    <a href="#discover" data-nav="discover"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6M11 8v6"/></svg><span>Discover</span></a>
+    <a href="#apps" data-nav="filter"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span>Apps</span></a>
+    <a href="#watch" data-nav="watch"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Watchlist</span><em class="navcnt" id="navWatch" hidden></em></a>
+    <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span><em class="navwarn" id="navSettings" hidden>!</em></a>
+  </nav>
   <div class="sblabel" id="watchLabel">Watching<button id="watchBtn" class="keep" hidden></button></div>
   <div id="watchBox"></div>
-  <div class="sblabel">Past runs<small id="sbCount"></small></div>
+  <div class="sblabel">Analyzed niches<small id="sbCount"></small></div>
   <div id="histList"></div>
   <div class="sbgrip" id="sbGrip" title="Drag to resize · double-click to reset"></div>
 </aside>
 <div class="sbshade" id="sbShade" hidden></div>
 <main>
 <header>
-  <button class="sbopen keep" id="sbOpen" aria-label="Past runs">☰</button>
+  <button class="sbopen keep" id="sbOpen" aria-label="Menu">☰</button>
   <div class="titlebox"><h1 id="title">Where are many users unhappy?</h1>
     <div class="sub"><span id="summary">Loading… · </span>
-      <span class="dd"><button class="mchip keep" data-pop="popModel" id="modelChip">Model</button>
-        <div class="pop" id="popModel" hidden>
-          <div class="ptitle">Model for sorting apps and reading reviews</div>
-          <label class="field">Provider <select id="llmProvider"></select></label>
-          <label class="field">Model <input id="llmModel" list="llmModels" placeholder="e.g. claude-sonnet-5-6"><datalist id="llmModels"></datalist></label>
-          <label class="field">API key <input id="llmKey" type="password" autocomplete="off" placeholder="Optional: paste a key"></label>
-          <p class="note" id="llmKeyNote"></p>
-          <div class="prow"><button id="llmSave" class="small">Save</button><button id="llmTest" class="ghost small">Test</button><span class="muted" id="llmMsg"></span></div>
-        </div></span></div></div>
+</div></div>
   <div class="hright">
     <div class="dd">
-      <button class="pill keep" id="dataPill" aria-haspopup="true"><i class="dot" id="dataDot"></i><span id="dataPillText">Data</span><span class="caret">▾</span></button>
-      <div class="pop right" id="dataMenu" hidden>
-        <div class="mrow"><div><b>Recent reviews</b><div class="muted" id="recentInfo"></div></div>
-          <button class="ghost small" id="recentBtn">Re-check</button></div>
-        <div class="mrow"><div><b>Store country</b><div class="muted">Each country has its own data</div></div>
-          <span class="country"><select id="countrySel" class="keep"></select></span></div>
-        <div class="mrow"><div><b>Top-grossing</b><div class="muted" id="grossInfo"></div></div>
-          <button class="ghost small" id="grossBtn">Check</button></div>
-        <div class="mrow last"><div class="muted">Everything on one page</div>
-          <button class="ghost small keep" onclick="window.open('/report','_blank')">Open report</button></div>
-      </div>
+      <a class="pill keep" id="dataPill" href="#settings"><i class="dot" id="dataDot"></i><span id="dataPillText">Data</span></a>
     </div>
   </div>
 </header>
 <div class="logpop" id="logpop" hidden><div class="lp-head"><b id="jobName">Log</b><span class="x2" id="closeLog" title="Close">×</span></div><pre id="log"></pre></div>
 
-<div class="criteria">
+<div class="criteria"><span class="crlabel" title="These filters decide which apps count, so they change the niches, their scores and what Analyze reads.">Filters</span>
   <div class="sentence" id="sentence">
     <span id="scopeAI" class="allcats" hidden title="Search covers every category">All categories</span><span id="scopeAll">
     <span class="dd"><button class="tok" data-pop="popScope" id="tokScope"></button>
@@ -485,11 +535,11 @@ section.panel{margin-top:12px}
 </div>
 
 <section class="panel" data-panel="filter">
-  <p class="howto" data-howto="filter" hidden><span>Each dot is an app; the list ranks them by unhappy reviews a month. Narrow it with the filter above, then group the apps by niche.</span><button class="keep" aria-label="Hide this tip">×</button></p>
+  <p class="howto" data-howto="filter" hidden><span>Every app that passes your filters: each dot is an app, the list ranks them by unhappy reviews a month. Discover groups the same apps into niches.</span><button class="keep" aria-label="Hide this tip">×</button></p>
   <div class="split">
     <div class="chartcol"><button class="ghost small charttoggle keep" id="chartToggle">Show chart</button><div class="chartfold"><div class="chartbox"><canvas id="chart"></canvas></div><p class="note" id="chartNote"></p></div></div>
     <div class="listcol">
-      <div class="head listhead"><b id="passCount"></b><button class="small" id="groupBtn">Group by niche →</button></div>
+      <div class="head listhead"><b id="passCount"></b><button class="small" id="groupBtn">See niches →</button></div>
       <div class="flagchips" id="flagChips"></div>
       <div class="list"><table><thead><tr><th>#</th><th>App</th><th class="n sortable" data-sort="ratings">Ratings</th><th class="n sortable" data-sort="share" id="sigHead"></th><th class="n sortable" data-sort="rate" id="rateHead" title="Reviews with the chosen stars per month, from each app's recent reviews"></th></tr></thead><tbody id="ranked"></tbody></table></div>
       <p class="note">“/ mo” = reviews with the chosen stars per month (~ = estimated from a few days of reviews). Click a column to sort. Hover or tap an app for how far back its reviews go.</p>
@@ -497,24 +547,35 @@ section.panel{margin-top:12px}
   </div>
 </section>
 
-<section class="panel" data-panel="jobs">
-  <p class="howto" data-howto="jobs" hidden><span>Each card is a niche. “Opening” scores how promising it looks (tap it for why). Pick a card, keep the apps you want, then Analyze.</span><button class="keep" aria-label="Hide this tip">×</button></p>
-  <div class="head"><div><div class="titlerow"><a class="back" data-go="filter">← All apps</a><h2>Groups by niche</h2></div>
-    <p class="sub" id="jobsSub">The model removes companion apps (banks, gyms, visa apps…) and groups real products by the job they do.</p></div>
-    <div class="hbtns"><button class="ghost small" id="labelNew" hidden></button><button class="ghost small" id="fillAll" hidden></button></div></div>
-  <div class="gopts"><span class="gsort">Sort groups <select id="groupSort" class="keep"><option value="open">Best openings</option><option value="unhappy">Most unhappy users</option></select></span></div>
-  <div id="groups" class="groups"></div>
+<section class="panel" data-panel="discover">
+  <p class="howto" data-howto="discover" hidden><span>Niches ranked by how promising they look, built from the apps that pass your filters. Click one to see everything about it and analyze it.</span><button class="keep" aria-label="Hide this tip">×</button></p>
+  <div class="head"><div><h2>Niches</h2><p class="sub" id="jobsSub"></p></div>
+    <div class="hbtns"><span class="gsort">Sort <select id="groupSort" class="keep"><option value="open">Best openings</option><option value="unhappy">Most unhappy users</option></select></span><button class="ghost small" id="labelNew" hidden></button><button class="ghost small" id="fillAll" hidden></button></div></div>
+  <div id="groups"></div>
   <p class="note" id="companions"></p>
-  <p class="note" id="chosenApps"></p>
 </section>
 
-<section class="panel" data-panel="results" id="resultsBox">
-  <p class="howto" data-howto="results" hidden><span>What users say in this niche, counted from real reviews. Tap any number, theme or app to read the reviews behind it.</span><button class="keep" aria-label="Hide this tip">×</button></p>
-  <div class="head"><div class="rhead"><div class="titlerow"><a class="back" data-go="jobs">← Groups</a><h2 id="resultsTitle">Results</h2></div>
-      <div class="rtags" id="runTags"></div><p class="sub" id="resultsSub"></p></div>
-    <div class="hbtns"><button class="ghost small keep" id="resWatch" hidden></button><button class="ghost small" id="briefBtn" hidden title="One clean page for this niche: findings, chart and what to build. Share it or save as PDF.">Niche brief ↗</button></div></div>
-  <p class="muted" id="noResults">No results yet. Group by niche, pick a group, then analyze it.</p>
-  <div id="resBody" hidden>
+<section class="panel" data-panel="niche" id="resultsBox">
+  <div class="nhead">
+    <div class="ntitle"><span class="mono big" id="nicheMono"></span><div><h2 id="nicheTitle">Niche</h2><p class="sub" id="nicheSub"></p></div></div>
+    <div class="hbtns"><span class="opp" id="nicheOpp"></span><button class="ghost small keep" id="resWatch"></button><button class="ghost small" id="briefBtn" hidden title="One clean page for this niche: findings, chart and what to build. Share it or save as PDF.">Brief ↗</button></div>
+  </div>
+  <div class="ntabs" id="nicheTabs" role="tablist"><button data-sec="overview" role="tab">Overview</button><button data-sec="analysis" role="tab">Analysis</button><button data-sec="history" role="tab">History <em id="histCount"></em></button></div>
+
+  <div class="nsec" data-sec="overview">
+    <p class="howto" data-howto="niche" hidden><span>Everything about this niche. Tick the apps to read, then Analyze at the bottom. Tap the Opening score for why it's ranked where it is.</span><button class="keep" aria-label="Hide this tip">×</button></p>
+    <div class="ovgrid" id="ovStats"></div>
+    <div id="ovMarket"></div>
+    <h3 class="sec">Apps in this niche <span class="hint" id="ovAppsHint"></span></h3>
+    <div class="tablewrap"><table class="ovapps"><thead><tr><th></th><th>App</th><th class="n">Ratings</th><th class="n" id="ovShareHead"></th><th class="n" id="ovRateHead"></th></tr></thead><tbody id="ovApps"></tbody></table></div>
+    <p class="note" id="ovFilterNote"></p>
+  </div>
+
+  <div class="nsec" data-sec="analysis">
+    <p class="howto" data-howto="results" hidden><span>What users say in this niche, counted from real reviews. Tap any number, theme or app to read the reviews behind it.</span><button class="keep" aria-label="Hide this tip">×</button></p>
+    <div class="rtags" id="runTags"></div><p class="sub" id="resultsSub"></p>
+    <p class="muted" id="noResults">Not analyzed yet. Tick apps in Overview, then Analyze.</p>
+    <div id="resBody" hidden>
     <div class="kpis" id="kpis"></div>
     <p class="cmpnote" id="cmpNote" hidden></p>
     <div class="buildbox" id="buildBox" hidden><h3>What to build first</h3><ol class="build" id="buildList"></ol></div>
@@ -524,6 +585,40 @@ section.panel{margin-top:12px}
     <div id="matrixBox" hidden><h3 class="sec">Where each app falls short</h3><p class="note">Share of each app's reviews that mention the theme. The darkest cell in a column is that app's weakest spot. Tap an app for its reviews.</p><div class="tablewrap"><table class="matrix" id="matrix"></table></div></div>
     <div class="monthly" id="monthlyBox" hidden><h3 class="sec" id="monthlyTitle"></h3><div class="chartbox"><canvas id="monthlyChart"></canvas></div><p class="note" id="monthlyNote"></p></div>
     <div class="nextbar" id="nextBar"></div>
+  </div>
+  </div>
+
+  <div class="nsec" data-sec="history">
+    <div id="nicheHistory"></div>
+  </div>
+</section>
+
+<section class="panel" data-panel="watch">
+  <div class="head"><div><h2>Watchlist</h2><p class="sub" id="watchSub"></p></div><div class="hbtns"><button class="ghost small" id="watchCheck2">Re-check now</button></div></div>
+  <div id="watchPage"></div>
+</section>
+
+<section class="panel" data-panel="settings">
+  <div class="head"><div><h2>Settings</h2><p class="sub">Your model, store and data. Everything here is free except the model calls.</p></div></div>
+  <div class="setgrid">
+    <div class="setcard"><h3>Model</h3><p class="muted">Labels each app's niche and reads reviews in Analyze.</p><div id="modelBox"><p class="mnow"><b id="modelChip">Model</b></p>
+          <label class="field">Provider <select id="llmProvider"></select></label>
+          <label class="field">Model <input id="llmModel" list="llmModels" placeholder="e.g. claude-sonnet-5-6"><datalist id="llmModels"></datalist></label>
+          <label class="field">API key <input id="llmKey" type="password" autocomplete="off" placeholder="Optional: paste a key"></label>
+          <p class="note" id="llmKeyNote"></p>
+          <div class="prow"><button id="llmSave" class="small">Save</button><button id="llmTest" class="ghost small">Test</button><span class="muted" id="llmMsg"></span></div>
+        </div></div>
+    <div class="setcard"><h3>Store country</h3><p class="muted">Each country keeps its own apps and runs.</p><span class="country"><select id="countrySel" class="keep"></select></span><div id="collectBox"></div></div>
+    <div class="setcard"><h3>Data</h3><div id="dataBox">
+        <div class="mrow"><div><b>Recent reviews</b><div class="muted" id="recentInfo"></div></div>
+          <button class="ghost small" id="recentBtn">Re-check</button></div>
+        <div class="mrow"><div><b>Top-grossing</b><div class="muted" id="grossInfo"></div></div>
+          <button class="ghost small" id="grossBtn">Check</button></div>
+        <div class="mrow"><div><b>Niches</b><div class="muted" id="nicheInfo"></div></div>
+          <button class="ghost small" id="labelNew2" hidden></button></div>
+        <div class="mrow last"><div><b>Report</b><div class="muted">Every analyzed group on one page</div></div>
+          <button class="ghost small keep" onclick="window.open('/report','_blank')">Open report</button></div>
+      </div></div>
   </div>
 </section>
 <div class="drawer" id="evid" hidden role="dialog" aria-labelledby="evTitle"><div class="dhead"><div><b id="evTitle"></b><div class="muted" id="evSub"></div></div><button class="sbbtn keep" id="evClose" aria-label="Close">×</button></div><div id="evList"></div></div>
@@ -556,23 +651,46 @@ const fmtK = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" :
 const WINDOWS = [30, 90, 180, 365], WIN_MIN = 10;
 let win = 0;
 let query = "", stars = [1, 2], progressText = "", failedStep = null, S, chart, signal, cats, chosen = null, picked = new Set(), busy = null;
-let tab = { filter: "filter", jobs: "jobs", reviews: "jobs", results: "results" }[(location.hash || "#filter").slice(1)] || "filter";
+// Pages: discover (home), filter (shown as "Apps"), niche (one niche: overview / analysis / history), watch, settings.
+let tab = "discover", nicheJob = null, nicheSec = "overview", viewRun = null, viewRunId = null;
+function parseHash() {
+  const h = location.hash.slice(1) || "discover";
+  if (h.startsWith("niche/")) {
+    const [, job, sec, runId] = h.split("/").map((x) => decodeURIComponent(x || ""));
+    return { tab: "niche", job, sec: ["overview", "analysis", "history"].includes(sec) ? sec : "overview", runId: runId || null };
+  }
+  // Older links: #filter, #jobs, #results.
+  return { tab: { discover: "discover", apps: "filter", filter: "filter", jobs: "discover", reviews: "discover", results: "results", watch: "watch", settings: "settings" }[h] || "discover" };
+}
+const nicheHash = () => `niche/${encodeURIComponent(nicheJob)}/${nicheSec}${nicheSec === "analysis" && viewRunId ? "/" + encodeURIComponent(viewRunId) : ""}`;
 const closePops = () => document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
 
-function show(name) {
-  const next = name === "reviews" ? "jobs" : name;
-  if (location.hash.slice(1) !== next) history.pushState(null, "", "#" + next);
-  tab = next;
+function show(name, o = {}) {
+  // Old "results" link: the niche of the current analysis.
+  if (name === "results") { const r = (S?.results || [])[0]; if (!r) name = "discover"; else { name = "niche"; o = { job: r.job, sec: "analysis", runId: r.runId }; } }
+  if (name === "jobs" || name === "reviews") name = "discover";
+  tab = name;
+  if (tab === "niche") {
+    if (o.job && o.job !== nicheJob) { nicheJob = o.job; viewRunId = null; viewRun = null; }
+    nicheSec = o.sec || nicheSec || "overview";
+    if (o.runId !== undefined) viewRunId = o.runId;
+  }
+  const hash = tab === "niche" ? nicheHash() : tab === "filter" ? "apps" : tab;
+  if (!o.fromHash && location.hash.slice(1) !== hash) history.pushState(null, "", "#" + hash);
   document.body.dataset.tab = tab;
   document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.dataset.panel !== tab));
+  document.querySelectorAll(".sbnav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === tab));
   if (tab === "filter" && chart) chart.resize();
-  // The open run is highlighted only while its results are on screen.
-  const cur = (S && S.results || [])[0];
-  document.querySelectorAll(".hrun").forEach((b) => b.classList.toggle("on", tab === "results" && !!cur && b.dataset.run === cur.runId));
-  window.scrollTo({ top: 0 });
-  if (S) tabStatus();
+  if (!o.keepScroll) window.scrollTo({ top: 0 });
+  if (!S) return;
+  if (tab === "discover" || tab === "filter") renderSentence();
+  if (tab === "niche") enterNiche();
+  else if (tab === "watch") renderWatchPage();
+  else if (tab === "settings") renderSettings();
+  renderHistory();
+  tabStatus();
 }
-// Groups are built live from the apps that pass the filter: every app's niche was labelled once by the model.
+const openNiche = (job, sec = "overview", runId) => show("niche", { job, sec, runId });// Groups are built live from the apps that pass the filter: every app's niche was labelled once by the model.
 let lastPass = [], showAllGroups = false;
 // Best openings: one 0–100 score per niche from what the app measures. Each part is 0–1:
 //   demand 40%  unhappy reviews a month in the niche (log scale: ~1,000/mo = full)
@@ -725,21 +843,24 @@ function tabStatus() {
   try { const o = opts(); localStorage.setItem("gapscan.filter", JSON.stringify({ signal: o.signal, bandsV: BANDS_VERSION, bandLo, bandHi, maxStars: o.maxStars, minLowShare: o.minLowShare, stars: o.stars, query: o.query, win })); } catch {}
   const r = (S.results || [])[0], prog = progressText || "Running…", G = liveGroups(), N = S.niches;
   // Bottom bar: only on the groups page (Analyze), or anywhere while a job runs or after one failed.
-  const nx0 = nextAction(), analyzing = tab === "jobs" && !busy && !failedStep && !nx0.disabled && nx0.run === analyze;
+  const nx0 = nextAction(), analyzing = tab === "niche" && nicheSec !== "history" && !busy && !failedStep && !nx0.disabled && nx0.run === analyze;
   // Bottom bar: on the groups page once there's something to do (a picked group → Analyze, or labelling),
   // or anywhere while a job runs or after one failed. No disabled "pick a group" button.
-  $("actionbar").hidden = !((tab === "jobs" && !nx0.disabled) || busy || failedStep);
+  $("actionbar").hidden = !(((tab === "discover" || tab === "filter") && !nx0.disabled && nx0.run !== analyze) || analyzing || busy || failedStep);
   $("actionbar").classList.toggle("analyze", analyzing);
   if (analyzing) {
-    const g = liveGroups().groups.find((x) => x.job === chosen), names = g ? g.apps.filter((a) => picked.has(a.id)).map((a) => a.name.split(/[:\-–|]/)[0].trim()) : [];
+    const names = nicheApps(chosen).filter((a) => picked.has(a.id)).map((a) => a.name.split(/[:\-–|]/)[0].trim());
     $("actWhat").textContent = `${chosen.charAt(0).toUpperCase() + chosen.slice(1)}: ${names.join(", ")}`;
+    $("winAnalyze").textContent = signal === "recent" && win ? `Reviews from the last ${winText()}` : "Each app's recent reviews";
   }
   // "Group by niche" above the table.
   const gb = $("groupBtn");
-  gb.textContent = !N.labelled ? "Group by niche →" : `See ${G.groups.length} group${G.groups.length === 1 ? "" : "s"} →`;
+  gb.textContent = !N.labelled ? "Label niches →" : `See ${G.groups.length} niche${G.groups.length === 1 ? "" : "s"} →`;
   gb.title = !N.labelled ? `First time: ${S.llm.label || "the model"} labels each app's niche once (${fmt(N.missing)} apps)` : "";
   gb.disabled = !!busy;
-  $("briefBtn").hidden = !r?.runId;
+  $("briefBtn").hidden = !curRun()?.runId;
+  $("navWatch").hidden = !S.watch.niches.length; $("navWatch").textContent = S.watch.niches.length;
+  $("navSettings").hidden = S.llm.ready && S.apps.length > 0; $("navSettings").title = !S.apps.length ? "No data yet" : "No model set up";
   const btn = $("nextBtn"), next = nextAction();
   $("nextText").textContent = busy ? prog : next.label;
   $("nextCap").textContent = busy ? "" : next.cap || "";
@@ -759,25 +880,27 @@ function nextAction() {
     return { label: "Label niches (one time) →", cap: `${fmt(N.missing)} apps · then groups update live`,
       title: `${S.llm.label} reads each app's name and description once and names its niche`, run: labelNiches };
   }
-  if (!chosen || !picked.size) return { label: "Pick a group ↑", cap: "click a group above", disabled: true };
+  if (tab !== "niche" || !chosen || !picked.size) return { label: "Open a niche", cap: "", disabled: true };
   if (!ready) return needModel;
   return { label: `Analyze ${picked.size} app${picked.size === 1 ? "" : "s"} →`,
     cap: m === "loved" ? "finds what users love" : m === "mixed" ? "finds what users love and hate" : "finds what users complain about",
     title: `Reads recent reviews; ${S.llm.label} labels them; code counts`, run: analyze };
 }
-function labelNiches() { run("/api/label", {}, { step: "jobs", then: "jobs" }); }
+function labelNiches() { run("/api/label", {}, { step: "discover", then: "discover" }); }
 function groupClick() {
   if (busy) return;
-  if (S.niches.labelled) return show("jobs");
+  if (S.niches.labelled) return show("discover");
   if (!S.llm.ready) return openModel();
   labelNiches();
 }
-function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked], stars: signal === "recent" ? stars : [1, 2], days: signal === "recent" && win ? win : undefined, play: $("withPlay").checked }, { step: "reviews", then: "results" }); }
-function openModel() { closePops(); $("popModel").hidden = false; renderModel(); }
+// After an analysis: open its niche on the new run.
+const afterAnalyze = (job) => () => { viewRun = null; openNiche(job, "analysis", (S.results || [])[0]?.runId || null); };
+function analyze() { run("/api/analyze", { job: chosen, appIds: [...picked], stars: signal === "recent" ? stars : [1, 2], days: signal === "recent" && win ? win : undefined, play: $("withPlay").checked }, { step: "niche", then: afterAnalyze(chosen) }); }
+function openModel() { closePops(); show("settings"); }
 
 function renderModel() {
   const L = S.llm, chip = $("modelChip");
-  chip.textContent = L.ready ? `${L.label} · ${L.model}` : "Set up a model";
+  chip.textContent = L.ready ? `Using ${L.label} · ${L.model}` : "No model set up yet";
   chip.classList.toggle("warn", !L.ready);
   const sel = $("llmProvider");
   if (!sel.options.length || sel.dataset.v !== L.provider) {
@@ -798,8 +921,7 @@ function renderModel() {
 async function load() {
   S = await (await fetch("/api/state")).json();
   // The app count lives in the data pill; the sub line only speaks up when there's no data.
-  $("summary").innerHTML = S.apps.length ? "" : `No data yet for ${esc((COUNTRIES.find(([c]) => c === S.country) || [0, S.country.toUpperCase()])[1])}. <button class="linkbtn keep" id="collectBtn">Collect apps</button> (top charts of your categories, then their recent reviews; free, ~10 min) · `;
-  if ($("collectBtn")) $("collectBtn").onclick = () => run("/api/collect", { recent: true }, { step: "filter" });
+  $("summary").innerHTML = S.apps.length ? "" : `No data yet for ${esc((COUNTRIES.find(([c]) => c === S.country) || [0, S.country.toUpperCase()])[1])}. <a href="#settings">Collect apps in Settings</a>`;
   renderCountry(); renderWatch();
   renderModel();
   renderRecentInfo();
@@ -824,7 +946,8 @@ async function load() {
   }
   cats = new Set(S.categories);
   if (signal === "recent" && !S.recent.checked) signal = "stars";
-  renderControls(); filter(); renderGroups(); renderResults(); tabStatus();
+  renderControls(); filter(); renderGroups(); renderHistory(); tabStatus();
+  if (tab === "niche") enterNiche(); else if (tab === "watch") renderWatchPage(); else if (tab === "settings") renderSettings();
 }
 
 function renderControls() {
@@ -840,7 +963,7 @@ function renderControls() {
   document.querySelectorAll("#winPick button").forEach((b) => b.classList.toggle("on", +b.dataset.w === win));
   $("histNote").hidden = signal !== "recent" || isLowOnly() || S.recent.withHist > 0;
   const m = signal === "recent" ? moodOf() : "unhappy";
-  $("title").innerHTML = m === "loved" ? "What do users love?" : m === "mixed" ? "What do users say?" : `Where are <span class="rfull">many </span>users unhappy?`;
+  $("title").innerHTML = tab === "filter" ? "Apps" : m === "loved" ? "What do users love?" : m === "mixed" ? "What do users say?" : `Where are <span class="rfull">many </span>users unhappy?`;
   const others = S.allCategories.filter((c) => !cats.has(c));
   $("catChips").innerHTML = S.categories.map((c) => `<span class="chip">${esc(c)}<button class="x" data-rm="${esc(c)}" title="Remove ${esc(c)}" aria-label="Remove ${esc(c)}">×</button></span>`).join("")
     + `<span class="chip add" id="addCat">+ Add category</span>`
@@ -957,7 +1080,6 @@ function highlight(id) {
 
 // Per group: unhappy reviews a month, the 12-month trend, and how many apps carry each flag.
 const unhappyWord = () => (stars.every((x) => x <= 2) ? "unhappy" : stars.every((x) => x >= 4) ? "happy" : starLabel());
-let openDetails = new Set();
 function groupSignals(g) {
   if (signal !== "recent") return "";
   const rates = g.apps.map((a) => perMonth(a)).filter(Boolean), total = rates.reduce((n, r) => n + r.v, 0);
@@ -980,71 +1102,152 @@ function growthLine(g) {
   return `<div class="growth" title="From the rating counts saved at each check. ${known.length} of ${g.apps.length} apps have 2+ checks 14+ days apart.">Growth: <b class="${total < 0 ? "neg" : ""}">${total >= 0 ? "+" : ""}${fmtK(Math.abs(total)) === "0" ? total : (total < 0 ? "-" : "") + fmtK(Math.abs(total))}</b> ratings/mo${base ? ` (${total >= 0 ? "+" : ""}${(100 * total / base).toFixed(1)}%)` : ""}${reset.length ? ` · ${reset.length} app${reset.length === 1 ? "" : "s"} left out (rating count reset)` : ""}</div>`;
 }
 
+// ---------- Discover: niches ranked ----------
 function renderGroups() {
   const { groups: gs, companions, unlabelled } = liveGroups(), N = S.niches;
-  // A filter change can make the picked group disappear.
-  if (chosen && !gs.some((g) => g.job === chosen)) { chosen = null; picked = new Set(); }
-  const top = showAllGroups ? gs : gs.slice(0, 24);
-  const card = (g) => {
-    const M = S.markets?.[g.job], m = M?.stats, title = g.job.charAt(0).toUpperCase() + g.job.slice(1);
-    const shown = expanded.has(g.job) ? g.apps : g.apps.slice(0, 6);
-    const stats = m ? `<div class="stats">
-        <span><b>${fmt(m.apps)}</b> apps in the market (${fmt(m.checked)} with reviews)</span><span><b>${fmtK(m.demand)}</b> ratings in total</span>
-        <span>typical app: <b>${m.typical != null ? pct(m.typical) : "–"}</b> 1–2★</span><span>best app: <b>${m.best ? pct(m.best.share) : "–"}</b> 1–2★</span>
-        ${m.best ? `<span class="wide">best: ${esc(m.best.name)}</span>` : ""}
-        ${m.big.length ? `<span class="wide">⚠ big players: ${esc(m.big.slice(0, 3).join(", "))}</span>` : ""}</div>` : "";
-    return `<div class="g ${chosen === g.job ? "on" : ""}" data-job="${esc(g.job)}">
-      <div class="ghead"><h3>${esc(title)}</h3>${signal === "recent" ? `<span class="opp ${g.open.score >= 60 ? "" : g.open.score >= 40 ? "mid" : "low"}" title="Opening score: how promising this niche looks (0–100)\n${esc(g.open.tip)}">Opening ${g.open.score}</span>` : ""}<button class="star keep ${S.watch.niches.includes(g.job) ? "on" : ""}" data-watch="${esc(g.job)}" title="${S.watch.niches.includes(g.job) ? "Stop watching" : "Watch this niche: re-check it weekly and see what changed"}">${S.watch.niches.includes(g.job) ? "★" : "☆"}</button></div>
-      ${groupSignals(g)}
-      ${shown.map((a) => `<label><input type="checkbox" data-id="${a.id}" ${chosen === g.job && picked.has(a.id) ? "checked" : ""}> <span class="nm">${esc(a.name)}${a.big ? '<span class="bigtag">BIG</span>' : ""}</span>
-        <span class="m">${share(a) != null ? pct(share(a)) + " " + starLabel() : a.rating.toFixed(1) + "★"}</span></label>`).join("")}
-      ${g.apps.length > 6 ? `<button class="more" data-more="${esc(g.job)}">${expanded.has(g.job) ? "Show fewer" : `+ ${g.apps.length - 6} more`}</button>` : ""}
-      <details class="gmore" ${openDetails.has(g.job) ? "open" : ""} data-det="${esc(g.job)}"><summary>Details</summary>
-        <div class="meta">${g.apps.length} app${g.apps.length > 1 ? "s" : ""} pass your filter · ${fmtK(g.apps.reduce((n, a) => n + a.ratingCount, 0))} ratings${M ? ` · niche scanned ${ago(M.at)}` : ""}</div>
-        ${growthLine(g)}
-        ${stats || `<p class="meta">Only the apps that pass your filter are shown. Find all apps in this niche to see the whole market and its best competitor.</p>`}
-        ${M ? "" : `<button class="ghost small fill" data-fill="${esc(g.job)}" title="Searches the App Store for “${esc(g.job)}”, keeps the apps that do this job, checks their reviews. ~1 min.">Find all apps in this niche</button>`}
-      </details>
-    </div>`;
+  const top = showAllGroups ? gs : gs.slice(0, 40);
+  const lastRun = (job) => (S.runs || []).find((r) => r.job === job);
+  const row = (g) => {
+    const st = nicheStyle(g.job), rate = g.apps.reduce((n, a) => n + (perMonth(a)?.v ?? 0), 0), vals = monthlyShare(g.apps), pts = vals.filter((v) => v != null).length;
+    const counts = FLAGS.map((f) => [f, g.apps.filter(f.test).length]).filter(([, n]) => n), lr = lastRun(g.job), watched = S.watch.niches.includes(g.job);
+    return `<tr class="row" data-job="${esc(g.job)}">
+      <td><div class="nn"><span class="mono" style="${st.css}">${esc(st.mark)}</span><div style="min-width:0"><b>${esc(g.job.charAt(0).toUpperCase() + g.job.slice(1))}</b>${watched ? ' <span class="st" title="Watching">★</span>' : ""}
+        <div class="nsub">${g.apps.length} app${g.apps.length === 1 ? "" : "s"}${counts.map(([f, n]) => `<span class="tag ${f.id}" title="${f.tip}">${f.id === "gross" ? "$ " : f.id === "spike" ? "↑ " : ""}${n} ${f.label.toLowerCase()}</span>`).join("")}</div></div></div></td>
+      ${signal === "recent" ? `<td><span class="opp ${g.open.score >= 60 ? "" : g.open.score >= 40 ? "mid" : "low"}" title="Opening score (0–100)\n${esc(g.open.tip)}">${g.open.score}</span></td>
+      <td class="n"><b>${rateText({ v: rate })}</b></td>
+      <td class="tr hide-sm">${pts >= 3 ? sparkline(vals) + `<span>${trendWord(vals)}</span>` : '<span class="muted">–</span>'}</td>` : `<td></td><td></td><td class="hide-sm"></td>`}
+      <td class="an hide-md">${lr ? `analyzed ${whenShort(lr.at)}` : "–"}</td></tr>`;
   };
-  $("groups").innerHTML = !N.labelled ? `<p class="muted">Niches aren't labelled yet. Click “Label niches” in the bar at the bottom: the model names each app's niche once, then groups follow your filter live.</p>`
-    : top.map(card).join("") + (gs.length > 24 ? `<button class="ghost small" id="allGroups">${showAllGroups ? "Show the top 24" : `Show all ${gs.length} groups`}</button>` : "")
-    || `<p class="muted">No app that passes your filter has a niche yet. Loosen the filter${N.missing ? ", or label the new apps" : ""}.</p>`;
+  $("groups").innerHTML = !N.labelled
+    ? `<div class="empty-state"><p>Niches appear once each app's niche is labelled. ${S.llm.ready ? "The model does this once (one call per 80 apps); after that the list follows your filters live." : "Set up a model in Settings first."}</p>
+       <button class="keep" id="labelFirst">${S.llm.ready ? `Label niches (${fmt(N.missing)} apps)` : "Open Settings"}</button></div>`
+    : gs.length ? `<div class="tablewrap"><table class="nlist"><thead><tr><th>Niche</th>${signal === "recent" ? `<th title="How promising the niche looks, 0–100">Opening</th><th class="n">${unhappyWord()}/mo</th><th class="hide-sm">Trend, 12 mo</th>` : "<th></th><th></th><th class='hide-sm'></th>"}<th class="hide-md">Last analysis</th></tr></thead><tbody>${top.map(row).join("")}</tbody></table></div>`
+      + (gs.length > 40 ? `<button class="ghost small" id="allGroups" style="margin-top:10px">${showAllGroups ? "Show the top 40" : `Show all ${gs.length} niches`}</button>` : "")
+    : `<p class="muted">No app that passes your filters has a niche yet. Loosen the filters${N.missing ? ", or label the new apps" : ""}.</p>`;
+  if ($("labelFirst")) $("labelFirst").onclick = () => (S.llm.ready ? labelNiches() : show("settings"));
   if ($("allGroups")) $("allGroups").onclick = () => { showAllGroups = !showAllGroups; renderGroups(); };
-  const unfilled = top.filter((g) => !S.markets?.[g.job]).slice(0, 10);
+  $("groups").querySelectorAll("tr.row").forEach((tr) => (tr.onclick = () => openNiche(tr.dataset.job)));
+  const unfilled = gs.slice(0, 10).filter((g) => !S.markets?.[g.job]).slice(0, 10);
   $("fillAll").hidden = !N.labelled || !unfilled.length || !!busy;
-  $("fillAll").textContent = unfilled.length === 1 ? "Find all apps in this niche" : `Find all apps for the top ${unfilled.length} niches`;
+  $("fillAll").textContent = unfilled.length === 1 ? "Find all apps for the top niche" : `Find all apps for the top ${unfilled.length} niches`;
   $("fillAll").title = `About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`;
-  $("fillAll").onclick = () => run("/api/market/all", { jobs: unfilled.map((g) => g.job) }, { step: "jobs" });
+  $("fillAll").onclick = () => run("/api/market/all", { jobs: unfilled.map((g) => g.job) }, { step: "discover" });
   $("labelNew").hidden = !N.labelled || !N.missing || !!busy;
   $("labelNew").textContent = `Label ${fmt(N.missing)} new app${N.missing === 1 ? "" : "s"}`;
   $("labelNew").onclick = labelNiches;
   $("companions").textContent = companions.length ? `Not grouped (companion apps: banks, carriers…): ${companions.slice(0, 12).join(", ")}${companions.length > 12 ? ` and ${companions.length - 12} more` : ""}` : "";
-  document.querySelectorAll(".g").forEach((el) => el.onclick = (e) => {
-    const job = el.dataset.job, g = gs.find((x) => x.job === job);
-    if (e.target.dataset.fill) { e.stopPropagation(); return run("/api/market", { job: e.target.dataset.fill }, { step: "jobs" }); }
-    if (e.target.dataset.watch) { e.stopPropagation(); return toggleWatch(e.target.dataset.watch); }
-    if (e.target.closest("summary")) { e.stopPropagation(); const d = e.target.closest("details"); setTimeout(() => { d.open ? openDetails.add(job) : openDetails.delete(job); }, 0); return; }
-    if (e.target.closest(".gmore")) return;
-    if (e.target.dataset.more) { expanded.has(job) ? expanded.delete(job) : expanded.add(job); return renderGroups(); }
-    if (chosen !== job) {
-      chosen = job;
-      // Pre-pick the apps with the most unhappy users (they're sorted by that).
-      picked = new Set(g.apps.slice(0, S.defaults.analyzeMax).map((a) => a.id));
-    }
-    if (e.target.dataset.id) e.target.checked ? picked.add(e.target.dataset.id) : picked.delete(e.target.dataset.id);
-    renderGroups();
-  });
-  const g = gs.find((x) => x.job === chosen);
-  $("chosenApps").textContent = g ? "" : gs.length ? "Click a group to pick it. Its apps with the most unhappy users are pre-selected." : "";
-  $("jobsSub").textContent = !N.labelled ? ""
-    : `Apps that pass your filter, grouped by niche. Change the filter above and the groups follow.${unlabelled ? ` ${unlabelled} passing apps have no niche yet.` : ""}`;
-  $("winAnalyze").textContent = signal === "recent" && win ? `Reviews from the last ${winText()}` : "Each app's recent reviews";
+  $("jobsSub").textContent = !N.labelled ? "" : `${gs.length} niche${gs.length === 1 ? "" : "s"} from the ${fmt(lastPass.length)} apps that pass your filters.${unlabelled ? ` ${unlabelled} of them have no niche yet.` : ""}`;
+  if (tab === "niche") renderNiche();
   if (S && $("nextBtn")) tabStatus();
 }
 
+// ---------- Niche page ----------
+// The niche's apps: every app labelled with it, plus its filled market; marked when they pass the filters.
+function nicheApps(job) {
+  const ids = new Set(S.markets?.[job]?.ids || []), passing = new Set(lastPass.map((a) => a.id));
+  return S.apps.filter((a) => a.kind !== "companion" && (a.job === job || ids.has(a.id)))
+    .map((a) => ({ ...a, pass: passing.has(a.id) }))
+    .sort((a, b) => (b.pass - a.pass) || ((perMonth(b)?.v ?? -1) - (perMonth(a)?.v ?? -1)) || b.ratingCount - a.ratingCount);
+}
+function nicheGroup(job) {
+  const g = liveGroups().groups.find((x) => x.job === job);
+  if (g) return g;
+  const apps = nicheApps(job);
+  return { job, apps, gapScore: 0, open: openings({ job, apps }) };
+}
+async function enterNiche() {
+  if (chosen !== nicheJob) {
+    chosen = nicheJob;
+    picked = new Set(nicheApps(nicheJob).filter((a) => a.pass).slice(0, S.defaults.analyzeMax).map((a) => a.id));
+  }
+  const runs = (S.runs || []).filter((r) => r.job === nicheJob);
+  const want = viewRunId || runs[0]?.id || null, cur = (S.results || [])[0];
+  if (!want) viewRun = null;
+  else if (cur?.runId === want) viewRun = cur;
+  else if (viewRun?.runId !== want) {
+    viewRun = null; renderNiche(true);
+    try { const r = await fetch("/api/run?id=" + encodeURIComponent(want)); viewRun = r.ok ? await r.json() : null; } catch { viewRun = null; }
+  }
+  renderNiche();
+}
+function renderNiche(loading = false) {
+  if (!nicheJob) return;
+  const job = nicheJob, g = nicheGroup(job), st = nicheStyle(job), runs = (S.runs || []).filter((r) => r.job === job);
+  const watched = S.watch.niches.includes(job), cap = job.charAt(0).toUpperCase() + job.slice(1);
+  $("nicheMono").textContent = st.mark; $("nicheMono").setAttribute("style", st.css);
+  $("nicheTitle").textContent = cap;
+  $("nicheSub").textContent = `${g.apps.length} app${g.apps.length === 1 ? "" : "s"} pass your filters${S.markets?.[job] ? ` · market scanned ${ago(S.markets[job].at)}` : ""}${runs.length ? ` · ${runs.length} analys${runs.length === 1 ? "is" : "es"}` : ""}`;
+  $("nicheOpp").textContent = signal === "recent" ? `Opening ${g.open.score}` : "";
+  $("nicheOpp").className = "opp " + (g.open.score >= 60 ? "" : g.open.score >= 40 ? "mid" : "low");
+  $("nicheOpp").title = `Opening score (0–100)\n${g.open.tip}`;
+  $("nicheOpp").hidden = signal !== "recent";
+  $("resWatch").textContent = watched ? "★ Watching" : "☆ Watch"; $("resWatch").dataset.job = job;
+  $("briefBtn").hidden = !viewRun?.runId;
+  $("histCount").textContent = runs.length ? runs.length : "";
+  document.querySelectorAll("#nicheTabs button").forEach((b) => b.classList.toggle("on", b.dataset.sec === nicheSec));
+  document.querySelectorAll("#resultsBox .nsec").forEach((x) => (x.hidden = x.dataset.sec !== nicheSec));
+  renderOverview(job, g);
+  if (loading) { $("noResults").hidden = false; $("noResults").textContent = "Loading the analysis…"; $("resBody").hidden = true; $("runTags").innerHTML = ""; $("resultsSub").textContent = ""; }
+  else { $("noResults").textContent = "Not analyzed yet. Tick apps in Overview, then Analyze."; renderResults(); }
+  renderNicheHistory(runs);
+  tabStatus();
+}
+function renderOverview(job, g) {
+  const apps = nicheApps(job), rate = g.apps.reduce((n, a) => n + (perMonth(a)?.v ?? 0), 0), vals = monthlyShare(g.apps), pts = vals.filter((v) => v != null).length;
+  const parts = g.open.tip.split("\n").filter((l) => /^(Demand|Money|Weak best competitor|Switching) \d+/.test(l)).map((l) => { const m = l.match(/^(.+?) (\d+): (.*)$/); return m ? { k: m[1], v: +m[2], why: m[3] } : null; }).filter(Boolean);
+  const grow = growthLine(g).replace(/<\/?div[^>]*>/g, "");
+  $("ovStats").innerHTML = signal !== "recent" ? "" : `
+    <div class="kpi"><b>${g.open.score}</b><span>Opening score</span><div class="parts">${parts.map((p) => `<div title="${esc(p.why)}"><span>${esc(p.k.replace("Weak best competitor", "Weak leader"))}</span><i><b style="width:${p.v}%">${p.v}</b></i><span>${p.v}</span></div>`).join("")}</div></div>
+    <div class="kpi"><b>${rateText({ v: rate })}</b><span>${unhappyWord()} reviews a month (apps in your filters)</span></div>
+    <div class="kpi"><b>${pts >= 3 ? trendWord(vals).replace(/<[^>]+>/g, "") : "–"}</b><span>${starLabel()} share, last 12 months</span>${pts >= 3 ? sparkline(vals) : ""}</div>
+    <div class="kpi"><b>${g.apps.filter((a) => a.gross > 0).length} / ${g.apps.length}</b><span>${S.grossing.at ? "on a top-grossing chart" : "top-grossing not checked"}</span>${grow ? `<span>${grow}</span>` : ""}</div>`;
+  const M = S.markets?.[job], m = M?.stats;
+  $("ovMarket").innerHTML = m
+    ? `<div class="mkt"><span><b>${fmt(m.apps)}</b> apps in the whole market</span><span>typical app <b>${m.typical != null ? pct(m.typical) : "–"}</b> 1–2★</span><span>best app <b>${m.best ? pct(m.best.share) : "–"}</b> 1–2★${m.best ? ` (${esc(m.best.name.split(/[:\-–|]/)[0].trim())})` : ""}</span>${m.big.length ? `<span class="warn">⚠ big players: ${esc(m.big.slice(0, 3).join(", "))}</span>` : ""}</div>`
+    : `<div class="mkt"><span class="muted">Only apps already in your data are shown. Find the whole market to see every competitor and the best one.</span><button class="ghost small" id="fillOne" title="Searches the App Store for “${esc(job)}”, keeps the apps that do this job, checks their reviews. About 1 min.">Find all apps in this niche</button></div>`;
+  if ($("fillOne")) $("fillOne").onclick = () => run("/api/market", { job }, { step: "niche" });
+  $("ovShareHead").textContent = signal === "recent" ? `Recent ${starLabel()}` : "Stars";
+  $("ovRateHead").textContent = signal === "recent" ? `${starLabel()} / mo` : "";
+  $("ovAppsHint").textContent = `· ${picked.size} ticked for Analyze`;
+  $("ovApps").innerHTML = apps.map((a) => { const r = signal === "recent" ? perMonth(a) : null;
+    return `<tr class="${a.pass ? "" : "out"}"><td><label><input type="checkbox" data-id="${a.id}" ${picked.has(a.id) ? "checked" : ""} aria-label="Analyze ${esc(a.name)}"></label></td>
+      <td><div class="nm1" title="${esc(a.name)}">${esc(a.name)}${a.big ? '<span class="bigtag">BIG</span>' : ""}</div><div class="cat"><span class="dev">${esc(a.dev || "")}</span>${signal === "recent" ? flagTags(a) : ""}${a.pass ? "" : '<span class="tag" title="Outside your filters (ratings range, stars or time window)">outside filters</span>'}</div></td>
+      <td class="n">${fmtK(a.ratingCount)}</td><td class="n">${signal === "recent" ? pct(share(a)) : a.rating.toFixed(1) + "★"}</td><td class="n">${r ? (r.est ? "~" : "") + rateText(r) : "–"}</td></tr>`; }).join("")
+    || `<tr><td colspan="5" class="muted">No apps.</td></tr>`;
+  $("ovFilterNote").textContent = `Score and pre-ticked apps use your filters: ${$("sentence")?.innerText.replace(/\s+/g, " ").trim() || ""}. Change them on Discover.`;
+}
+function renderNicheHistory(runs) {
+  $("nicheHistory").innerHTML = runs.length ? `<div class="tablewrap"><table class="hist"><thead><tr><th>When</th><th>Apps</th><th class="n">Reviews</th><th class="hide-sm">Reviews from</th><th class="n hide-sm">Want to switch</th><th class="hide-sm">Top problem</th><th></th></tr></thead><tbody>
+    ${runs.map((r) => `<tr class="row ${viewRun?.runId === r.id ? "on" : ""}" data-run="${esc(r.id)}"><td>${whenShort(r.at)}</td><td>${r.apps.length}</td><td class="n">${fmt(r.reviews)}${r.play ? ` <span class="muted">(${fmt(r.play)} Play)</span>` : ""}</td>
+      <td class="hide-sm">${r.days ? `last ${r.days} days` : "recent"}</td><td class="n hide-sm">${r.switching != null ? pct(r.switching) : "–"}</td><td class="hide-sm">${esc(r.topTheme || "–")}</td><td>${viewRun?.runId === r.id ? '<span class="vw">viewing</span>' : ""}</td></tr>`).join("")}
+    </tbody></table></div><p class="note">Click a run to open it in Analysis. Arrows in Analysis compare each run with the one before it.</p>`
+    : `<p class="muted">No analyses yet. Tick apps in Overview, then Analyze.</p>`;
+}
+
+// ---------- Watchlist page ----------
+function renderWatchPage() {
+  const W = S.watch;
+  $("watchSub").textContent = W.niches.length ? `${W.niches.length} niche${W.niches.length === 1 ? "" : "s"}${W.lastAt ? ` · last checked ${ago(W.lastAt)}` : " · not checked yet"}. A re-check refreshes ratings and recent reviews (free).` : "";
+  $("watchCheck2").hidden = !W.niches.length; $("watchCheck2").disabled = !!busy;
+  $("watchPage").innerHTML = !W.items.length ? `<p class="muted">Nothing watched yet. Open a niche and click ☆ Watch to follow it here: you'll see its unhappy reviews a month, the change since the last check, and new spiking apps.</p>`
+    : `<div class="wlist">${W.items.map((it) => { const L = it.last, P = it.prev, st = nicheStyle(it.job), d = L && P && P.rate ? (L.rate - P.rate) / P.rate : null;
+      return `<div class="witem" data-wjob="${esc(it.job)}"><span class="mono" style="${st.css}">${esc(st.mark)}</span>
+        <div><div class="wn">${esc(it.job.charAt(0).toUpperCase() + it.job.slice(1))} ${it.newSpikes ? `<span class="alert">${it.newSpikes} new spike${it.newSpikes === 1 ? "" : "s"}</span>` : ""}</div>
+          <div class="ws">${L ? `${L.apps} apps · ${L.spiking.length} spiking · ${L.abandoned.length} abandoned · checked ${ago(L.at)}` : "Not checked yet"}</div></div>
+        <div class="wr">${L ? `≈ <b>${fmt(L.rate)}</b> ${unhappyWord()}/mo${d != null && Math.abs(d) >= 0.05 ? ` <b class="${d > 0 ? "up" : "down"}">${d > 0 ? "↑" : "↓"}${Math.round(Math.abs(d) * 100)}%</b>` : ""}` : ""}</div></div>`; }).join("")}</div>`;
+}
+
+// ---------- Settings page ----------
+function renderSettings() {
+  renderModel(); renderCountry(); renderRecentInfo();
+  const N = S.niches;
+  $("nicheInfo").textContent = N.labelled ? `${fmt(N.labelled)} apps have a niche${N.missing ? ` · ${fmt(N.missing)} new apps don't yet` : ""}` : "Not labelled yet";
+  $("labelNew2").hidden = !N.missing || !!busy; $("labelNew2").textContent = N.labelled ? `Label ${fmt(N.missing)}` : "Label niches";
+  $("labelNew2").onclick = () => (S.llm.ready ? labelNiches() : renderModel());
+  $("collectBox").innerHTML = S.apps.length ? "" : `<p class="note">No data yet for this country. <button class="linkbtn keep" id="collectBtn2">Collect apps</button> (top charts of your categories, then their recent reviews; free, about 10 min)</p>`;
+  if ($("collectBtn2")) $("collectBtn2").onclick = () => run("/api/collect", { recent: true }, { step: "settings", then: "discover" });
+}
 // Past runs as a menu: one entry per niche (newest first), its runs nested under it as one-line items.
-let openNiches = new Set(), nichesTouched = false;
 // A niche gets its own soft colour and two-letter mark, the same every time.
 function nicheStyle(job) {
   let h = 0; for (const c of job) h = (h * 31 + c.charCodeAt(0)) % 360;
@@ -1057,37 +1260,25 @@ const whenShort = (iso) => {
   const days = Math.floor((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
   return days === 0 ? `Today, ${t}` : days === 1 ? `Yesterday, ${t}` : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + `, ${t}`;
 };
-function renderHistory(currentId) {
-  const runs = S.runs || [];
-  $("sbCount").textContent = runs.length ? `${runs.length} run${runs.length === 1 ? "" : "s"} · ${new Set(runs.map((x) => x.job)).size} niche${new Set(runs.map((x) => x.job)).size === 1 ? "" : "s"}` : "none yet";
-  if (!runs.length) { $("histList").innerHTML = `<p class="empty">Pick a group and analyze it. Every run is kept here, by niche.</p>`; return; }
-  const byNiche = new Map();
+function renderHistory() {
+  const runs = S.runs || [], byNiche = new Map();
   for (const x of runs) { if (!byNiche.has(x.job)) byNiche.set(x.job, []); byNiche.get(x.job).push(x); }
-  const cur = runs.find((x) => x.id === ((S.results || [])[0] || {}).runId);
-  if (!nichesTouched) openNiches = new Set([cur ? cur.job : runs[0].job]);
+  $("sbCount").textContent = byNiche.size ? `${byNiche.size}` : "";
+  if (!runs.length) { $("histList").innerHTML = `<p class="empty">Analyzed niches show up here.</p>`; return; }
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  const short = (n) => n.split(/[:\-–|]/)[0].trim();
   $("histList").innerHTML = [...byNiche].map(([job, list]) => {
-    const open = openNiches.has(job), st = nicheStyle(job);
-    return `<div class="hn ${open ? "open" : ""}">
-      <button class="hnrow" data-niche="${esc(job)}" title="${esc(cap(job))} · ${list.length} run${list.length === 1 ? "" : "s"}"><span class="mono" style="${st.css}">${esc(st.mark)}</span><span class="hnname">${esc(cap(job))}</span><span class="hncount">${list.length}</span></button>
-      ${open ? `<div class="hruns">${list.map((x) => {
-        const tip = `${x.apps.map((a) => short(a.name)).join(", ")} · ${fmt(x.reviews)} reviews${x.topTheme ? ` · Top: ${x.topTheme}` : ""}`;
-        return `<button class="hrun ${x.id === currentId ? "on" : ""}" data-run="${esc(x.id)}" title="${esc(tip)}"><span class="hdate">${whenShort(x.at)}</span><span class="chip">${x.apps.length} app${x.apps.length === 1 ? "" : "s"}</span></button>`;
-      }).join("")}</div>` : ""}
-    </div>`;
+    const st = nicheStyle(job), on = tab === "niche" && nicheJob === job;
+    return `<button class="hnrow ${on ? "on" : ""}" data-niche="${esc(job)}" title="${esc(cap(job))} · ${list.length} analys${list.length === 1 ? "is" : "es"}, last ${whenShort(list[0].at)}"><span class="mono" style="${st.css}">${esc(st.mark)}</span><span class="hnname">${esc(cap(job))}</span><span class="hncount">${list.length}</span></button>`;
   }).join("");
-}
+}const curRun = () => (tab === "niche" ? viewRun : null);
 function renderResults() {
-  const r = (S.results || [])[0];
-  renderHistory(tab === "results" && r ? r.runId : null);
-  $("noResults").hidden = !!r; $("resBody").hidden = !r; $("resWatch").hidden = !r;
-  if (!r) { $("resultsSub").textContent = ""; $("runTags").innerHTML = ""; $("resultsTitle").textContent = "Results"; return; }
+  const r = curRun();
+  $("noResults").hidden = !!r; $("resBody").hidden = !r;
+  if (!r) { $("resultsSub").textContent = ""; $("runTags").innerHTML = ""; return; }
   const st = starLabel(r.stars), runMeta = (S.runs || []).find((x) => x.id === r.runId);
   const appName = (id) => { const a = S.apps.find((x) => x.id === id) || runMeta?.apps.find((x) => x.id === id); return a ? a.name.split(/[:\-–|]/)[0].trim() : id; };
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const unhappy = r.mood !== "loved", C = r.compare;
-  $("resultsTitle").textContent = cap(r.job);
   $("runTags").innerHTML = [
     `${fmt(r.reviews)} reviews`, r.days ? `last ${r.days} days` : "recent reviews",
     r.play ? `${fmt(r.play)} from Google Play` : "App Store", `${st} = ${unhappy ? "unhappy" : "happy"}`,
@@ -1096,7 +1287,6 @@ function renderResults() {
   ].filter(Boolean).map((t, i) => `<span class="${i === 0 ? "acc" : ""}">${esc(t)}</span>`).join("");
   $("resultsSub").textContent = (r.appIds || []).map(appName).join(" · ");
   const watched = S.watch.niches.includes(r.job);
-  $("resWatch").textContent = watched ? "★ Watching" : "☆ Watch niche"; $("resWatch").dataset.job = r.job;
 
   // Headline numbers (with the change since the previous run of this niche).
   const delta = (now, before) => {
@@ -1165,10 +1355,10 @@ function renderMatrix(r, appName) {
 async function openEvidence(kind, key, title) {
   $("evTitle").textContent = title; $("evSub").textContent = "Loading…"; $("evList").innerHTML = "";
   $("evid").hidden = false; $("evShade").hidden = false;
-  const r = (S.results || [])[0], runMeta = (S.runs || []).find((x) => x.id === r?.runId);
+  const r = curRun(), runMeta = (S.runs || []).find((x) => x.id === r?.runId);
   const appName = (id) => { const a = S.apps.find((x) => x.id === id) || runMeta?.apps.find((x) => x.id === id); return a ? a.name.split(/[:\-–|]/)[0].trim() : id; };
   try {
-    const d = await (await fetch(`/api/evidence?kind=${encodeURIComponent(kind)}&key=${encodeURIComponent(key)}`)).json();
+    const d = await (await fetch(`/api/evidence?kind=${encodeURIComponent(kind)}&key=${encodeURIComponent(key)}${r?.runId ? "&run=" + encodeURIComponent(r.runId) : ""}`)).json();
     $("evSub").textContent = `${fmt(d.total)} review${d.total === 1 ? "" : "s"}${d.total > d.reviews.length ? ` · newest ${d.reviews.length} shown` : ""} · newest first`;
     $("evList").innerHTML = d.reviews.map((v) => `<div class="rev"><div class="rmeta"><span class="stars" aria-label="${v.rating} stars">${"★".repeat(v.rating)}<span style="color:#e4e4e7">${"★".repeat(5 - v.rating)}</span></span><span>${esc(appName(v.appId))}</span>${v.date ? `<span>${new Date(v.date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>` : ""}<span class="src">${v.source === "play" ? "Google Play" : "App Store"}</span></div>
       ${v.title ? `<div class="rt">${esc(v.title)}</div>` : ""}<p>${esc(v.text)}</p>
@@ -1184,7 +1374,7 @@ async function toggleWatch(job) {
   S.watch.niches = w.niches;
   if (!S.watch.items.some((x) => x.job === job)) S.watch.items.push({ job, last: null, prev: null, newSpikes: 0 });
   S.watch.items = S.watch.items.filter((x) => w.niches.includes(x.job));
-  renderWatch(); renderGroups();
+  renderWatch(); renderGroups(); if (tab === "watch") renderWatchPage();
 }
 function renderWatch() {
   const W = S.watch, due = !W.lastAt || Date.now() - new Date(W.lastAt) > 7 * 864e5;
@@ -1287,6 +1477,7 @@ async function run(path, payload, { step = tab, then = null } = {}) {
   await load();
   if (j.stopped) flash("Stopped · progress saved");
   else if (j.error) flash("Failed · see log", true);
+  else if (typeof then === "function") then();
   else if (then) show(then);
 }
 
@@ -1308,7 +1499,7 @@ function renderRecentInfo() {
   $("dataPillText").innerHTML = busy ? esc(progressText || "Updating…")
     : `${fmt(S.apps.length)}<span class="pw1"> App Store</span> apps` + (r.lastChecked ? `<span class="pw2"> · ${ago(r.lastChecked)}</span>` : "");
   $("dataDot").className = "dot " + (busy ? "busy" : fresh ? "fresh" : "");
-  $("dataPill").title = "Data: refresh reviews, open the report";
+  $("dataPill").title = "Settings: data checks, store country, model";
 }
 
 // Live refresh while data steps run: reload the apps and redraw the chart and list,
@@ -1331,9 +1522,8 @@ try { $("withPlay").checked = localStorage.getItem("gapscan.play") === "1"; } ca
 $("withPlay").onchange = (e) => { try { localStorage.setItem("gapscan.play", e.target.checked ? "1" : "0"); } catch {} };
 $("watchBtn").onclick = () => run("/api/watch", {}, { step: tab });
 $("watchBox").onclick = (e) => {
-  const b = e.target.closest("[data-wjob]"); if (!b || busy) return;
-  const r = (S.runs || []).find((x) => x.job === b.dataset.wjob);
-  if (r) { sb(false); run("/api/runs/open", { id: r.id }, { step: "results", then: "results" }); }
+  const b = e.target.closest("[data-wjob]"); if (!b) return;
+  sb(false); openNiche(b.dataset.wjob);
 };
 $("countrySel").onchange = async (e) => {
   const r = await fetch("/api/country", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ country: e.target.value }) });
@@ -1344,19 +1534,25 @@ $("countrySel").onchange = async (e) => {
 $("resultsBox").addEventListener("click", (e) => {
   const ev = e.target.closest("[data-ev]");
   if (ev) {
-    const r = (S.results || [])[0], k = ev.dataset.ev, key = ev.dataset.key;
+    const r = curRun(), k = ev.dataset.ev, key = ev.dataset.key;
     const title = k === "switch" ? "Want to switch" : k === "theme" ? (r.themes.find((t) => t.id === key)?.label || "Theme")
       : k === "app" ? (ev.getAttribute("title") || "App").split(":")[0] : k === "request" ? `Asks for: ${key}` : `Says they're: ${key}`;
     return openEvidence(k, key, title);
   }
   const nx = e.target.closest("[data-next]"); if (!nx) return;
-  const r = (S.results || [])[0], runMeta = (S.runs || []).find((x) => x.id === r?.runId);
-  if (nx.dataset.next === "watch") return toggleWatch(r.job).then(renderResults);
+  const r = curRun(), runMeta = (S.runs || []).find((x) => x.id === r?.runId);
+  if (nx.dataset.next === "watch") return toggleWatch(r.job);
   if (nx.dataset.next === "brief") return $("briefBtn").click();
   const ids = r.appIds?.length ? r.appIds : runMeta?.apps.map((a) => a.id);
-  run("/api/analyze", { job: r.job, appIds: ids, stars: r.stars, days: signal === "recent" && win ? win : undefined, play: nx.dataset.next === "play" || $("withPlay").checked }, { step: "reviews", then: "results" });
+  run("/api/analyze", { job: r.job, appIds: ids, stars: r.stars, days: signal === "recent" && win ? win : undefined, play: nx.dataset.next === "play" || $("withPlay").checked }, { step: "niche", then: afterAnalyze(r.job) });
 });
-$("resWatch").onclick = () => toggleWatch($("resWatch").dataset.job).then(renderResults);
+$("resWatch").onclick = () => toggleWatch($("resWatch").dataset.job);
+$("nicheTabs").onclick = (e) => { const b = e.target.closest("[data-sec]"); if (!b) return; show("niche", { sec: b.dataset.sec, keepScroll: true }); };
+$("ovApps").onchange = (e) => { const id = e.target.dataset.id; if (!id) return; e.target.checked ? picked.add(id) : picked.delete(id); $("ovAppsHint").textContent = `· ${picked.size} ticked for Analyze`; tabStatus(); };
+$("nicheHistory").onclick = (e) => { const tr = e.target.closest("[data-run]"); if (!tr) return; viewRunId = tr.dataset.run; show("niche", { sec: "analysis", runId: tr.dataset.run }); };
+$("watchPage").onclick = (e) => { const w = e.target.closest("[data-wjob]"); if (w) openNiche(w.dataset.wjob); };
+$("watchCheck2").onclick = () => run("/api/watch", {}, { step: "watch" });
+$("sbNav").onclick = () => sb(false);
 $("evClose").onclick = closeEvidence; $("evShade").onclick = closeEvidence;
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("evid").hidden) closeEvidence(); });
 // Touch screens have no hover: tapping something with a hover note shows the note.
@@ -1371,7 +1567,7 @@ if (matchMedia("(hover: none)").matches) {
   }, true);
   addEventListener("scroll", () => ($("tapTip").hidden = true), { passive: true });
 }
-$("briefBtn").onclick = () => { const r = (S.results || [])[0]; if (r?.runId) window.open("/brief?run=" + encodeURIComponent(r.runId), "_blank"); };
+$("briefBtn").onclick = () => { const r = curRun(); if (r?.runId) window.open("/brief?run=" + encodeURIComponent(r.runId), "_blank"); };
 // One-line "how to read this" tips, hidden for good once closed (this browser).
 let howSeen = {}; try { howSeen = JSON.parse(localStorage.getItem("gapscan.howto") || "{}"); } catch {}
 document.querySelectorAll(".howto").forEach((el) => {
@@ -1426,10 +1622,10 @@ $("ratingOpts").onclick = (e) => {
 };
 // Popovers: one open at a time; click outside closes.
 document.addEventListener("click", (e) => {
-  const opener = e.target.closest("[data-pop], #dataPill");
+  const opener = e.target.closest("[data-pop]");
   const inside = e.target.closest(".pop");
   if (opener) {
-    const id = opener.id === "dataPill" ? "dataMenu" : opener.dataset.pop, el = $(id), open = el.hidden;
+    const id = opener.dataset.pop, el = $(id), open = el.hidden;
     document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
     el.hidden = !open; return;
   }
@@ -1437,7 +1633,7 @@ document.addEventListener("click", (e) => {
   if (!inside && e.target.isConnected) document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); });
-$("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted >= S.recent.eligible }, { step: "filter" }); };
+$("recentBtn").onclick = () => { document.querySelectorAll(".pop").forEach((p) => (p.hidden = true)); run("/api/recent", { force: S.recent.attempted >= S.recent.eligible }, { step: tab }); };
 $("nextBtn").onclick = () => { if (!busy) nextAction().run?.(); };
 $("groupBtn").onclick = groupClick;
 
@@ -1465,14 +1661,8 @@ const sb = (open) => { document.body.classList.toggle("sbon", open); $("sbShade"
 $("sbOpen").onclick = () => sb(true);
 $("sbClose").onclick = $("sbShade").onclick = () => sb(false);
 $("histList").onclick = (e) => {
-  const n = e.target.closest("[data-niche]");
-  if (n && sbPrefs.mini && innerWidth > 1100) { sbPrefs.mini = false; saveSb(); applySb(); nichesTouched = true; openNiches.add(n.dataset.niche); return renderHistory(tab === "results" ? ((S.results || [])[0] || {}).runId : null); }
-  if (n) { nichesTouched = true; const j = n.dataset.niche; openNiches.has(j) ? openNiches.delete(j) : openNiches.add(j); return renderHistory(tab === "results" ? ((S.results || [])[0] || {}).runId : null); }
-  const b = e.target.closest("[data-run]"); if (!b || busy) return;
-  sb(false);
-  const current = (S.results || [])[0];
-  if (current && current.runId === b.dataset.run) return show("results");
-  run("/api/runs/open", { id: b.dataset.run }, { step: "results", then: "results" });
+  const n = e.target.closest("[data-niche]"); if (!n) return;
+  sb(false); openNiche(n.dataset.niche, "analysis", null);
 };
 document.querySelectorAll("a.back").forEach((a) => (a.onclick = () => show(a.dataset.go)));
 $("starPick").onclick = (e) => {
@@ -1506,8 +1696,9 @@ $("llmTest").onclick = async () => {
 
 $("closeLog").onclick = () => ($("logpop").hidden = true);
 
-show(["filter", "jobs", "reviews", "results"].includes(tab) ? tab : "filter");
-window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["filter", "jobs", "reviews", "results"].includes(h) && h !== tab) show(h); });
-load();
+const goHash = () => { const h = parseHash(); show(h.tab, { ...h, fromHash: true }); };
+window.addEventListener("hashchange", goHash);
+goHash();
+load().then(goHash);
 </script>
 </body></html>

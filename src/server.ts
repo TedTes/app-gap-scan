@@ -89,18 +89,23 @@ function state() {
     markets: marketsState(apps),
     niches: { labelled: apps.filter((a) => a.job).length, missing: apps.filter(needsLabel).length },
     runs: listRuns(),
-    results: labelled.map((g) => ({
-      runId: g.runId ?? null,
-      job: g.category, stars: g.stars ?? [1, 2], mood: g.mood ?? "unhappy",
-      reviews: g.reviews.length,
-      apps: new Set(g.reviews.map((r) => r.appId)).size,
-      days: g.days ?? null, play: g.reviews.filter((r) => r.source === "play").length,
-      themes: countThemes(g),
-      ...extras(g),
-      ...detail(g),
-      appIds: [...new Set(g.reviews.map((r) => r.appId))],
-      compare: previousRun(g),
-    })),
+    results: labelled.map(resultView),
+  };
+}
+
+// Everything the page shows for one analysis (the current one, or any saved run).
+function resultView(g: LabelledGroup) {
+  return {
+    runId: g.runId ?? null,
+    job: g.category, stars: g.stars ?? [1, 2], mood: g.mood ?? "unhappy",
+    reviews: g.reviews.length,
+    apps: new Set(g.reviews.map((r) => r.appId)).size,
+    days: g.days ?? null, play: g.reviews.filter((r) => r.source === "play").length,
+    themes: countThemes(g),
+    ...extras(g),
+    ...detail(g),
+    appIds: [...new Set(g.reviews.map((r) => r.appId))],
+    compare: previousRun(g),
   };
 }
 
@@ -114,8 +119,8 @@ function previousRun(g: LabelledGroup) {
 }
 
 // The reviews behind a number on the results page: a theme, a request group, a "who" group, or switching.
-function evidence(kind: string, key: string) {
-  const g = (read<LabelledGroup[]>(path.join(dataDir(), "labelled.json")) || [])[0];
+function evidence(kind: string, key: string, runId?: string | null) {
+  const g = runId ? { ...readRun(runId).labelled, runId } : (read<LabelledGroup[]>(path.join(dataDir(), "labelled.json")) || [])[0];
   if (!g) return { reviews: [] };
   const ids = kind === "request" ? new Set(g.requests?.find((x) => x.label === key)?.ids ?? [])
     : kind === "who" ? new Set(g.who?.find((x) => x.label === key)?.ids ?? []) : null;
@@ -155,7 +160,15 @@ http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/") return send(res, 200, fs.readFileSync(path.join(here, "ui.html"), "utf8"), "text/html; charset=utf-8");
     if (req.method === "GET" && url.pathname === "/api/state") return send(res, 200, state());
     if (req.method === "GET" && url.pathname === "/api/job") return send(res, 200, job);
-    if (req.method === "GET" && url.pathname === "/api/evidence") return send(res, 200, evidence(url.searchParams.get("kind") || "", url.searchParams.get("key") || ""));
+    if (req.method === "GET" && url.pathname === "/api/evidence") {
+      try { return send(res, 200, evidence(url.searchParams.get("kind") || "", url.searchParams.get("key") || "", url.searchParams.get("run"))); }
+      catch (e) { return send(res, 404, { error: (e as Error).message }); }
+    }
+    // Any saved run, for a niche page (doesn't change the current analysis).
+    if (req.method === "GET" && url.pathname === "/api/run") {
+      try { const id = url.searchParams.get("id") || ""; return send(res, 200, resultView({ ...readRun(id).labelled, runId: id })); }
+      catch (e) { return send(res, 404, { error: (e as Error).message }); }
+    }
     if (req.method === "GET" && url.pathname === "/brief") {
       try { return send(res, 200, renderBrief(readRun(url.searchParams.get("run") || ""), read<App[]>(path.join(dataDir(), "apps.json")) || []), "text/html; charset=utf-8"); }
       catch (e) { return send(res, 404, (e as Error).message, "text/plain; charset=utf-8"); }

@@ -110,6 +110,6 @@ ${x.switching.example ? `<p class="ex" style="margin-top:14px">Wants to switch: 
 ${x.monthly.length >= 2 ? `<h2>Reviews per month · share that are ${st}</h2>${monthlySvg(x.monthly)}<p class="muted">Bars: reviews analyzed per month. Line: share that are ${st} (months with under 5 reviews left out). Busy apps only reach back a few weeks, so read the line, not the bars.</p>` : ""}
 <h2>The apps</h2>
 <table><thead><tr><th>App</th><th class="n">Ratings</th><th class="n">Avg</th><th class="n">Recent ${st}</th><th class="n">Grossing</th><th class="n hide-sm">Updated</th></tr></thead><tbody>${appsRows}</tbody></table>
-<div class="foot"><span>Made with app-gap-scan · github.com/TedTes/app-gap-scan</span><span>Reviews tagged by ${esc(run.model)}; counts done in code.</span></div>
+<div class="foot"><span>Made with Starwedge · github.com/TedTes/starwedge</span><span>Reviews tagged by ${esc(run.model)}; counts done in code.</span></div>
 </div><button class="print" onclick="print()">Save as PDF</button></body></html>`;
 }

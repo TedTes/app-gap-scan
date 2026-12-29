@@ -33,7 +33,7 @@ export type JSONResult = { ok: true; status: number; json: any } | { ok: false; 
 export async function getJSON(url: string, { tries = 3 } = {}): Promise<JSONResult> {
   for (let i = 1; i <= tries; i++) {
     try {
-      const res = await fetch(url, { headers: { "user-agent": "app-gap-scan/1.0" } });
+      const res = await fetch(url, { headers: { "user-agent": "starwedge/1.0" } });
       if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
       if (!res.ok) return { ok: false, status: res.status };
       return { ok: true, status: res.status, json: JSON.parse(await res.text()) };

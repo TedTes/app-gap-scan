@@ -244,4 +244,4 @@ http.createServer(async (req, res) => {
   } catch (e) {
     send(res, 500, { error: (e as Error).message });
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`\n  App gap scan UI → http://localhost:${PORT}\n  (Ctrl+C to stop)\n`));
+}).listen(PORT, "127.0.0.1", () => console.log(`\n  Starwedge → http://localhost:${PORT}\n  (Ctrl+C to stop)\n`));

@@ -1,6 +1,8 @@
-# app-gap-scan
+# Starwedge
 
-Finds App Store categories where **many people use an app but are unhappy with it**, then reads the reviews to find the problem they share.
+Finds the **wedge** into an app market: niches where many people use an app but are unhappy with it, what exactly they're missing, and whether they'd switch. Then it helps you test that in a week, before you build anything.
+
+(Formerly `app-gap-scan`. The logo is a star with its missing piece: the gap in an app's rating that a newcomer can take.)
 
 ```
 Apple charts → app details → score (code) → reviews → LLM labels → count (code) → report.html
@@ -128,7 +130,7 @@ It's a way to sort, not a verdict. The parts are there so you can disagree with 
 
 **Growth over time.** Every check saves each app's rating count (`data/history.json`, one entry a week, about six months kept). Once two checks are 14+ days apart, group cards show **Growth: +N ratings/mo**, including big apps the review feed can't show. Nothing to do; it builds up as you use the app.
 
-**Watchlist.** Click ☆ on a group to watch the niche. The sidebar lists watched niches with their unhappy reviews a month, the change since the previous re-check (↑/↓) and new spiking apps. **Re-check** refreshes their apps' ratings and recent reviews (free). It says "due" after 7 days. To run it on a schedule without the page open, use `npm run watch`, e.g. weekly with cron: `0 9 * * 1 cd /path/to/app-gap-scan && npm run watch`.
+**Watchlist.** Click ☆ on a group to watch the niche. The sidebar lists watched niches with their unhappy reviews a month, the change since the previous re-check (↑/↓) and new spiking apps. **Re-check** refreshes their apps' ratings and recent reviews (free). It says "due" after 7 days. To run it on a schedule without the page open, use `npm run watch`, e.g. weekly with cron: `0 9 * * 1 cd /path/to/starwedge && npm run watch`.
 
 **Other countries.** **Settings → Store country**. Each country keeps its own data (`data/ca/`, `data/gb/`…; the US stays in `data/`). A new country starts empty: click **Collect apps** in Settings. Some gaps are local.
 

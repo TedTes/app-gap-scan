@@ -146,7 +146,7 @@ export function renderHTML({ apps, candidates, labelled, generated }: {
       <tbody>${rows}</tbody></table>${notes(g)}`;
   }).join("");
 
-  return `<!doctype html><html><head><meta charset="utf-8"><title>App gap scan</title>
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Starwedge report</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 body{font:15px/1.5 -apple-system,system-ui,sans-serif;max-width:1000px;margin:32px auto;padding:0 20px;color:#1f1f1f}

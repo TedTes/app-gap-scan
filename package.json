@@ -1,5 +1,5 @@
 {
-  "name": "app-gap-scan",
+  "name": "starwedge",
   "version": "1.0.0",
   "description": "Find App Store categories where many users are unhappy, then read their reviews to find the shared problem.",
   "type": "module",

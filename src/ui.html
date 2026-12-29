@@ -1003,7 +1003,7 @@ async function load() {
   try { if (S.recent.checked && signal === "stars" && !localStorage.getItem("gapscan.sigv2")) { signal = "recent"; localStorage.setItem("gapscan.sigv2", "1"); } } catch {}
   if (signal === "recent" && !S.recent.checked) signal = "stars";
   renderControls(); filter(); renderGroups(); renderHistory(); tabStatus();
-  autoMaintain();
+  attachRunning().then(autoMaintain);
   if (tab === "niche") enterNiche(); else if (tab === "watch") renderWatchPage(); else if (tab === "settings") renderSettings();
 }
 
@@ -1342,6 +1342,12 @@ async function saveTest(job, patch, msgId) {
   if ($(msgId)) { $(msgId).textContent = "Saved ✓"; setTimeout(() => $(msgId) && ($(msgId).textContent = ""), 2000); }
 }
 
+// A page opened (or reloaded) while a job runs shows its progress and waits for it, like the page that started it.
+let attachTried = false;
+async function attachRunning() {
+  if (attachTried || busy) return; attachTried = true;
+  try { const j = await (await fetch("/api/job")).json(); if (j.running) await run(null, null, { step: tab }); } catch {}
+}
 // Free, quick upkeep runs by itself: the top-grossing check (under a minute) when it's missing or a week old.
 // Longer or paid jobs (re-checking all reviews, labelling new apps) stay a button in Settings.
 let autoTried = false;
@@ -1614,7 +1620,8 @@ async function run(path, payload, { step = tab, then = null } = {}) {
   document.querySelectorAll("button:not(.keep)").forEach((b) => { if (b.id !== "nextBtn") b.disabled = true; });
   $("log").textContent = "Starting…"; tabStatus();
   const t0 = Date.now();
-  await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+  // path null = follow a job that's already running (started elsewhere, or before a reload).
+  if (path) await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
   let j, lastCount = null, lastRefresh = 0;
   for (;;) {
     await new Promise((r) => setTimeout(r, 700));
@@ -1631,7 +1638,7 @@ async function run(path, payload, { step = tab, then = null } = {}) {
       const p = Math.min(1, +m[1] / +m[2]), left = p > 0.03 ? secs / p - secs : null;
       bar.classList.remove("indet"); bar.style.width = (p * 100).toFixed(1) + "%";
       // Data jobs fill the lists as they go (the review re-check saves every 10 apps).
-      if ((step === "filter" || path === "/api/recent") && m[1] !== lastCount && Date.now() - lastRefresh > 2500) { lastCount = m[1]; lastRefresh = Date.now(); refreshLive(); }
+      if ((step === "filter" || path === "/api/recent" || (!path && /recent reviews/i.test(j.name || ""))) && m[1] !== lastCount && Date.now() - lastRefresh > 2500) { lastCount = m[1]; lastRefresh = Date.now(); refreshLive(); }
       progressText = `${what} ${m[1]}/${m[2]}` + (left != null ? ` · ~${left >= 60 ? Math.ceil(left / 60) + " min" : Math.max(1, Math.round(left)) + "s"} left` : "");
     } else if (j.running) {
       progressText = /Stopping/.test(j.log.at(-1) || "") ? "Stopping…" : `${j.name || "Running"} · ${Math.round(secs)}s`;

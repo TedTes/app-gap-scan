@@ -49,7 +49,9 @@ export function renderBrief(run: RunFile, currentApps: App[]): string {
   const verb = (t: { action?: string | null }) => (t.action === "pricing" ? "Price it differently" : "Do it better");
   const actionable = problems.filter((t) => t.action !== "table_stakes"), stakes = problems.filter((t) => t.action === "table_stakes");
   const build = [
-    ...actionable.slice(0, 3).map((t) => `<li><b>${verb(t)}: ${esc(t.label)}</b> <span>${fmt(t.reviews)} reviews · ${t.apps} of ${run.apps.length} apps</span></li>`),
+    ...actionable.slice(0, 3).map((t) => t.move
+      ? `<li><b>${esc(t.move)}</b> <span>fixes “${esc(t.label.toLowerCase())}” · ${fmt(t.reviews)} reviews${t.effort ? ` · ${t.effort} effort` : ""}</span></li>`
+      : `<li><b>${verb(t)}: ${esc(t.label)}</b> <span>${fmt(t.reviews)} reviews · ${t.apps} of ${run.apps.length} apps</span></li>`),
     ...(x.requests || []).slice(0, 2).map((r) => `<li><b>Add: ${esc(r.label)}</b> <span>asked in ${fmt(r.count)} reviews</span></li>`),
   ].join("") + (stakes.length ? `<li class="stakes"><b>Must also work: ${stakes.slice(0, 3).map((t) => esc(t.label.toLowerCase())).join(", ")}</b> <span>table stakes</span></li>` : "");
 

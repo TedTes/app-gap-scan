@@ -24,11 +24,19 @@ async function buildTaxonomy(job: string, reviews: Review[], mood: Mood) {
     'For each problem also give action: "build" if a new app could win by building something better (a feature, accuracy, speed of a task, design of a workflow), ' +
     '"pricing" if it is about price, subscriptions, paywalls, ads, trials or data lock-in, ' +
     '"table_stakes" if it is basic reliability any app must get right (crashes, bugs, slowness, login, sync errors) and would not win users by itself. ' +
-    'Return JSON only: [{"id":"sync_data_loss","label":"Sync loses or deletes data","kind":"problem","action":"table_stakes"}]';
+    'For "build" and "pricing" problems also give move: the concrete change a new app would make, at most 10 words (e.g. "one-time price, contacts export free"), never just restating the complaint; ' +
+    'and effort: "low", "medium" or "high" for a small team to deliver it. ' +
+    'Return JSON only: [{"id":"sync_data_loss","label":"Sync loses or deletes data","kind":"problem","action":"table_stakes"},{"id":"paywall_export","label":"Export locked behind subscription","kind":"problem","action":"pricing","move":"Free export to contacts and CSV","effort":"low"}]';
   const { data: themes, usage } = await askJSON<Theme[]>(system, `Apps that do this job: ${job}\nReviews:\n${JSON.stringify(sample)}`);
   if (!Array.isArray(themes) || !themes.length) throw new Error("The model didn't return a theme list.");
   const act = (a: unknown): Theme["action"] => (a === "build" || a === "pricing" || a === "table_stakes" ? a : "build");
-  return { themes: themes.map((t) => (t.kind === "praise" ? { ...t, kind: "praise" as const, action: undefined } : { ...t, kind: "problem" as const, action: act(t.action) })), usage };
+  const eff = (e: unknown): Theme["effort"] => (e === "low" || e === "medium" || e === "high" ? e : undefined);
+  const mv = (m: unknown) => (typeof m === "string" && m.trim() ? m.trim().slice(0, 90) : undefined);
+  return { themes: themes.map((t) => {
+    if (t.kind === "praise") return { id: t.id, label: t.label, kind: "praise" as const };
+    const action = act(t.action);
+    return { id: t.id, label: t.label, kind: "problem" as const, action, ...(action === "table_stakes" ? {} : { move: mv(t.move), effort: eff(t.effort) }) };
+  }), usage };
 }
 
 // Step B: label every review against that fixed list. The model only labels; code counts.

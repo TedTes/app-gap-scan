@@ -241,6 +241,8 @@ body.sbmini .sbnav span,body.sbmini .navcnt{display:none}body.sbmini .sbnav{padd
 .nlist td{padding:10px 8px;border-bottom:1px solid #f4f4f5;vertical-align:middle}.nlist tr.row{cursor:pointer}.nlist tr.row:hover td{background:#fafafa}
 .nlist .nn{display:flex;align-items:center;gap:10px;min-width:0}.nlist .nn b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nlist .nsub{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.nlist .nsub .tag{margin-left:0}
+.nlist .why{font-size:12.5px;color:#3f3f46;margin-top:2px}.tag.weak{background:#f4f4f5;color:#71717a}
+.nlist tr.weakrow td{opacity:.72}
 .nlist .an{font-size:12px;color:var(--sub);white-space:nowrap}.nlist .st{color:var(--accent);font-size:15px}
 .nlist td.tr svg{vertical-align:middle}.nlist td.tr span{font-size:12px;color:var(--sub);margin-left:6px}
 @media (max-width:820px){.nlist .hide-md{display:none}}
@@ -298,6 +300,8 @@ body.sbmini .sbnav span,body.sbmini .navcnt{display:none}body.sbmini .sbnav{padd
 .build li:before{content:counter(b);flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700}
 .build li span{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}
 .hint{font-weight:400;color:var(--sub)}
+.rec{display:block;font-size:11.5px;color:var(--sub);margin-top:1px}
+.mv small{display:block;font-weight:400;color:var(--sub);font-size:12px}
 .seen{white-space:nowrap}.seen span{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-right:3px;color:#3f3f46}
 .seen .conf{color:#15803d;margin-right:5px}
 .atype{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.02em;border-radius:5px;padding:1px 6px;margin-right:7px;vertical-align:1px;text-transform:uppercase}
@@ -414,8 +418,8 @@ p.small{font-size:12px;margin:8px 0 0}
 .criteria{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:16px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
 .criteria .sentence{margin:0;flex:0 1 auto;white-space:nowrap}
 .criteria{flex-wrap:nowrap!important}
-.criteria .searchbox{margin:0 0 0 auto;flex:0 1 auto;flex-wrap:nowrap}
-.criteria .searchbox input{min-width:0;width:300px;flex:0 1 auto}
+.criteria .searchbox{margin:0 0 0 auto;flex:0 1 260px;min-width:140px;flex-wrap:nowrap}
+.criteria .searchbox input{min-width:0;width:100%;flex:1 1 auto}
 .criteria .searchbox:has(#storeSearch:not([hidden])) input{width:190px}
 #storeSearch{flex:none;white-space:nowrap}
 /* bottom bar: steps + next action, pinned to the bottom of the window */
@@ -754,7 +758,17 @@ function openings(g) {
     `Weak best competitor ${Math.round(weak * 100)}: ${bestShare == null ? "unknown" : `best app still has ${pct(bestShare)} ${starLabel()}${M?.best ? "" : " (in this group; find all apps for the full market)"}`}`,
     `Switching ${Math.round(sw * 100)}: ${run ? `${pct(run.switching)} of analyzed reviews want to switch` : "not analyzed yet"}`,
     ...(big < 1 ? ["× 0.7: big players in this niche"] : [])].join("\n");
-  return { score, tip };
+  return { score, tip, rate, bestShare, fromMarket: !!M?.best, grossN: g.apps.filter((a) => a.gross > 0).length, sw: run ? run.switching : null };
+}
+const WEAK_MIN = 3; // fewer apps than this: too little evidence to rank with the others
+// One line saying why a niche ranks where it does.
+function reasonLine(g) {
+  const o = g.open, bits = [];
+  bits.push(`≈ ${rateText({ v: o.rate })} ${unhappyWord()} reviews/mo`);
+  if (o.bestShare != null) bits.push(`${o.fromMarket ? "best app" : "least-hated app here"} still ${pct(o.bestShare)} ${starLabel()}`);
+  if (o.grossN) bits.push(`${o.grossN} on a top-grossing chart`);
+  if (o.sw != null) bits.push(`${pct(o.sw)} want to switch`);
+  return bits.join(" · ");
 }
 
 function liveGroups() {
@@ -766,9 +780,9 @@ function liveGroups() {
     if (!by.has(a.job)) by.set(a.job, { job: a.job, apps: [], gapScore: 0 });
     const g = by.get(a.job); g.apps.push(a); g.gapScore += a.gap;
   }
-  for (const g of by.values()) g.open = openings(g);
+  for (const g of by.values()) { g.open = openings(g); g.weak = g.apps.length < WEAK_MIN; }
   const opp = (g) => S.markets?.[g.job]?.stats?.opportunity ?? -1;
-  const groups = [...by.values()].sort(groupSort === "open" ? (a, b) => b.open.score - a.open.score || b.gapScore - a.gapScore : (a, b) => opp(b) - opp(a) || b.gapScore - a.gapScore);
+  const groups = [...by.values()].sort((a, b) => (a.weak - b.weak) || (groupSort === "open" ? b.open.score - a.open.score || b.gapScore - a.gapScore : opp(b) - opp(a) || b.gapScore - a.gapScore));
   return { groups, companions, unlabelled };
 }
 
@@ -985,8 +999,11 @@ async function load() {
     } catch {}
   }
   cats = new Set(S.categories);
+  // Recent reviews are the default whenever they exist; a browser saved on average stars is moved over once.
+  try { if (S.recent.checked && signal === "stars" && !localStorage.getItem("gapscan.sigv2")) { signal = "recent"; localStorage.setItem("gapscan.sigv2", "1"); } } catch {}
   if (signal === "recent" && !S.recent.checked) signal = "stars";
   renderControls(); filter(); renderGroups(); renderHistory(); tabStatus();
+  autoMaintain();
   if (tab === "niche") enterNiche(); else if (tab === "watch") renderWatchPage(); else if (tab === "settings") renderSettings();
 }
 
@@ -1150,9 +1167,10 @@ function renderGroups() {
   const row = (g) => {
     const st = nicheStyle(g.job), rate = g.apps.reduce((n, a) => n + (perMonth(a)?.v ?? 0), 0), vals = monthlyShare(g.apps), pts = vals.filter((v) => v != null).length;
     const counts = FLAGS.map((f) => [f, g.apps.filter(f.test).length]).filter(([, n]) => n), lr = lastRun(g.job), watched = S.watch.niches.includes(g.job);
-    return `<tr class="row" data-job="${esc(g.job)}">
+    return `<tr class="row ${g.weak ? "weakrow" : ""}" data-job="${esc(g.job)}">
       <td><div class="nn"><span class="mono" style="${st.css}">${esc(st.mark)}</span><div style="min-width:0"><b>${esc(g.job.charAt(0).toUpperCase() + g.job.slice(1))}</b>${watched ? ' <span class="st" title="Watching">★</span>' : ""}
-        <div class="nsub">${g.apps.length} app${g.apps.length === 1 ? "" : "s"}${counts.map(([f, n]) => `<span class="tag ${f.id}" title="${f.tip}">${f.id === "gross" ? "$ " : f.id === "spike" ? "↑ " : ""}${n} ${f.label.toLowerCase()}</span>`).join("")}</div></div></div></td>
+        ${signal === "recent" ? `<div class="why">${esc(reasonLine(g))}</div>` : ""}
+        <div class="nsub">${g.apps.length} app${g.apps.length === 1 ? "" : "s"}${g.weak ? '<span class="tag weak" title="Fewer than 3 apps: too little evidence to compare with the others, so it\'s ranked below them">weak evidence</span>' : ""}${counts.map(([f, n]) => `<span class="tag ${f.id}" title="${f.tip}">${f.id === "gross" ? "$ " : f.id === "spike" ? "↑ " : ""}${n} ${f.label.toLowerCase()}</span>`).join("")}</div></div></div></td>
       ${signal === "recent" ? `<td><span class="opp ${g.open.score >= 60 ? "" : g.open.score >= 40 ? "mid" : "low"}" title="Opening score (0–100)\n${esc(g.open.tip)}">${g.open.score}</span></td>
       <td class="n"><b>${rateText({ v: rate })}</b></td>
       <td class="tr hide-sm">${pts >= 3 ? sparkline(vals) + `<span>${trendWord(vals)}</span>` : '<span class="muted">–</span>'}</td>` : `<td></td><td></td><td class="hide-sm"></td>`}
@@ -1172,11 +1190,11 @@ function renderGroups() {
   $("fillAll").textContent = unfilled.length === 1 ? "Find all apps for the top niche" : `Find all apps for the top ${unfilled.length} niches`;
   $("fillAll").title = `About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`;
   $("fillAll").onclick = () => run("/api/market/all", { jobs: unfilled.map((g) => g.job) }, { step: "discover" });
-  $("labelNew").hidden = !N.labelled || !N.missing || !!busy;
+  $("labelNew").hidden = true; // labelling new apps costs model calls: it lives in Settings
   $("labelNew").textContent = `Label ${fmt(N.missing)} new app${N.missing === 1 ? "" : "s"}`;
   $("labelNew").onclick = labelNiches;
   $("companions").textContent = companions.length ? `Not grouped (companion apps: banks, carriers…): ${companions.slice(0, 12).join(", ")}${companions.length > 12 ? ` and ${companions.length - 12} more` : ""}` : "";
-  $("jobsSub").textContent = !N.labelled ? "" : `${gs.length} niche${gs.length === 1 ? "" : "s"} from the ${fmt(lastPass.length)} apps that pass your filters.${unlabelled ? ` ${unlabelled} of them have no niche yet.` : ""}`;
+  $("jobsSub").innerHTML = !N.labelled ? "" : `${gs.length} niche${gs.length === 1 ? "" : "s"} from the ${fmt(lastPass.length)} apps that pass your filters.${unlabelled ? ` ${unlabelled} of them have no niche yet: <a href="#settings">label them in Settings</a>.` : ""}`;
   if (tab === "niche") renderNiche();
   if (S && $("nextBtn")) tabStatus();
 }
@@ -1216,7 +1234,8 @@ function renderNiche(loading = false) {
   const watched = S.watch.niches.includes(job), cap = job.charAt(0).toUpperCase() + job.slice(1);
   $("nicheMono").textContent = st.mark; $("nicheMono").setAttribute("style", st.css);
   $("nicheTitle").textContent = cap;
-  $("nicheSub").textContent = `${g.apps.length} app${g.apps.length === 1 ? "" : "s"} pass your filters${S.markets?.[job] ? ` · market scanned ${ago(S.markets[job].at)}` : ""}${runs.length ? ` · ${runs.length} analys${runs.length === 1 ? "is" : "es"}` : ""}`;
+  const passN = nicheApps(job).filter((a) => a.pass).length;
+  $("nicheSub").textContent = `${passN} app${passN === 1 ? "" : "s"} pass your filters${passN < 3 ? " (weak evidence)" : ""}${S.markets?.[job] ? ` · market scanned ${ago(S.markets[job].at)}` : ""}${runs.length ? ` · ${runs.length} analys${runs.length === 1 ? "is" : "es"}` : ""}`;
   $("nicheOpp").textContent = signal === "recent" ? `Opening ${g.open.score}` : "";
   $("nicheOpp").className = "opp " + (g.open.score >= 60 ? "" : g.open.score >= 40 ? "mid" : "low");
   $("nicheOpp").title = `Opening score (0–100)\n${g.open.tip}`;
@@ -1321,6 +1340,19 @@ async function saveTest(job, patch, msgId) {
   if (!r.ok) { if ($(msgId)) $(msgId).textContent = d.error; return; }
   S.tests[job] = d; renderTest(job, (S.runs || []).filter((x) => x.job === job));
   if ($(msgId)) { $(msgId).textContent = "Saved ✓"; setTimeout(() => $(msgId) && ($(msgId).textContent = ""), 2000); }
+}
+
+// Free, quick upkeep runs by itself: the top-grossing check (under a minute) when it's missing or a week old.
+// Longer or paid jobs (re-checking all reviews, labelling new apps) stay a button in Settings.
+let autoTried = false;
+async function autoMaintain() {
+  if (autoTried || busy || !S.apps.length) return;
+  const stale = !S.grossing.at || Date.now() - new Date(S.grossing.at) > 7 * 864e5;
+  if (!stale) return;
+  autoTried = true;
+  const j = await (await fetch("/api/job")).json();
+  if (j.running) return;
+  run("/api/grossing", {}, { step: tab });
 }
 
 // ---------- Abandoned apps ----------
@@ -1432,7 +1464,9 @@ function renderResults() {
   // Only what a newcomer can win on (build better, price differently); table stakes listed apart.
   const actionable = problems.filter((t) => t.action !== "table_stakes"), stakes = problems.filter((t) => t.action === "table_stakes");
   const build = unhappy ? [
-    ...actionable.slice(0, 3).map((t) => `<li data-ev="theme" data-key="${esc(t.id)}"><b>${t.action === "pricing" ? "Price it differently" : "Do it better"}: ${esc(t.label)}</b><span>${fmt(t.reviews)} reviews · ${t.apps} of ${r.apps} apps</span></li>`),
+    ...actionable.slice(0, 3).map((t) => t.move
+      ? `<li data-ev="theme" data-key="${esc(t.id)}"><b class="mv">${esc(t.move)}<small>fixes “${esc(t.label.toLowerCase())}”</small></b><span>${fmt(t.reviews)} reviews${t.last90 ? ` (${fmt(t.last90)} recent)` : ""}${t.effort ? ` · ${t.effort} effort` : ""}</span></li>`
+      : `<li data-ev="theme" data-key="${esc(t.id)}"><b>${t.action === "pricing" ? "Price it differently" : "Do it better"}: ${esc(t.label)}</b><span>${fmt(t.reviews)} reviews · ${t.apps} of ${r.apps} apps</span></li>`),
     ...(r.requests || []).slice(0, 2).map((q) => `<li data-ev="request" data-key="${esc(q.label)}"><b>Add: ${esc(q.label)}</b><span>asked in ${fmt(q.count)} reviews</span></li>`),
     ...(stakes.length ? [`<li class="stakes" title="Basic reliability: any app must get it right, but it won't win users by itself"><b>Must also work: ${stakes.slice(0, 3).map((t) => esc(t.label.toLowerCase())).join(", ")}</b><span>table stakes</span></li>`] : []),
   ] : [];
@@ -1455,7 +1489,7 @@ function renderResults() {
   $("results").innerHTML = r.themes.filter((t) => actFilter === "all" || t.action === actFilter).map((t) => {
     const share = t.reviews / Math.max(1, r.reviews), was = C?.themes?.[t.id];
     const d = was ? Math.round(100 * (share - was.share)) : null;
-    return `<tr data-ev="theme" data-key="${esc(t.id)}"><td>${r.mood === "mixed" ? `<span class="kind ${t.kind}">${t.kind === "praise" ? "LOVE" : "HATE"}</span>` : ""}${t.action ? `<span class="atype ${t.action}" title="${ACTIONS[t.action].tip}">${ACTIONS[t.action].label}</span>` : ""}${esc(t.label)}${t.example ? `<span class="ex2">“${esc(t.example)}”</span>` : ""}</td>
+    return `<tr data-ev="theme" data-key="${esc(t.id)}"><td>${r.mood === "mixed" ? `<span class="kind ${t.kind}">${t.kind === "praise" ? "LOVE" : "HATE"}</span>` : ""}${t.action ? `<span class="atype ${t.action}" title="${ACTIONS[t.action].tip}">${ACTIONS[t.action].label}</span>` : ""}${esc(t.label)}${t.newest ? `<span class="rec" title="Reviews of this complaint dated in the last 90 days, and the newest one">${fmt(t.last90)} in the last 90 days · newest ${new Date(t.newest).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>` : ""}${t.example ? `<span class="ex2">“${esc(t.example)}”</span>` : ""}</td>
       <td class="hide-sm"><div class="bar" style="width:${(100 * t.reviews / max).toFixed(0)}%"></div></td>
       <td class="n">${fmt(t.reviews)}</td><td class="n">${pct(share)}</td><td class="n hide-sm">${pct(t.inStars / Math.max(1, t.reviews))}</td>
       ${multi ? seen(t) : ""}${C ? `<td class="n">${d == null ? `<span class="dl flat" title="No matching theme in the previous run">new</span>` : `<span class="dl ${d > 0 ? "up" : d < 0 ? "down" : "flat"}" title="Previous run: ${esc(was.label)}, ${pct(was.share)}">${d > 0 ? "↑" : d < 0 ? "↓" : "±"}${Math.abs(d)} pts</span>`}</td>` : ""}</tr>`;

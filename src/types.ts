@@ -93,7 +93,11 @@ export interface Review {
  *  build = a feature or capability to make better; pricing = business model (price, subscription, paywall, ads, lock-in);
  *  table_stakes = basic reliability (crashes, bugs, slowness, login): must work, won't win users by itself. */
 export type ThemeAction = "build" | "pricing" | "table_stakes";
-export interface Theme { id: string; label: string; kind?: "problem" | "praise"; action?: ThemeAction }
+export interface Theme {
+  id: string; label: string; kind?: "problem" | "praise"; action?: ThemeAction;
+  /** For problems a newcomer can win on: the concrete change to make (a few words), and how hard it is. */
+  move?: string; effort?: "low" | "medium" | "high";
+}
 
 export interface LabelledReview extends Review {
   appId: string; themes: string[];

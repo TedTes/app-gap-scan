@@ -1,26 +1,41 @@
 // Counting happens here, in code. Then everything goes into one HTML page.
 import type { App, LabelledGroup, RankedApp, Theme } from "./types.ts";
 
-export interface ThemeCount { id: string; label: string; kind: "problem" | "praise"; action: Theme["action"] | null; reviews: number; inStars: number; apps: number; example: string | null }
+export interface ThemeCount { id: string; label: string; kind: "problem" | "praise"; action: Theme["action"] | null; move: string | null; effort: Theme["effort"] | null; last90: number; newest: string | null; reviews: number; inStars: number; apps: number; example: string | null }
+
+// A quote that says something: the shortest review with at least 8 words (then 4, then any), up to 140 characters.
+export function goodQuote(texts: (string | null | undefined)[]): string | null {
+  const t = texts.filter((x): x is string => !!x && !!x.trim()).map((x) => x.trim());
+  const words = (x: string) => x.split(/\s+/).length;
+  for (const min of [8, 4, 1]) {
+    const ok = t.filter((x) => words(x) >= min).sort((a, b) => a.length - b.length);
+    if (ok.length) return ok[0].length > 140 ? ok[0].slice(0, 137).replace(/\s+\S*$/, "") + "…" : ok[0];
+  }
+  return null;
+}
 
 export function countThemes(group: LabelledGroup): ThemeCount[] {
   const stars = group.stars?.length ? group.stars : [1, 2];
-  const byTheme: Record<string, { id: string; label: string; kind: "problem" | "praise"; action: Theme["action"] | null; reviews: number; inStars: number; apps: Set<string>; example: string | null }> = {};
-  for (const t of group.themes) byTheme[t.id] = { id: t.id, label: t.label, kind: t.kind ?? "problem", action: t.kind === "praise" ? null : t.action ?? null, reviews: 0, inStars: 0, apps: new Set(), example: null };
+  type B = { id: string; label: string; kind: "problem" | "praise"; action: Theme["action"] | null; move: string | null; effort: Theme["effort"] | null;
+    reviews: number; inStars: number; apps: Set<string>; texts: string[]; last90: number; newest: string | null };
+  const byTheme: Record<string, B> = {};
+  for (const t of group.themes) byTheme[t.id] = { id: t.id, label: t.label, kind: t.kind ?? "problem", action: t.kind === "praise" ? null : t.action ?? null,
+    move: t.kind === "praise" ? null : t.move ?? null, effort: t.kind === "praise" ? null : t.effort ?? null,
+    reviews: 0, inStars: 0, apps: new Set(), texts: [], last90: 0, newest: null };
+  const cut90 = Date.now() - 90 * 864e5;
   for (const r of group.reviews) {
     for (const t of r.themes) {
       const b = byTheme[t];
       if (!b) continue;
       b.reviews++;
       b.apps.add(r.appId);
-      if (stars.includes(r.rating)) {
-        b.inStars++;
-        if (r.text && (!b.example || r.text.length < b.example.length)) b.example = r.text.slice(0, 140);
-      }
+      // Recency: how many in the last 90 days, and the newest date.
+      if (r.date) { if (Date.parse(r.date) >= cut90) b.last90++; if (!b.newest || r.date > b.newest) b.newest = r.date; }
+      if (stars.includes(r.rating)) { b.inStars++; if (r.text) b.texts.push(r.text); }
     }
   }
   return Object.values(byTheme)
-    .map((b) => ({ ...b, apps: b.apps.size }))
+    .map(({ texts, ...b }) => ({ ...b, apps: b.apps.size, example: goodQuote(texts) }))
     .filter((b) => b.reviews > 0)
     .sort((a, b) => b.reviews - a.reviews);
 }
@@ -80,7 +95,7 @@ export function extras(group: LabelledGroup) {
   const byId = new Map(group.reviews.map((r) => [r.id, r]));
   const hasNotes = group.requests !== undefined || group.reviews.some((r) => r.switch !== undefined);
   const sw = group.reviews.filter((r) => r.switch);
-  const shortest = (list: { text: string }[]) => list.map((r) => r.text).filter(Boolean).sort((a, b) => a.length - b.length)[0]?.slice(0, 140) ?? null;
+  const shortest = (list: { text: string }[]) => goodQuote(list.map((r) => r.text));
   const phrase = (gs?: { label: string; ids: string[] }[]) => gs?.map((g) => ({
     label: g.label, count: g.ids.length,
     apps: new Set(g.ids.map((id) => byId.get(id)?.appId).filter(Boolean)).size,

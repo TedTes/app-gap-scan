@@ -549,7 +549,7 @@ section.panel{margin-top:12px}
           <div class="prow"><span>Reviews from</span><span class="seg wins" id="winPick"><button data-w="0" title="All of each app's recent reviews (its latest 50, or up to 200 for busy apps), however old">All</button><button data-w="30" title="Last 30 days">30 d</button><button data-w="90" title="Last 90 days">90 d</button><button data-w="180" title="Last 6 months">6 mo</button><button data-w="365" title="Last year">1 yr</button></span></div>
           <p class="note warn-note" id="winNote" hidden></p>
           <div class="prow" id="thrRecent">At least <input type="range" id="minLow" min="0.05" max="0.95" step="0.05"> <b id="minLowV"></b> of <span id="winWords">recent reviews</span> are <b id="starsV">1–2★</b></div>
-          <p class="note warn-note" id="histNote" hidden>Other star ranges need the full breakdown of recent reviews. Open the data menu (top right) and click Re-check: free, about 9 min.</p>
+          <p class="note warn-note" id="histNote" hidden>Other star ranges need the full breakdown of recent reviews. Re-check recent reviews in Settings (free; roughly 5 seconds per app, since Apple limits the pace).</p>
         </div>
         <div class="prow" id="thrStars">At most <input type="range" id="maxStars" min="2.5" max="4.8" step="0.05"> <b id="maxStarsV"></b> stars on average</div>
         <p class="note" id="signalNote"></p>
@@ -886,7 +886,7 @@ function undated() {
 function renderWinNote() {
   const n = win && signal === "recent" ? undated().length : 0;
   $("winNote").hidden = !n;
-  if (n) $("winNote").innerHTML = `${fmt(n)} app${n === 1 ? " here was" : "s here were"} checked before review dates were kept, so ${n === 1 ? "it's" : "they're"} left out. <button class="linkbtn" id="winCheck">Check ${n === 1 ? "it" : "them"} again</button> (free).`;
+  if (n) $("winNote").innerHTML = `${fmt(n)} app${n === 1 ? " here was" : "s here were"} checked before review dates were kept, so ${n === 1 ? "it's" : "they're"} left out. <button class="linkbtn" id="winCheck">Check ${n === 1 ? "it" : "them"} again</button> (free, about ${Math.max(1, Math.round(n * 5 / 60))} min; the list fills in as it goes).`;
 }
 
 // Stepper, step statuses (as tooltips) and the next-action button.
@@ -1630,7 +1630,8 @@ async function run(path, payload, { step = tab, then = null } = {}) {
     if (j.running && m && +m[2] > 0) {
       const p = Math.min(1, +m[1] / +m[2]), left = p > 0.03 ? secs / p - secs : null;
       bar.classList.remove("indet"); bar.style.width = (p * 100).toFixed(1) + "%";
-      if (step === "filter" && m[1] !== lastCount && Date.now() - lastRefresh > 2500) { lastCount = m[1]; lastRefresh = Date.now(); refreshLive(); }
+      // Data jobs fill the lists as they go (the review re-check saves every 10 apps).
+      if ((step === "filter" || path === "/api/recent") && m[1] !== lastCount && Date.now() - lastRefresh > 2500) { lastCount = m[1]; lastRefresh = Date.now(); refreshLive(); }
       progressText = `${what} ${m[1]}/${m[2]}` + (left != null ? ` · ~${left >= 60 ? Math.ceil(left / 60) + " min" : Math.max(1, Math.round(left)) + "s"} left` : "");
     } else if (j.running) {
       progressText = /Stopping/.test(j.log.at(-1) || "") ? "Stopping…" : `${j.name || "Running"} · ${Math.round(secs)}s`;
@@ -1661,7 +1662,7 @@ function renderRecentInfo() {
   const missing = Math.max(0, r.eligible - r.attempted);
   if (r.attempted && missing) $("recentInfo").innerHTML += `<br><b>${fmt(missing)} smaller apps not checked yet</b>`;
   $("recentBtn").textContent = !r.attempted ? "Check" : missing ? `Check ${fmt(missing)}` : "Re-check";
-  $("recentBtn").title = "Reads the latest 50 reviews of every app with 20+ ratings, and up to 200 when they cover under 90 days (busy apps). Apps with under 10 recent reviews are skipped. Free, no model.";
+  $("recentBtn").title = `Reads the latest 50 reviews of every app with 20+ ratings, and up to 200 when they cover under 90 days (busy apps). Apps with under 10 recent reviews are skipped. Free, no model. Apple limits the pace: roughly 5 seconds per app, so about ${Math.max(1, Math.round(Math.max(0, S.recent.eligible) * 5 / 60))} min for all ${fmt(S.recent.eligible)}. Progress is saved as it goes.`;
   const fresh = r.lastChecked && Date.now() - new Date(r.lastChecked) < 7 * 864e5;
   // Phones drop "App Store" and then the age, so the pill stays beside the title.
   $("dataPillText").innerHTML = busy ? esc(progressText || "Updating…")

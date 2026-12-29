@@ -335,7 +335,8 @@ body:not([data-tab="discover"]):not([data-tab="filter"]) .titlebox{display:none}
 body:not([data-tab="discover"]):not([data-tab="filter"]) .hright{margin-left:auto}
 @media (min-width:1101px){body:not([data-tab="discover"]):not([data-tab="filter"]) header{display:none}}
 /* Pages read as pages, not boxes: white page, no frame around the content. */
-body{background:#fff}
+body{background:#fff;overflow-x:clip}
+html{scrollbar-gutter:stable}
 section.panel{background:none;border:0;border-radius:0;padding:4px 4px 0;margin-top:14px}
 #sidebar{background:#fafafa}
 @media (max-width:640px){section.panel{padding:0}}
@@ -416,7 +417,7 @@ p.small{font-size:12px;margin:8px 0 0}
 
 /* action bar: filter sentence + next step */
 .criteria{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:16px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
-.criteria .sentence{margin:0;flex:0 1 auto;white-space:nowrap}
+.criteria .sentence{margin:0;flex:0 1 auto;white-space:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}.criteria .sentence::-webkit-scrollbar{display:none}
 .criteria{flex-wrap:nowrap!important}
 .criteria .searchbox{margin:0 0 0 auto;flex:0 1 260px;min-width:140px;flex-wrap:nowrap}
 .criteria .searchbox input{min-width:0;width:100%;flex:1 1 auto}
@@ -472,7 +473,7 @@ section.panel{margin-top:12px}
 #popModel{width:min(360px,calc(100vw - 48px))}
 @media (max-width:640px){.actionbar{bottom:8px;padding:8px 8px 8px 12px}.nextbtn{flex:1;min-width:0}.nextbtn span{overflow:hidden;text-overflow:ellipsis;max-width:100%}.criteria{padding:8px 10px;gap:6px}.criteria .sentence{font-size:13px;line-height:1.6}.criteria .tok{padding:1px 5px}.criteria .tok:after{content:""}.criteria .searchbox input{padding:6px 8px;font-size:13px}#storeSearch{padding:5px 9px}#storeSearch .lg{display:none}}
 /* tighter screens: drop the connecting words and use short labels, so criteria + search fit one line */
-@media (max-width:1180px){
+@media (max-width:1420px){
   .criteria{flex-wrap:nowrap}
   .criteria .sentence{flex:0 1 auto;white-space:nowrap;font-size:15px}
   .criteria .fw{display:none}

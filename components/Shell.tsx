@@ -83,6 +83,7 @@ function Sidebar() {
               </button>);
           })}
         </div>
+        <DataStatus />
         <nav className="sbnav sbfoot" aria-label="Settings">
           {link("settings", "/settings", "Settings", S && !(S.llm.ready && S.apps.length > 0) ? <em className="navwarn" title={!S.apps.length ? "No data yet" : "No model set up"}>!</em> : null)}
         </nav>
@@ -96,15 +97,16 @@ function Sidebar() {
 // ---------- Page header parts ----------
 // The phone menu button (the sidebar is a drawer there).
 export const MenuBtn = () => <button className="sbopen keep" aria-label="Menu" onClick={() => setDrawer(true)}>☰</button>;
-// Data status: how many apps and how fresh (links to Settings).
-export function DataPill() {
-  const s = useStore(), S = s.S, r = S?.recent, fresh = r?.lastChecked && Date.now() - +new Date(r.lastChecked) < 7 * 864e5;
+// Data status in the sidebar, above Settings: how many apps and how fresh (links to Settings when it's there).
+function DataStatus() {
+  const s = useStore(), S = s.S;
   if (!S) return null;
-  return (
-    <Link className="pill keep" id="dataPill" href="/settings" title="Settings: data checks, store country, model">
-      <i className={"dot " + (s.busy ? "busy" : fresh ? "fresh" : "")} />
-      <span id="dataPillText">{s.busy ? (s.progressText || "Updating…") : <>{fmt(S.apps.length)}<span className="pw1"> App Store</span> apps{r.lastChecked ? <span className="pw2"> · {ago(r.lastChecked)}</span> : null}</>}</span>
-    </Link>);
+  const r = S.recent, fresh = r?.lastChecked && Date.now() - +new Date(r.lastChecked) < 7 * 864e5;
+  const line2 = s.busy ? (s.progressText || "Updating…") : r.lastChecked ? `updated ${ago(r.lastChecked)}` : "not checked yet";
+  const body = <><i className={"dot " + (s.busy ? "busy" : fresh ? "fresh" : "")} /><span className="sbst"><b>{fmt(S.apps.length)} App Store apps</b><small>{line2}</small></span></>;
+  const title = `${fmt(S.apps.length)} App Store apps · ${line2}`;
+  return S.readOnly ? <div className="sbstatus" id="dataPill" title={title}>{body}</div>
+    : <Link className="sbstatus keep" id="dataPill" href="/settings" title={title + " · Settings: data checks, store country, model"}>{body}</Link>;
 }
 // Hosted copy only: a quiet note at the bottom, hidden for good once dismissed (this browser).
 function ReadOnlyNote() {
@@ -117,16 +119,10 @@ function ReadOnlyNote() {
     <div className="ronote" role="status">Read-only demo · data from {at} · <a href="https://github.com/TedTes/starwedge" target="_blank" rel="noopener">run your own</a>
       <button className="keep" aria-label="Dismiss" onClick={() => { setGone(true); try { localStorage.setItem("starwedge.roNote", "1"); } catch { /* ignore */ } }}>×</button></div>);
 }
-// "How to read this": a small ⓘ that shows the note on hover (title) or tap.
-export function InfoTip({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => { if (!open) return; const c = () => setOpen(false); setTimeout(() => document.addEventListener("click", c, { once: true }), 0); return () => document.removeEventListener("click", c); }, [open]);
-  return <span className="itipw"><button className="itip keep" aria-label="How to read this page" title={text} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>i</button>{open ? <span className="itipb" role="tooltip">{text}</span> : null}</span>;
-}
 // One row at the top of each page. Discover has a headline (title); the other pages lead with their count
 // line, since the sidebar already names the page; on phones (sidebar hidden) phoneTitle names it.
 export function PageHead({ title, phoneTitle, lead, info, children }: { title?: React.ReactNode; phoneTitle?: string; lead?: React.ReactNode; info?: string; children?: React.ReactNode }) {
-  const tip = info ? <InfoTip text={info} /> : null;
+  const tip = null;
   return (
     <div className="phead">
       <MenuBtn />
@@ -135,7 +131,6 @@ export function PageHead({ title, phoneTitle, lead, info, children }: { title?: 
         {lead ? <span className="plead">{lead}{title ? null : tip}</span> : null}
         {children ? <div className="pc">{children}{title || lead ? null : tip}</div> : title || lead ? null : tip}
       </div>
-      <div className="pr"><DataPill /></div>
     </div>
   );
 }
@@ -297,7 +292,7 @@ function TapTip() {
   return <div className="tip" hidden={!tip} style={tip ? { left: tip.left, top: tip.top } : undefined}>{tip?.text}</div>;
 }
 
-// The old grey tip boxes are now an ⓘ in each page header (InfoTip).
+// The old grey tip boxes were removed.
 export function Howto(_: { k: string; children: React.ReactNode }) { return null; }
 
 // ---------- The whole frame ----------

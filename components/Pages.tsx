@@ -52,8 +52,7 @@ export function Discover() {
   const countLine = <>{gs.length} niche{gs.length === 1 ? "" : "s"} from the {fmt(d.pass.length)} apps that pass your filters{d.unlabelled ? <> · {d.unlabelled} have no niche yet: <Link href="/settings">label them</Link></> : null}</>;
   return (
     <section className="panel" data-panel="discover">
-      <PageHead title={m === "loved" ? "What do users love?" : m === "mixed" ? "What do users say?" : "Where are many users unhappy?"}
-        info="Niches ranked by how promising they look, built from the apps that pass your filters. Click one to see everything about it and analyze it.">
+      <PageHead title={m === "loved" ? "What do users love?" : m === "mixed" ? "What do users say?" : "Where are many users unhappy?"}>
         <span className="gsort">Sort <select className="keep" value={s.groupSort} onChange={(e) => setOption("groupSort", e.target.value)}><option value="open">Best openings</option><option value="unhappy">Most unhappy users</option></select></span>
         <SearchBox />
           <button className="ghost small" id="fillAll" hidden={!N.labelled || !unfilled.length || !!s.busy} title={`About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`} onClick={() => run("/api/market/all", { jobs: unfilled.map((g: any) => g.job) }, { step: "discover" })}>{unfilled.length === 1 ? "Find all apps for the top niche" : `Find all apps for the top ${unfilled.length} niches`}</button>
@@ -123,8 +122,7 @@ export function AllApps() {
   const words = ws.toLowerCase().split(/\s+/).filter(Boolean);
   return (
     <section className="panel" data-panel="filter">
-      <PageHead phoneTitle="All apps" lead={`${d.pass.length} of ${fmt(d.inRange.length)} apps pass your filters`}
-        info="Every app that passes your filters: each dot is an app, the list ranks them by unhappy reviews a month. Discover groups the same apps into niches.">
+      <PageHead phoneTitle="All apps" lead={`${d.pass.length} of ${fmt(d.inRange.length)} apps pass your filters`}>
         <SearchBox />
         <button className="small" disabled={!!s.busy} onClick={() => (S.niches.labelled ? show("discover") : S.llm.ready ? labelNiches() : show("settings"))}>{!S.niches.labelled ? "Label niches →" : `See ${d.groups.length} niche${d.groups.length === 1 ? "" : "s"} →`}</button>
       </PageHead>
@@ -167,8 +165,7 @@ export function NewApps() {
   const rel = (d: number) => (d < 61 ? `${d} d ago` : `${Math.round(d / 30.4)} mo ago`);
   return (
     <section className="panel" data-panel="new">
-      <PageHead phoneTitle="New apps"
-        info="Apps released in the last 12 months, ranked by ratings gained per month since launch. A new app growing fast means someone just proved the demand; if its users are unhappy too, you can come in right behind it.">
+      <PageHead phoneTitle="New apps">
         <span className="gsort">Sort <select className="keep" value={s.newSort} onChange={(e) => { s.newSort = e.target.value; bump(); }}><option value="pace">Fastest growing</option><option value="newest">Newest</option><option value="unhappy">Most unhappy</option><option value="ratings">Most ratings</option></select></span>
         <ListSearch value={s.newQ} onChange={(v) => { s.newQ = v; bump(); }} />
       </PageHead>
@@ -211,8 +208,7 @@ export function Watchlist() {
   const s = useStore(), W = s.S.watch;
   return (
     <section className="panel" data-panel="watch">
-      <PageHead phoneTitle="Watchlist" lead={W.niches.length ? `${W.niches.length} niche${W.niches.length === 1 ? "" : "s"} watched${W.lastAt ? ` · last checked ${ago(W.lastAt)}` : " · not checked yet"}` : "Nothing watched yet"}
-        info="Watched niches with their unhappy reviews a month, the change since the last re-check, and new spiking apps. A re-check refreshes ratings and recent reviews (free).">
+      <PageHead phoneTitle="Watchlist" lead={W.niches.length ? `${W.niches.length} niche${W.niches.length === 1 ? "" : "s"} watched${W.lastAt ? ` · last checked ${ago(W.lastAt)}` : " · not checked yet"}` : "Nothing watched yet"}>
         <button className="ghost small" hidden={!W.niches.length} disabled={!!s.busy} onClick={() => run("/api/watch", {}, { step: "watch" })}>Re-check now</button>
       </PageHead>
       <div>{!W.items.length ? <p className="muted">Nothing watched yet. Open a niche and click ☆ Watch to follow it here: you'll see its unhappy reviews a month, the change since the last check, and new spiking apps.</p>

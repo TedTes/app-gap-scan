@@ -124,7 +124,7 @@ function ReadOnlyNote() {
 export function PageHead({ title, phoneTitle, lead, info, children }: { title?: React.ReactNode; phoneTitle?: string; lead?: React.ReactNode; info?: string; children?: React.ReactNode }) {
   const tip = null;
   return (
-    <div className="phead">
+    <div className={"phead" + (title || lead || children ? "" : " bare")}>
       <MenuBtn />
       <div className="pt">
         {title ? <h1>{title}{tip}</h1> : phoneTitle ? <h1 className="ponly">{phoneTitle}</h1> : null}
@@ -136,7 +136,7 @@ export function PageHead({ title, phoneTitle, lead, info, children }: { title?: 
 }
 
 // ---------- Filters ----------
-export function FilterBar() {
+export function FilterBar({ children }: { children?: React.ReactNode }) {
   const s = useStore(), S = s.S;
   const [pop, setPop] = useState<string | null>(null), [catMenu, setCatMenu] = useState(false);
   const [tight, setTight] = useState(false);
@@ -206,6 +206,7 @@ export function FilterBar() {
               : "Lifetime App Store average. Inflated: the median popular app has ~4.75★."}</p>
           </div></span>
       </div>
+      {children ? <div className="crright">{children}</div> : null}
     </div>
   );
 }

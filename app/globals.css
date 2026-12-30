@@ -592,3 +592,21 @@ a.sbstatus:hover .sbst b{text-decoration:underline}
 .sbstatus+.sbfoot{border-top:0;padding-top:0}
 body.sbmini .sbstatus{justify-content:center;margin:0 6px 6px;padding:12px 0 8px}
 body.sbmini .sbst{display:none}
+/* Filters, search and sort on one row */
+.criteria .crright{display:flex;align-items:center;gap:10px;margin-left:auto;flex:1 1 280px;justify-content:flex-end;min-width:0}
+.criteria .crright .hsearch{flex:1 1 200px!important;max-width:380px;min-width:120px}
+.criteria .crright .gsort{flex:none}
+.passcount{margin-left:auto;color:var(--sub);font-size:12px}
+.passcount .linkbtn{font-size:12px}
+@media (min-width:641px){.phead.bare{display:none}}
+@media (max-width:640px){
+  .criteria{flex-wrap:wrap!important}
+  .criteria .crright{flex:1 1 100%;margin-left:0}
+  .criteria .crright .hsearch{max-width:none}
+  .passcount{flex-basis:100%;margin-left:0}
+}
+.passcount button.linkbtn,.nlist th.cnt button.linkbtn{border:0;background:none;padding:0;min-height:0;color:var(--accent);font-weight:600;text-decoration:underline;font-size:12px;cursor:pointer}
+.criteria .crright select{max-width:170px}
+.listcap{display:none;margin:0 0 6px;font-size:12px;color:var(--sub)}
+.listcap button.linkbtn{border:0;background:none;padding:0;color:var(--accent);font-weight:600;text-decoration:underline;font-size:12px}
+@media (max-width:640px){.listcap{display:block}.nlist th.cnt .cntd{display:none}}

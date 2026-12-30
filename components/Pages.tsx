@@ -6,7 +6,7 @@ import Chart from "chart.js/auto";
 import {
   st, useStore, bump, derive, fmt, pct, fmtK, ago, cap, nicheStyle, whenShort, starLabel, unhappyWord, perMonth, share, share90, spike, abandoned,
   rateText, monthlyShare, reasonLine, FLAGS, E, run, labelNiches, openNiche, show, newApps, winText, spanTip, spanText, setOption,
-  COUNTRIES, post, load, nicheApps, inScope, moodOf,
+  COUNTRIES, post, load, nicheApps, inScope,
 } from "./store.ts";
 import { PageHead, FilterBar, SearchBox, ListSearch, listMatch } from "./Shell.tsx";
 
@@ -48,22 +48,18 @@ export function Discover() {
   const gs = d.groups, top = s.showAllGroups ? gs : gs.slice(0, 40);
   const lastRun = (job: string) => (S.runs || []).find((r: any) => r.job === job);
   const unfilled = gs.slice(0, 10).filter((g: any) => !S.markets?.[g.job]).slice(0, 10);
-  const recent = s.signal === "recent", m = recent ? moodOf() : "unhappy";
-  const countLine = <>{gs.length} niche{gs.length === 1 ? "" : "s"} from the {fmt(d.pass.length)} apps that pass your filters{d.unlabelled ? <> · {d.unlabelled} have no niche yet: <Link href="/settings">label them</Link></> : null}</>;
+  const recent = s.signal === "recent";
+  const countLine = <>{gs.length} niche{gs.length === 1 ? "" : "s"} from the {fmt(d.pass.length)} apps that pass your filters{d.unlabelled ? <> · {d.unlabelled} have no niche yet: <Link href="/settings">label them</Link></> : null}{N.labelled && unfilled.length && !s.busy && !S.readOnly ? <> · <button className="linkbtn" id="fillAll" hidden={!N.labelled || !unfilled.length || !!s.busy} title={`About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`} onClick={() => run("/api/market/all", { jobs: unfilled.map((g: any) => g.job) }, { step: "discover" })}>{unfilled.length === 1 ? "Find all apps for the top niche" : `Find all apps for the top ${unfilled.length} niches`}</button></> : null}</>;
   return (
     <section className="panel" data-panel="discover">
-      <PageHead title={m === "loved" ? "What do users love?" : m === "mixed" ? "What do users say?" : "Where are many users unhappy?"}>
-        <span className="gsort">Sort <select className="keep" value={s.groupSort} onChange={(e) => setOption("groupSort", e.target.value)}><option value="open">Best openings</option><option value="unhappy">Most unhappy users</option></select></span>
-        <SearchBox />
-          <button className="ghost small" id="fillAll" hidden={!N.labelled || !unfilled.length || !!s.busy} title={`About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`} onClick={() => run("/api/market/all", { jobs: unfilled.map((g: any) => g.job) }, { step: "discover" })}>{unfilled.length === 1 ? "Find all apps for the top niche" : `Find all apps for the top ${unfilled.length} niches`}</button>
-      </PageHead>
-      <FilterBar />
+      <PageHead phoneTitle="Discover" />
+      <FilterBar><SearchBox /><span className="gsort">Sort <select className="keep" value={s.groupSort} onChange={(e) => setOption("groupSort", e.target.value)}><option value="open">Best openings</option><option value="unhappy">Most unhappy users</option></select></span></FilterBar>
       <div id="groups">
         {!N.labelled ? (
           <div className="empty-state"><p>Niches appear once each app's niche is labelled. {S.llm.ready ? "The model does this once (one call per 80 apps); after that the list follows your filters live." : "Set up a model in Settings first."}</p>
             <button className="keep" onClick={() => (S.llm.ready ? labelNiches() : show("settings"))}>{S.llm.ready ? `Label niches (${fmt(N.missing)} apps)` : "Open Settings"}</button></div>
         ) : gs.length ? (<>
-          <div className="tablewrap"><table className="nlist"><thead><tr><th className="cnt">{countLine}</th>{recent ? <><th title="How promising the niche looks, 0–100">Opening</th><th className="n">{unhappyWord()}/mo</th><th className="hide-sm">Trend, 12 mo</th></> : <><th /><th /><th className="hide-sm" /></>}<th className="hide-md">Last analysis</th></tr></thead>
+          <div className="tablewrap"><p className="listcap">{countLine}</p><table className="nlist"><thead><tr><th className="cnt"><span className="cntd">{countLine}</span></th>{recent ? <><th title="How promising the niche looks, 0–100">Opening</th><th className="n">{unhappyWord()}/mo</th><th className="hide-sm">Trend, 12 mo</th></> : <><th /><th /><th className="hide-sm" /></>}<th className="hide-md">Last analysis</th></tr></thead>
             <tbody>{top.map((g: any) => {
               const ns = nicheStyle(g.job), rate = g.apps.reduce((n: number, a: any) => n + (perMonth(a)?.v ?? 0), 0), vals = monthlyShare(g.apps), pts = vals.filter((v: any) => v != null).length;
               const lr = lastRun(g.job), watched = S.watch.niches.includes(g.job);
@@ -122,11 +118,8 @@ export function AllApps() {
   const words = ws.toLowerCase().split(/\s+/).filter(Boolean);
   return (
     <section className="panel" data-panel="filter">
-      <PageHead phoneTitle="All apps" lead={`${d.pass.length} of ${fmt(d.inRange.length)} apps pass your filters`}>
-        <SearchBox />
-        <button className="small" disabled={!!s.busy} onClick={() => (S.niches.labelled ? show("discover") : S.llm.ready ? labelNiches() : show("settings"))}>{!S.niches.labelled ? "Label niches →" : `See ${d.groups.length} niche${d.groups.length === 1 ? "" : "s"} →`}</button>
-      </PageHead>
-      <FilterBar />
+      <PageHead phoneTitle="All apps" />
+      <FilterBar><SearchBox /></FilterBar>
       <div className="split">
         <div className={"chartcol" + (open ? " open" : "")}><button className="ghost small charttoggle keep" onClick={() => setOpen(!open)}>{open ? "Hide chart" : "Show chart"}</button>
           <div className="chartfold"><div className="chartbox"><canvas ref={canvas} /></div><p className="note">{recent
@@ -134,7 +127,7 @@ export function AllApps() {
             : "Each dot is an app. Right = more ratings. Down = lower average. Star averages are inflated, so 'Recent 1–2★ share' is the sharper signal."}</p></div></div>
         <div className="listcol">
           <div className="flagchips">{recent ? <><span>Only:</span>{FLAGS.map((f) => { const n = d.passAll.filter(f.test).length, dis = f.id === "gross" && !S.grossing.at;
-            return <button key={f.id} className={s.onlyFlags.has(f.id) ? "on" : ""} disabled={dis} title={dis ? "Open the data menu (top right) and check top-grossing first" : f.tip} onClick={() => { s.onlyFlags.has(f.id) ? s.onlyFlags.delete(f.id) : s.onlyFlags.add(f.id); bump(); }}>{f.label}<small>{dis ? "" : n}</small></button>; })}</> : null}</div>
+            return <button key={f.id} className={s.onlyFlags.has(f.id) ? "on" : ""} disabled={dis} title={dis ? "Open the data menu (top right) and check top-grossing first" : f.tip} onClick={() => { s.onlyFlags.has(f.id) ? s.onlyFlags.delete(f.id) : s.onlyFlags.add(f.id); bump(); }}>{f.label}<small>{dis ? "" : n}</small></button>; })}</> : null}<span className="passcount">{fmt(d.pass.length)} of {fmt(d.inRange.length)} apps pass your filters · <button className="linkbtn" disabled={!!s.busy} onClick={() => (S.niches.labelled ? show("discover") : S.llm.ready ? labelNiches() : show("settings"))}>{!S.niches.labelled ? "Label niches →" : `See ${d.groups.length} niche${d.groups.length === 1 ? "" : "s"} →`}</button></span></div>
           <div className="list"><table><thead><tr><th>#</th><th>App</th><th {...sortable("ratings")}>Ratings</th><th {...sortable("share")}>{recent ? <><span className="rfull">Recent </span>{starLabel()}</> : "Stars"}</th><th {...sortable("rate")} title="Reviews with the chosen stars per month, from each app's recent reviews">{recent ? `${starLabel()} / mo` : ""}</th></tr></thead>
             <tbody id="ranked">{d.pass.length ? d.pass.slice(0, 60).map((a: any, i: number) => { const r = recent ? perMonth(a) : null;
               return (

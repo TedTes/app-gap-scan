@@ -424,9 +424,9 @@ p.small{font-size:12px;margin:8px 0 0}
 
 /* action bar: filter sentence + next step */
 .criteria{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:16px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
-.criteria .sentence{margin:0;flex:0 1 auto;white-space:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}.criteria .sentence::-webkit-scrollbar{display:none}
+.criteria .sentence{margin:0;flex:0 1 auto;white-space:nowrap}
 .criteria{flex-wrap:nowrap!important}
-.criteria .searchbox{margin:0 0 0 auto;flex:0 1 260px;min-width:140px;flex-wrap:nowrap}
+.criteria .searchbox{margin:0 0 0 auto;flex:0 1 260px;min-width:110px;flex-wrap:nowrap}
 .criteria .searchbox input{min-width:0;width:100%;flex:1 1 auto}
 .criteria .searchbox:has(#storeSearch:not([hidden])) input{width:190px}
 #storeSearch{flex:none;white-space:nowrap}
@@ -635,9 +635,9 @@ section.panel{margin-top:12px}
 </section>
 
 <section class="panel" data-panel="abandoned">
-  <p class="howto" data-howto="abandoned" hidden><span>Apps nobody has updated for a year, that people still review. Their users are still there and the developer isn't: replace the app, or ask to buy it.</span><button class="keep" aria-label="Hide this tip">×</button></p>
   <div class="head"><div><h2>Abandoned apps</h2><p class="sub" id="abSub"></p></div>
     <div class="hbtns"><span class="gsort">Sort <select id="abSort" class="keep"><option value="recent">Most reviews lately</option><option value="unhappy">Most unhappy</option><option value="old">Longest without update</option><option value="ratings">Most ratings</option></select></span></div></div>
+  <p class="howto" data-howto="abandoned" hidden><span>Apps nobody has updated for a year, that people still review. Their users are still there and the developer isn't: replace the app, or ask to buy it.</span><button class="keep" aria-label="Hide this tip">×</button></p>
   <div class="tablewrap"><table class="ovapps abl"><thead><tr><th>App</th><th class="n">Last update</th><th class="n" title="Reviews in the last 90 days: people still use it">Reviews, 90 d</th><th class="n hide-sm" id="abShareHead"></th><th class="n hide-sm">Ratings</th><th></th></tr></thead><tbody id="abList"></tbody></table></div>
   <p class="note">Abandoned = no update for 12+ months and 5+ reviews in the last 90 days. Shows every app in your data, whatever the filters. Apps checked before review dates were kept need a re-check (Settings → Recent reviews) to show up.</p>
 </section>
@@ -1370,13 +1370,15 @@ async function autoMaintain() {
 }
 
 // ---------- Abandoned apps ----------
+// 1–2★ share over the last 90 days, the same reviews the abandoned rule counts.
+function share90(a) { if (!a.rv) return null; const r = within(a, 90); return r.length < 5 ? null : r.filter((v) => stars.includes(v % 10)).length / r.length; }
 let abSort = "recent";
 function renderAbandoned() {
-  const list = S.apps.filter((a) => a.kind !== "companion" && abandoned(a)).map((a) => ({ ...a, ab: abandoned(a), sh: share(a) }));
+  const list = S.apps.filter((a) => a.kind !== "companion" && abandoned(a)).map((a) => ({ ...a, ab: abandoned(a), sh: share90(a) }));
   const key = { recent: (a) => a.ab.n, unhappy: (a) => a.sh ?? -1, old: (a) => a.upd, ratings: (a) => a.ratingCount }[abSort];
   list.sort((a, b) => key(b) - key(a));
   $("abSub").textContent = `${fmt(list.length)} app${list.length === 1 ? "" : "s"} not updated for a year that people still review.`;
-  $("abShareHead").textContent = `Recent ${starLabel()}`;
+  $("abShareHead").textContent = `${starLabel()}, 90 d`;
   $("abList").innerHTML = list.map((a) => `<tr><td><div class="nm1" title="${esc(a.name)}">${esc(a.name)}</div><div class="cat"><span class="dev">${esc(a.dev || "")}</span>${a.job ? `<span class="tag">${esc(a.job)}</span>` : ""}${a.gross > 0 ? `<span class="tag gross">$ #${a.gross}</span>` : ""}</div></td>
       <td class="n">${a.ab.months >= 24 ? (a.ab.months / 12).toFixed(1) + " yr" : a.ab.months + " mo"} ago</td><td class="n">${fmt(a.ab.n)}</td>
       <td class="n hide-sm">${pct(a.sh)}</td><td class="n hide-sm">${fmtK(a.ratingCount)}</td>

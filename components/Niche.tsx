@@ -6,7 +6,7 @@ import {
   st, useStore, bump, fmt, pct, fmtK, ago, cap, nicheStyle, whenShort, starLabel, unhappyWord, perMonth, share, rateText, monthlyShare,
   nicheApps, nicheGroup, show, run, toggleWatch, saveTest, openEvidence, rerun, ACTIONS, srcName, shortName, curRun, opts, winText, openNiche,
 } from "./store.ts";
-import { Howto } from "./Shell.tsx";
+import { Howto, InfoTip, MenuBtn } from "./Shell.tsx";
 import { Sparkline, TrendWord, FlagTags } from "./Pages.tsx";
 
 const SECS = ["overview", "analysis", "test", "history"];
@@ -22,7 +22,8 @@ export default function Niche() {
   return (
     <section className="panel" data-panel="niche" id="resultsBox">
       <div className="nhead">
-        <div className="ntitle"><span className="mono big" style={ns.style}>{ns.mark}</span><div><h2>{cap(job)}</h2>
+        <MenuBtn />
+        <div className="ntitle"><span className="mono big" style={ns.style}>{ns.mark}</span><div><h2>{cap(job)}<InfoTip text={({ overview: "Everything about this niche. Tick the apps to read, then Analyze at the bottom. Tap the Opening score for why it's ranked where it is.", analysis: "What users say in this niche, counted from real reviews. Tap any number, theme or app to read the reviews behind it.", test: "Check in a week whether people would switch, before you build: a landing page with a waitlist, Search Ads on the competitors' names, and a verdict against pass marks you set first.", history: "Every analysis of this niche. Click one to open it in Analysis." } as any)[s.nicheSec]} /></h2>
           <p className="sub">{`${passN} app${passN === 1 ? "" : "s"} pass your filters${passN < 3 ? " (weak evidence)" : ""}${S.markets?.[job] ? ` · market scanned ${ago(S.markets[job].at)}` : ""}${runs.length ? ` · ${runs.length} analys${runs.length === 1 ? "is" : "es"}` : ""}`}</p></div></div>
         <div className="hbtns">
           <span className={"opp " + (g.open.score >= 60 ? "" : g.open.score >= 40 ? "mid" : "low")} hidden={!recent} title={`Opening score (0–100)\n${g.open.tip}`}>{recent ? `Opening ${g.open.score}` : ""}</span>

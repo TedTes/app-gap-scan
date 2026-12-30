@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   st, useStore, bump, load, setNavigate, show, openNiche, derive, fmt, pct, ago, cap, nicheStyle, whenShort, BANDS, WINDOWS, starLabel,
   isLowOnly, moodOf, winText, winShort, opts, changed, run, stopJob, nextAction, nicheApps, shortName, abroad, ABROAD, srcName, setOption,
-  undated, newApps, abandoned, closeEvidence, matchesQ, hideTip, COUNTRIES,
+  undated, newApps, abandoned, closeEvidence, matchesQ, hideTip, COUNTRIES, setDrawer,
 } from "./store.ts";
 
 const Logo = () => (
@@ -24,8 +24,8 @@ const NavIcon = ({ k }: { k: string }) => <svg viewBox="0 0 24 24">{ICONS[k]}</s
 
 // ---------- Sidebar ----------
 const SBW = { min: 232, max: 440, def: 264 };
-function Sidebar({ drawer, setDrawer }: { drawer: boolean; setDrawer: (b: boolean) => void }) {
-  const s = useStore(), S = s.S;
+function Sidebar() {
+  const s = useStore(), S = s.S, drawer = s.drawer;
   const [prefs, setPrefs] = useState({ w: SBW.def, mini: false });
   const [mid, setMid] = useState(false), [midOpen, setMidOpen] = useState(false);
   useEffect(() => {
@@ -93,27 +93,54 @@ function Sidebar({ drawer, setDrawer }: { drawer: boolean; setDrawer: (b: boolea
   );
 }
 
-// ---------- Header + data pill ----------
-function Header({ openDrawer }: { openDrawer: () => void }) {
-  const s = useStore(), S = s.S;
-  const m = s.signal === "recent" ? moodOf() : "unhappy";
-  const r = S?.recent, fresh = r?.lastChecked && Date.now() - +new Date(r.lastChecked) < 7 * 864e5;
+// ---------- Page header parts ----------
+// The phone menu button (the sidebar is a drawer there).
+export const MenuBtn = () => <button className="sbopen keep" aria-label="Menu" onClick={() => setDrawer(true)}>☰</button>;
+// Data status: how many apps and how fresh (links to Settings).
+export function DataPill() {
+  const s = useStore(), S = s.S, r = S?.recent, fresh = r?.lastChecked && Date.now() - +new Date(r.lastChecked) < 7 * 864e5;
+  if (!S) return null;
   return (
-    <header>
-      <button className="sbopen keep" aria-label="Menu" onClick={openDrawer}>☰</button>
-      <div className="titlebox"><h1 id="title">{s.tab === "filter" ? "Apps" : m === "loved" ? "What do users love?" : m === "mixed" ? "What do users say?" : <>Where are <span className="rfull">many </span>users unhappy?</>}</h1>
-        <div className="sub"><span id="summary">{!S ? "Loading… · " : S.apps.length ? "" : <>No data yet for {(COUNTRIES.find(([c]) => c === S.country) || [0, S.country.toUpperCase()])[1]}. <Link href="/settings">Collect apps in Settings</Link></>}</span></div></div>
-      <div className="hright"><div className="dd">
-        <Link className="pill keep" id="dataPill" href="/settings" title="Settings: data checks, store country, model">
-          <i className={"dot " + (s.busy ? "busy" : fresh ? "fresh" : "")} />
-          <span id="dataPillText">{!S ? "Data" : s.busy ? (s.progressText || "Updating…") : <>{fmt(S.apps.length)}<span className="pw1"> App Store</span> apps{r.lastChecked ? <span className="pw2"> · {ago(r.lastChecked)}</span> : null}</>}</span>
-        </Link></div></div>
-    </header>
+    <Link className="pill keep" id="dataPill" href="/settings" title="Settings: data checks, store country, model">
+      <i className={"dot " + (s.busy ? "busy" : fresh ? "fresh" : "")} />
+      <span id="dataPillText">{s.busy ? (s.progressText || "Updating…") : <>{fmt(S.apps.length)}<span className="pw1"> App Store</span> apps{r.lastChecked ? <span className="pw2"> · {ago(r.lastChecked)}</span> : null}</>}</span>
+    </Link>);
+}
+// Hosted copy only: a quiet note at the bottom, hidden for good once dismissed (this browser).
+function ReadOnlyNote() {
+  const s = useStore(), S = s.S;
+  const [gone, setGone] = useState(true);
+  useEffect(() => { try { setGone(localStorage.getItem("starwedge.roNote") === "1"); } catch { setGone(false); } }, []);
+  if (!S?.readOnly || gone) return null;
+  const at = S.recent.lastChecked ? new Date(S.recent.lastChecked).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "–";
+  return (
+    <div className="ronote" role="status">Read-only demo · data from {at} · <a href="https://github.com/TedTes/starwedge" target="_blank" rel="noopener">run your own</a>
+      <button className="keep" aria-label="Dismiss" onClick={() => { setGone(true); try { localStorage.setItem("starwedge.roNote", "1"); } catch { /* ignore */ } }}>×</button></div>);
+}
+// "How to read this": a small ⓘ that shows the note on hover (title) or tap.
+export function InfoTip({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => { if (!open) return; const c = () => setOpen(false); setTimeout(() => document.addEventListener("click", c, { once: true }), 0); return () => document.removeEventListener("click", c); }, [open]);
+  return <span className="itipw"><button className="itip keep" aria-label="How to read this page" title={text} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>i</button>{open ? <span className="itipb" role="tooltip">{text}</span> : null}</span>;
+}
+// One row at the top of each page. Discover has a headline (title); the other pages lead with their count
+// line, since the sidebar already names the page; on phones (sidebar hidden) phoneTitle names it.
+export function PageHead({ title, phoneTitle, lead, info, children }: { title?: React.ReactNode; phoneTitle?: string; lead?: React.ReactNode; info?: string; children?: React.ReactNode }) {
+  const tip = info ? <InfoTip text={info} /> : null;
+  return (
+    <div className="phead">
+      <MenuBtn />
+      <div className="pt">
+        {title ? <h1>{title}{tip}</h1> : phoneTitle ? <h1 className="ponly">{phoneTitle}</h1> : null}
+        {lead ? <span className="plead">{lead}{title ? null : tip}</span> : null}
+      </div>
+      <div className="pr">{children}<DataPill /></div>
+    </div>
   );
 }
 
 // ---------- Filters ----------
-function FilterBar() {
+export function FilterBar() {
   const s = useStore(), S = s.S;
   const [pop, setPop] = useState<string | null>(null), [catMenu, setCatMenu] = useState(false), [searching, setSearching] = useState(false);
   const [tight, setTight] = useState(false);
@@ -258,34 +285,27 @@ function TapTip() {
   return <div className="tip" hidden={!tip} style={tip ? { left: tip.left, top: tip.top } : undefined}>{tip?.text}</div>;
 }
 
-// A one-line "how to read this" tip, hidden for good once closed (this browser).
-export function Howto({ k, children }: { k: string; children: React.ReactNode }) {
-  const s = useStore();
-  if (s.howSeen[k]) return null;
-  return <p className="howto"><span>{children}</span><button className="keep" aria-label="Hide this tip" onClick={() => hideTip(k)}>×</button></p>;
-}
+// The old grey tip boxes are now an ⓘ in each page header (InfoTip).
+export function Howto(_: { k: string; children: React.ReactNode }) { return null; }
 
 // ---------- The whole frame ----------
 export default function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter(), path = usePathname();
   const s = useStore(), S = s.S;
-  const [drawer, setDrawer] = useState(false);
   useEffect(() => { setNavigate((p, replace) => (replace ? router.replace(p) : router.push(p))); }, [router]);
   useEffect(() => { void load(); }, []);
-  useEffect(() => { document.body.classList.toggle("sbon", drawer); }, [drawer]);
+  useEffect(() => { document.body.classList.toggle("sbon", s.drawer); }, [s.drawer]);
   useEffect(() => { setDrawer(false); }, [path]);
   return (
     <>
-      <Sidebar drawer={drawer} setDrawer={setDrawer} />
+      <Sidebar />
       <main>
-        {S?.readOnly ? <p className="robar" style={{ display: "block" }}>Read-only copy: browse niches, new and neglected apps, saved analyses and their reviews. Data last checked {S.recent.lastChecked ? new Date(S.recent.lastChecked).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "–"}. Run your own: <a href="https://github.com/TedTes/starwedge" target="_blank" rel="noopener">github.com/TedTes/starwedge</a></p> : null}
-        <Header openDrawer={() => setDrawer(true)} />
         <LogPop />
-        <FilterBar />
-        {S ? children : null}
+        {S ? children : <div className="phead"><MenuBtn /><div className="pt"><span className="plead">Loading…</span></div></div>}
         <Evidence />
         <TapTip />
         <ActionBar />
+        <ReadOnlyNote />
       </main>
     </>
   );

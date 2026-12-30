@@ -83,23 +83,37 @@ globalThis.StarEngine = (() => {
   // Opening score: 0–100 per niche from what the app measures. Each part is 0–1:
   //   demand 40%  unhappy reviews a month in the niche (log scale: ~1,000/mo = full)
   //   money 20%   any app on a top-grossing chart (unknown until checked = half)
-  //   weak best 25%  the best competitor's own unhappy share (filled market) or the group's lowest
+  //   weak best 25%  how unhappy even the best competitor is: the least-hated app in the whole niche
+  //                  (every collected app labelled with it, not only those passing the filters; apps with
+  //                  1,000+ ratings first, as in a filled market), or the filled market's best
   //   switching 15%  share of analyzed reviews that want to switch (no analysis yet = half)
   // Big players (Google, Microsoft…) in the niche cut the score by 30%.
-  // data = { markets, grossingAt, runs }
+  // The least-hated credible app in a niche, from all its collected apps (data.apps), not only g.apps.
+  function bestApp(g, data, ctx) {
+    const seen = new Set(), pool = [];
+    for (const a of [...(data.apps || []).filter((x) => x.job === g.job && x.kind !== "companion"), ...g.apps]) {
+      if (seen.has(a.id)) continue; seen.add(a.id);
+      const s = share(a, ctx);
+      if (s != null) pool.push({ a, s });
+    }
+    const credible = pool.filter((x) => x.a.ratingCount >= 1000), use = credible.length ? credible : pool;
+    return use.length ? use.reduce((m, x) => (x.s < m.s ? x : m)) : null;
+  }
+  // data = { markets, grossingAt, runs, apps }  (apps = every app, for the niche's best competitor)
   function opening(g, data, ctx) {
     const M = data.markets?.[g.job]?.stats;
     const rate = g.apps.reduce((n, a) => n + (perMonth(a, ctx)?.v ?? 0), 0);
     const demand = Math.min(1, Math.log10(rate + 1) / 3);
     const money = g.apps.some((a) => a.gross > 0) ? 1 : data.grossingAt ? 0 : 0.5;
-    const shares = g.apps.map((a) => share(a, ctx)).filter((x) => x != null);
-    const bestShare = M?.best ? M.best.share : shares.length ? Math.min(...shares) : null;
+    const b = M?.best ? null : bestApp(g, data, ctx);
+    const bestShare = M?.best ? M.best.share : b ? b.s : null;
+    const bestName = M?.best ? M.best.name : b ? b.a.name : null;
     const weak = bestShare == null ? 0.5 : Math.min(1, bestShare / 0.6);
     const run = (data.runs || []).find((r) => r.job === g.job && r.switching != null);
     const sw = run ? Math.min(1, run.switching / 0.15) : 0.5;
     const big = (M?.big?.length || g.apps.some((a) => a.big)) ? 0.7 : 1;
     const score = Math.round(100 * (0.4 * demand + 0.2 * money + 0.25 * weak + 0.15 * sw) * big);
-    return { score, demand, money, weak, sw, big, rate, bestShare, fromMarket: !!M?.best, grossN: g.apps.filter((a) => a.gross > 0).length, switching: run ? run.switching : null };
+    return { score, demand, money, weak, sw, big, rate, bestShare, bestName, fromMarket: !!M?.best, grossN: g.apps.filter((a) => a.gross > 0).length, switching: run ? run.switching : null };
   }
   // Niches from the apps that pass the filter (each app's niche was labelled once by the model).
   // sort: "open" (Opening score) or "unhappy" (the filled market's opportunity). gapOf(a) breaks ties.

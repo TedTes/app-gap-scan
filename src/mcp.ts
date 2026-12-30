@@ -11,9 +11,10 @@ const READ = { readOnlyHint: true, openWorldHint: false };
 
 const filters = {
   categories: z.array(z.string()).optional().describe("App Store categories, e.g. [\"Productivity\", \"Utilities\"]. Default: the categories collected."),
-  minRatings: z.number().int().optional().describe("Only apps with at least this many ratings (default 500)."),
+  minRatings: z.number().int().optional().describe("Only apps with at least this many ratings (default 20000)."),
   maxRatings: z.number().int().optional().describe("Only apps with fewer ratings than this. Use it to skip giants."),
-  minSharePct: z.number().min(0).max(100).optional().describe("Only apps whose recent reviews are at least this % unhappy (1–2★). Default 55."),
+  minSharePct: z.number().min(0).max(100).optional().describe("Only apps whose recent reviews are at least this % unhappy (1–2★). Default 60. "
+    + "This picks which apps make a niche show up; the niche's best app is judged over all its collected apps either way."),
   windowDays: z.union([z.literal(0), z.literal(30), z.literal(90), z.literal(180), z.literal(365)]).optional()
     .describe("Count reviews from the last N days (default 90). 0 = every checked review. 30 is noisy: few apps get 10+ reviews a month."),
 };
@@ -25,7 +26,8 @@ export function buildServer({ local = false, uiUrl = "http://127.0.0.1:4321" } =
     instructions: "Starwedge finds App Store niches where many users are unhappy right now, from recent 1–2★ reviews. "
       + "Start with data_status, then find_niches (or new_apps / neglected_apps). Use niche_overview for one niche, "
       + "latest_analysis for what its users complain about and what a newcomer could do, and get_reviews to read the evidence yourself. "
-      + "Numbers come only from apps Starwedge has collected (top charts and searches), not the whole App Store.",
+      + "Numbers come only from apps Starwedge has collected (top charts and searches), not the whole App Store. "
+      + "Review texts exist only for apps re-checked recently or analyzed; if get_reviews is empty, say so rather than guessing why users are unhappy.",
   });
 
   s.registerTool("data_status", { title: "What data there is", annotations: READ,
@@ -34,7 +36,8 @@ export function buildServer({ local = false, uiUrl = "http://127.0.0.1:4321" } =
 
   s.registerTool("find_niches", { title: "Find niches", annotations: READ,
     description: "Niches ranked by Opening score (0–100): many unhappy reviews a month, a best app that is still disliked, money (top-grossing), "
-      + "and people wanting to switch. Built from the apps that pass the filters. weakEvidence = fewer than 3 apps.",
+      + "and people wanting to switch. A niche appears when some of its apps pass the filters; bestApp is the least-hated credible app "
+      + "(1,000+ ratings) among ALL collected apps in the niche. weakEvidence = fewer than 3 passing apps.",
     inputSchema: { ...filters, limit: z.number().int().min(1).max(100).optional().describe("How many niches (default 25).") } },
     async (a) => text(api.niches({ ...toFilters(a), limit: a.limit })));
 

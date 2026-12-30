@@ -54,7 +54,7 @@ const appBrief = (a: AppView, ctx: { stars: number[]; win: number }) => ({
 /** Niches ranked by Opening score, built from the apps that pass the filters. */
 export function niches(f: Filters & { limit?: number; sort?: "open" | "unhappy" } = {}) {
   const d = data(), ctx = ctxOf(f), pass = passing(d.views, f);
-  const r = E.groups(pass, { markets: d.markets, grossingAt: d.grossingAt, runs: d.runs }, ctx, f.sort ?? "open", (a: any) => a.gap);
+  const r = E.groups(pass, { markets: d.markets, grossingAt: d.grossingAt, runs: d.runs, apps: d.views }, ctx, f.sort ?? "open", (a: any) => a.gap);
   return {
     filters: { categories: f.categories?.length ? f.categories : getCategories(), minRatings: f.minRatings ?? MIN_RATINGS, maxRatings: f.maxRatings ?? null,
       minSharePct: pct(f.minShare ?? MIN_LOW_SHARE), windowDays: ctx.win, stars: ctx.stars },
@@ -64,7 +64,7 @@ export function niches(f: Filters & { limit?: number; sort?: "open" | "unhappy" 
       return {
         niche: g.job, openingScore: g.open.score,
         scoreParts: { demand: Math.round(g.open.demand * 100), money: Math.round(g.open.money * 100), weakBestCompetitor: Math.round(g.open.weak * 100), switching: Math.round(g.open.sw * 100), bigPlayers: g.open.big < 1 },
-        unhappyReviewsPerMonth: Math.round(g.open.rate), bestAppUnhappySharePct: pct(g.open.bestShare), bestFromFullMarket: g.open.fromMarket,
+        unhappyReviewsPerMonth: Math.round(g.open.rate), bestApp: g.open.bestName, bestAppUnhappySharePct: pct(g.open.bestShare), bestFromFullMarketSearch: g.open.fromMarket,
         switchingPct: pct(g.open.switching), trend12mo: E.trend(vals) || "not enough data",
         apps: g.apps.length, weakEvidence: g.weak, spiking: g.apps.filter((a: AppView) => E.spike(a, ctx)).length,
         neglected: g.apps.filter(E.abandoned).length, onTopGrossing: g.open.grossN, lastAnalysis: last ? { runId: last.id, at: last.at } : null,
@@ -105,12 +105,12 @@ export function nicheOverview(niche: string, f: Filters = {}) {
   }
   const passIds = new Set(passing(d.views, f).map((a) => a.id));
   const g = { job, apps };
-  const o = E.opening(g, { markets: d.markets, grossingAt: d.grossingAt, runs: d.runs }, ctx);
+  const o = E.opening(g, { markets: d.markets, grossingAt: d.grossingAt, runs: d.runs, apps: d.views }, ctx);
   const vals = E.monthlyShare(apps, ctx);
   return {
     niche: job, openingScore: o.score,
     scoreParts: { demand: Math.round(o.demand * 100), money: Math.round(o.money * 100), weakBestCompetitor: Math.round(o.weak * 100), switching: Math.round(o.sw * 100), bigPlayers: o.big < 1 },
-    unhappyReviewsPerMonth: Math.round(o.rate), bestAppUnhappySharePct: pct(o.bestShare), switchingPct: pct(o.switching),
+    unhappyReviewsPerMonth: Math.round(o.rate), bestApp: o.bestName, bestAppUnhappySharePct: pct(o.bestShare), switchingPct: pct(o.switching),
     monthlyUnhappySharePct: vals.map(pct), trend12mo: E.trend(vals) || "not enough data",
     fullMarketSearched: !!d.markets[job], windowDays: ctx.win,
     apps: apps.map((a) => ({ ...appBrief(a, ctx), passesFilters: passIds.has(a.id) })).sort((x, y) => (y.unhappyPerMonth ?? -1) - (x.unhappyPerMonth ?? -1)),

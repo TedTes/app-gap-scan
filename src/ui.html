@@ -773,12 +773,12 @@ let lastPass = [], showAllGroups = false;
 let groupSort = "open";
 const E = globalThis.StarEngine;
 const ctx = (st = stars) => ({ stars: st, win });
-const scoreData = () => ({ markets: S.markets, grossingAt: S.grossing.at, runs: S.runs });
+const scoreData = () => ({ markets: S.markets, grossingAt: S.grossing.at, runs: S.runs, apps: S.apps });
 // Why a niche scores what it does (the engine computes the numbers).
 function openTip(o) {
   return [`Demand ${Math.round(o.demand * 100)}: ≈ ${rateText({ v: o.rate })} ${starLabel()} reviews/mo`,
     `Money ${Math.round(o.money * 100)}: ${o.money === 1 ? "on a top-grossing chart" : S.grossing.at ? "no app on a top-grossing chart" : "top-grossing not checked yet"}`,
-    `Weak best competitor ${Math.round(o.weak * 100)}: ${o.bestShare == null ? "unknown" : `best app still has ${pct(o.bestShare)} ${starLabel()}${o.fromMarket ? "" : " (in this group; find all apps for the full market)"}`}`,
+    `Weak best competitor ${Math.round(o.weak * 100)}: ${o.bestShare == null ? "unknown" : `best app${o.bestName ? ` (${o.bestName})` : ""} has ${pct(o.bestShare)} ${starLabel()}${o.fromMarket ? "" : " (among the apps collected; find all apps for the full market)"}`}`,
     `Switching ${Math.round(o.sw * 100)}: ${o.switching != null ? `${pct(o.switching)} of analyzed reviews want to switch` : "not analyzed yet"}`,
     ...(o.big < 1 ? ["× 0.7: big players in this niche"] : [])].join("\n");
 }
@@ -788,7 +788,7 @@ const WEAK_MIN = E.WEAK_MIN; // fewer apps than this: too little evidence to ran
 function reasonLine(g) {
   const o = g.open, bits = [];
   bits.push(`≈ ${rateText({ v: o.rate })} ${unhappyWord()} reviews/mo`);
-  if (o.bestShare != null) bits.push(`${o.fromMarket ? "best app" : "least-hated app here"} still ${pct(o.bestShare)} ${starLabel()}`);
+  if (o.bestShare != null) bits.push(`best app ${pct(o.bestShare)} ${starLabel()}`);
   if (o.grossN) bits.push(`${o.grossN} on a top-grossing chart`);
   if (o.sw != null) bits.push(`${pct(o.sw)} want to switch`);
   return bits.join(" · ");

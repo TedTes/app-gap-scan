@@ -65,6 +65,7 @@ export const st = {
   // evidence drawer
   ev: null as null | { title: string; sub: string; reviews: any[] | null },
   autoTried: false, attachTried: false,
+  drawer: false, // phones: the sidebar opened over the page
 };
 let version = 0;
 const subs = new Set<() => void>();
@@ -364,4 +365,5 @@ export async function openEvidence(kind: string, key: string, title: string) {
   bump();
 }
 export const closeEvidence = () => { st.ev = null; bump(); };
+export const setDrawer = (open: boolean) => { st.drawer = open; bump(); };
 export { post };

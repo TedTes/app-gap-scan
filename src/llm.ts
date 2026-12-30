@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { sleep } from "./util.ts";
+import { store } from "./store.ts";
 
 export interface Usage { input_tokens: number; output_tokens: number }
 export type ProviderId = "anthropic" | "openai" | "gemini" | "openrouter" | "groq" | "ollama";
@@ -34,8 +35,7 @@ export function setSessionKey(id: ProviderId, key: string): void {
 const keyFor = (p: Provider) => sessionKeys[p.id] || (p.keyEnv ? process.env[p.keyEnv] : undefined);
 
 // The chosen provider and model are saved in data/settings.json (no keys there).
-const SETTINGS = path.resolve("data/settings.json");
-const readSettings = (): any => (fs.existsSync(SETTINGS) ? JSON.parse(fs.readFileSync(SETTINGS, "utf8")) : {});
+const readSettings = (): any => store.get("settings.json") ?? {};
 
 export function current(): { provider: Provider; model: string } {
   const s = readSettings().llm || {};
@@ -49,8 +49,7 @@ export function current(): { provider: Provider; model: string } {
 export function choose(id: ProviderId, model: string): void {
   const s = readSettings();
   s.llm = { provider: id, model: model.trim() };
-  fs.mkdirSync(path.dirname(SETTINGS), { recursive: true });
-  fs.writeFileSync(SETTINGS, JSON.stringify(s, null, 2));
+  store.set("settings.json", s);
 }
 
 // What the UI may know: which providers are usable and where the key comes from. Never the key itself.

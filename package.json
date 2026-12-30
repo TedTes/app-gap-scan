@@ -20,14 +20,22 @@
     "all": "tsx src/cli.ts all",
     "typecheck": "tsc -p .",
     "categories": "tsx src/cli.ts categories",
-    "ai": "tsx src/cli.ts ai"
+    "ai": "tsx src/cli.ts ai",
+    "mcp": "tsx src/mcp-stdio.ts",
+    "build:vercel": "node scripts/build-vercel.mjs",
+    "cron": "tsx src/cron.ts",
+    "db:push": "tsx src/db-push.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   },
   "dependencies": {
-    "google-play-scraper": "^10.1.4"
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "google-play-scraper": "^10.1.4",
+    "postgres": "^4.4.0",
+    "zod": "^4.6.7"
   }
 }

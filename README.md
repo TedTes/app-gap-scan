@@ -171,6 +171,49 @@ Tap any number, theme, request, reviewer group or app to read the reviews behind
 
 **Niche brief.** On results, **Niche brief ↗** opens one clean page for that run: key numbers, what to build first (top problems and requests), the ranked themes, who's asking, reviews per month and the apps. **Save as PDF** to share it or turn it into a post.
 
+## Use it from an agent (MCP)
+
+Starwedge is also an MCP server, so Claude Desktop, Claude Code, Cursor and other agents can use it directly: "find a niche where even the best app is hated, show me why, and write a build plan."
+
+**Tools:** `data_status`, `find_niches`, `new_apps`, `neglected_apps`, `niche_overview`, `latest_analysis`, `get_reviews`. Running locally adds `start_job` (re-check reviews, top-grossing, watched niches, charts), `analyze_niche` and `job_status`, which run on your `npm run ui` like the buttons in the page.
+
+The agent reads the same numbers as the page (both use `src/engine.js`) and can read the reviews behind them with its own model, so the read tools need no API key.
+
+**Claude Code:** (replace `/path/to/starwedge` with your folder; run `npm install` there first)
+
+```bash
+claude mcp add starwedge -- /path/to/starwedge/node_modules/.bin/tsx /path/to/starwedge/src/mcp-stdio.ts
+```
+
+**Claude Desktop** (Settings → Developer → Edit config):
+
+```json
+{ "mcpServers": { "starwedge": { "command": "/path/to/starwedge/node_modules/.bin/tsx", "args": ["/path/to/starwedge/src/mcp-stdio.ts"] } } }
+```
+
+**A hosted copy** (see below) serves the read tools at `https://your-domain/mcp` (Streamable HTTP): add it as a custom connector.
+
+## Read API
+
+The same queries over HTTP, for scripts: `GET /api/v1/status`, `/api/v1/niches?windowDays=90&minSharePct=55&categories=Productivity,Utilities&limit=20`, `/api/v1/new`, `/api/v1/neglected?sort=unhappy`, `/api/v1/niche?name=tv%20remote`, `/api/v1/analysis?niche=tv%20remote`, `/api/v1/reviews?niche=tv%20remote&stars=1,2&contains=price`.
+
+## Where data is kept
+
+By default in `data/` (JSON files), as always. Set `DATABASE_URL` to a Postgres database (e.g. a free [Neon](https://neon.tech) database) and everything is kept there instead, in one table (`kv`); nothing else changes. Review re-checks now also keep each app's newest 200 review texts, which `get_reviews` and the read API use. `npm run db:push` copies your local `data/` into the database.
+
+## Host a read-only copy (Vercel + Neon + GitHub Actions)
+
+A public copy anyone can browse (Discover, New, Neglected, niches, saved analyses and their reviews), plus the MCP endpoint. Visitors can't change anything or start jobs, so there are no accounts and no model costs.
+
+1. **Database:** create a Neon Postgres database and copy its connection string. Then copy your data in once: `DATABASE_URL="postgres://…" npm run db:push`.
+2. **Vercel:** import the GitHub repo as a new project (no framework). Environment variables: `DATABASE_URL` (the same string) and `PUBLIC=1`. Optional: `COUNTRY` (default `us`), `ADMIN_TOKEN` (allows changes with `Authorization: Bearer <token>`; without it, nothing can change). The build command comes from `vercel.json`.
+3. **Nightly check:** in GitHub, Settings → Secrets and variables → Actions → add `DATABASE_URL`. The workflow in `.github/workflows/nightly.yml` then runs every night: recent reviews for apps not checked in 7 days (up to 5 hours, the rest carry over), top-grossing weekly, the top charts on Sundays, and watched niches. Run it by hand from the Actions tab. (GitHub pauses scheduled workflows after 60 days without commits; re-enable it there.)
+4. **Domain:** add yours in Vercel → Domains.
+
+The hosted page caches data for 5 minutes, and the read API and `/mcp` allow 60 requests a minute per visitor.
+
+To host on a single machine instead (a VPS): `PUBLIC=1 HOST=0.0.0.0 npm run ui` behind HTTPS, and `npm run -s cron` from cron every night. With no `DATABASE_URL` it uses `data/` on that machine.
+
 ## Settings
 
 Edit `src/config.ts`: categories, how many apps get their reviews read, scoring weights, model. Pick the store country in Settings, or `COUNTRY=ca npm run all` in the terminal.

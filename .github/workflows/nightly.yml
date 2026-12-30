@@ -1,0 +1,24 @@
+# Nightly data check for the hosted copy: refreshes recent reviews (and weekly charts) into the database.
+# Needs the repository secret DATABASE_URL (Settings → Secrets and variables → Actions). Without it, it does nothing.
+name: Nightly data check
+on:
+  schedule:
+    - cron: "17 7 * * *"   # 07:17 UTC, about 2 am in Toronto
+  workflow_dispatch: {}
+concurrency: { group: nightly-data, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Check data
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CRON_MINUTES: "300"
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "No DATABASE_URL secret: nothing to do."; exit 0; fi
+          npm run -s cron

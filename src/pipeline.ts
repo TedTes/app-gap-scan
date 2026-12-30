@@ -12,7 +12,8 @@ import { snapshot } from "./history.ts";
 import { countThemes } from "./report.ts";
 import * as llm from "./llm.ts";
 import { renderHTML } from "./report.ts";
-import { save, load, has, sleep, checkStop, StopError, getCountry } from "./util.ts";
+import { save, load, has, sleep, checkStop, StopError, getCountry, dkey } from "./util.ts";
+import { store } from "./store.ts";
 import type { App, ClassifiedApp, FilterOptions, JobGroup, LabelledGroup, Log, RankedApp, Review } from "./types.ts";
 
 // Your category list, saved in data/settings.json (defaults from config.ts).
@@ -196,6 +197,9 @@ export async function recent({ force = false, aiOnly = false, ids }: { force?: b
     const hist = [1, 2, 3, 4, 5].map((s) => r.filter((x) => x.rating === s).length) as [number, number, number, number, number];
     const dated = r.filter((x) => x.date).map((x) => [x.date!.slice(0, 10), x.rating] as [string, number]);
     a.recent = { count: r.length, low, share: r.length ? low / r.length : 0, hist, dated, checkedAt: new Date().toISOString() };
+    // Keep the review texts too (newest 200), so the reviews behind any number can be read without asking Apple again.
+    store.set(dkey(`reviews/${a.id}.json`), { at: a.recent.checkedAt, reviews: [...r].sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 200)
+      .map((x) => ({ id: x.id, rating: x.rating, date: x.date, title: x.title, text: x.text, version: x.version })) });
     done++;
     // Save before logging, so the UI's live refresh always sees what the counter says.
     if (done % 10 === 0 || done === todo.length) { save("apps.json", apps); log(`checked ${done}/${todo.length}`); }
@@ -294,7 +298,6 @@ export function report(log: Log = console.log): string {
     labelled: has("labelled.json") ? load<LabelledGroup[]>("labelled.json") : [],
     generated: new Date().toISOString().slice(0, 10),
   });
-  fs.writeFileSync("report.html", html);
-  log("wrote report.html");
+  try { fs.writeFileSync("report.html", html); log("wrote report.html"); } catch { /* read-only disk (hosted): the page still gets the HTML */ }
   return html;
 }

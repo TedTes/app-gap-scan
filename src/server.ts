@@ -12,16 +12,39 @@ import { listRuns, openRun, migrateCurrent, readRun } from "./runs.ts";
 import { growth } from "./history.ts";
 import { loadWatch, toggleWatch, watchCheck } from "./watch.ts";
 import { renderBrief } from "./brief.ts";
+import { appViews, marketsState } from "./view.ts";
+import * as api from "./api.ts";
+import { buildServer } from "./mcp.ts";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { generateKit, updateKit, loadTests, landingPage, verdict } from "./tests.ts";
-migrateCurrent();
 import { ALL_CATEGORIES, MIN_RATINGS, MAX_STARS, MIN_LOW_SHARE, SIGNAL, CLASSIFY_TOP, ANALYZE_MAX, RECENT_MIN_RATINGS } from "./config.ts";
 import * as llm from "./llm.ts";
 import type { App, LabelledGroup, Log } from "./types.ts";
-import { stopFlag, StopError, dataDir, getCountry, setCountry } from "./util.ts";
+import { stopFlag, StopError, getCountry, setCountry, dkey } from "./util.ts";
+import { store } from "./store.ts";
 
 const PORT = Number(process.env.PORT || 4321);
 const here = path.dirname(fileURLToPath(import.meta.url));
-const read = <T>(f: string): T | null => (fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, "utf8")) as T) : null);
+// PUBLIC=1: a read-only copy for anyone (hosted). Every change needs ADMIN_TOKEN as a Bearer token;
+// without ADMIN_TOKEN set, nothing can change at all.
+const PUBLIC = process.env.PUBLIC === "1" || process.env.PUBLIC === "true";
+const ADMIN = process.env.ADMIN_TOKEN || "";
+const isAdmin = (req: http.IncomingMessage) => !PUBLIC || (!!ADMIN && req.headers.authorization === `Bearer ${ADMIN}`);
+// The page and engine: next to this file locally, under src/ when bundled for hosting.
+const asset = (name: string) => {
+  for (const p of [path.join(here, name), path.join(process.cwd(), "src", name)]) if (fs.existsSync(p)) return fs.readFileSync(p, "utf8");
+  throw new Error(name + " not found");
+};
+// A small per-visitor limit for the hosted read API and MCP endpoint: 60 requests a minute.
+const hits = new Map<string, { n: number; t: number }>();
+function limited(req: http.IncomingMessage): boolean {
+  if (!PUBLIC) return false;
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const now = Date.now(), h = hits.get(ip);
+  if (!h || now - h.t > 60000) { hits.set(ip, { n: 1, t: now }); if (hits.size > 5000) hits.clear(); return false; }
+  return ++h.n > 60;
+}
+const read = <T>(name: string): T | null => store.get<T>(dkey(name)) ?? null;
 
 // One background job at a time; the page polls /api/job for its log.
 let job = { running: false, name: "", log: [] as string[], error: null as string | null, stopped: false };
@@ -39,25 +62,13 @@ function start(name: string, fn: (log: Log) => Promise<unknown>): boolean {
   return true;
 }
 
-// Review dates, compact: each checked review as age in days × 10 + stars (e.g. 452 = 45 days ago, 2★).
-// The page works out time windows, monthly rates, trends and spikes from these.
-function byDate(a: App): { span?: [string, string]; rv?: number[] } {
-  const d = hasRecent(a) ? a.recent!.dated : undefined;
-  if (!d?.length) return {};
-  const days = d.map(([t]) => t).sort();
-  const now = Date.now();
-  const rv = d.filter(([, s]) => s >= 1 && s <= 5).map(([t, s]) => Math.max(0, Math.floor((now - Date.parse(t + "T12:00:00Z")) / 864e5)) * 10 + s);
-  return { span: [days[0], days.at(-1)!], rv };
-}
-const daysSince = (iso: string | null) => (iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 864e5)) : null);
-
 function state() {
-  const apps = read<App[]>(path.join(dataDir(), "apps.json")) || [];
-  const labelled = read<LabelledGroup[]>(path.join(dataDir(), "labelled.json")) || [];
+  const apps = read<App[]>("apps.json") || [];
+  const labelled = read<LabelledGroup[]>("labelled.json") || [];
   const recentCount = apps.filter(hasRecent).length;
-  const grow = growth();
   const watch = loadWatch();
   return {
+    readOnly: PUBLIC,
     defaults: {
       minRatings: MIN_RATINGS, maxStars: MAX_STARS, minLowShare: MIN_LOW_SHARE, limit: CLASSIFY_TOP, analyzeMax: ANALYZE_MAX,
       signal: recentCount ? SIGNAL : "stars",
@@ -73,10 +84,7 @@ function state() {
       lastChecked: apps.map((a) => a.recent?.checkedAt).filter(Boolean).sort().pop() ?? null,
     },
     ai: { tagged: apps.some((a) => a.ai !== undefined), core: apps.filter((a) => a.ai === "core").length, fromSearch: apps.filter((a) => a.source === "search").length },
-    apps: apps.map((a) => ({ id: a.id, name: a.name, category: a.category, rating: a.rating, ratingCount: a.ratingCount,
-      low: hasRecent(a) ? a.recent!.share : null, n: hasRecent(a) ? a.recent!.count : 0, hist: hasRecent(a) ? a.recent!.hist ?? null : null,
-      ai: a.ai === "core", search: a.source === "search", job: a.job ?? null, kind: a.kind ?? null, dev: a.developer, big: isBig(a), ...byDate(a),
-      upd: daysSince(a.lastUpdate), rel: daysSince(a.released), grow: grow.get(a.id)?.perMonth ?? null, gross: a.grossing ? a.grossing.rank : a.grossing === null ? 0 : null })),
+    apps: appViews(apps),
     country: getCountry(),
     tests: Object.fromEntries(Object.entries(loadTests()).map(([j, k]) => [j, { ...k, verdict: verdict(k) }])),
     watch: {
@@ -87,7 +95,7 @@ function state() {
         return { job, last, prev, newSpikes: last ? last.spiking.filter((id) => !prev?.spiking.includes(id)).length : 0 };
       }),
     },
-    grossing: { at: (read<{ grossingAt?: string }>(path.join(dataDir(), "settings.json")) || {}).grossingAt ?? null, on: apps.filter((a) => a.grossing).length },
+    grossing: { at: (read<{ grossingAt?: string }>("settings.json") || {}).grossingAt ?? null, on: apps.filter((a) => a.grossing).length },
     markets: marketsState(apps),
     niches: { labelled: apps.filter((a) => a.job).length, missing: apps.filter(needsLabel).length },
     runs: listRuns(),
@@ -123,14 +131,14 @@ function previousRun(g: LabelledGroup) {
 // A run's labelled group: a saved run by id, or the current analysis.
 function runGroup(runId?: string | null) {
   if (runId) return { ...readRun(String(runId)).labelled, runId: String(runId) };
-  const g = (read<LabelledGroup[]>(path.join(dataDir(), "labelled.json")) || [])[0];
+  const g = (read<LabelledGroup[]>("labelled.json") || [])[0];
   if (!g) throw new Error("Analyze this niche first.");
   return g;
 }
 
 // The reviews behind a number on the results page: a theme, a request group, a "who" group, or switching.
 function evidence(kind: string, key: string, runId?: string | null) {
-  const g = runId ? { ...readRun(runId).labelled, runId } : (read<LabelledGroup[]>(path.join(dataDir(), "labelled.json")) || [])[0];
+  const g = runId ? { ...readRun(runId).labelled, runId } : (read<LabelledGroup[]>("labelled.json") || [])[0];
   if (!g) return { reviews: [] };
   const ids = kind === "request" ? new Set(g.requests?.find((x) => x.label === key)?.ids ?? [])
     : kind === "who" ? new Set(g.who?.find((x) => x.label === key)?.ids ?? []) : null;
@@ -140,17 +148,6 @@ function evidence(kind: string, key: string, runId?: string | null) {
     reviews: pick.sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 300)
       .map((r) => ({ rating: r.rating, appId: r.appId, date: r.date, source: r.source ?? "app_store", country: r.country ?? null, title: r.title, text: r.text, request: r.request ?? null, who: r.who ?? null })),
   };
-}
-
-// Filled markets, keyed by niche: members = every app labelled with that niche + the market's search results.
-function marketsState(apps: App[]) {
-  const markets = loadMarkets();
-  const byId = new Map(apps.map((a) => [a.id, a]));
-  return Object.fromEntries(Object.entries(markets).map(([job, m]) => {
-    const ids = new Set([...apps.filter((a) => a.job === job && a.kind === "product").map((a) => a.id), ...m.ids]);
-    const members = [...ids].map((id) => byId.get(id)).filter((a): a is App => !!a);
-    return [job, { at: m.filledAt, ids: [...ids], stats: marketStats(members, [1, 2]) }];
-  }));
 }
 
 const body = (req: http.IncomingMessage) =>
@@ -164,11 +161,41 @@ const send = (res: http.ServerResponse, code: number, data: unknown, type = "app
   res.end(type === "application/json" ? JSON.stringify(data) : String(data));
 };
 
-http.createServer(async (req, res) => {
+export async function handler(req: http.IncomingMessage, res: http.ServerResponse) {
   const url = new URL(req.url || "/", "http://x");
   try {
-    if (req.method === "GET" && url.pathname === "/") return send(res, 200, fs.readFileSync(path.join(here, "ui.html"), "utf8"), "text/html; charset=utf-8");
-    if (req.method === "GET" && url.pathname === "/api/state") return send(res, 200, state());
+    await store.init();
+    if (req.method === "GET" && url.pathname === "/") return send(res, 200, asset("ui.html"), "text/html; charset=utf-8");
+    if (req.method === "GET" && url.pathname === "/engine.js") return send(res, 200, asset("engine.js"), "text/javascript; charset=utf-8");
+    // Hosted: let the CDN keep the big state for a few minutes; data only changes with the nightly check.
+    if (req.method === "GET" && url.pathname === "/api/state") { if (PUBLIC) res.setHeader("cache-control", "public, s-maxage=300, stale-while-revalidate=3600"); return send(res, 200, state()); }
+    // MCP for agents: read-only tools over HTTP (stateless: one server per request).
+    if (url.pathname === "/mcp") {
+      if (limited(req)) return send(res, 429, { error: "Too many requests. Try again in a minute." });
+      if (req.method !== "POST") return send(res, 405, { error: "Use POST (MCP Streamable HTTP)." });
+      const server = buildServer({ local: false });
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      res.on("close", () => { void transport.close(); void server.close(); });
+      await server.connect(transport);
+      return await transport.handleRequest(req, res, await body(req));
+    }
+    // Read API (the same queries as the MCP tools).
+    if (req.method === "GET" && url.pathname.startsWith("/api/v1/")) {
+      if (limited(req)) return send(res, 429, { error: "Too many requests. Try again in a minute." });
+      if (PUBLIC) res.setHeader("cache-control", "public, s-maxage=300, stale-while-revalidate=3600");
+      const q = url.searchParams, list = (k: string) => q.get(k)?.split(",").map((x) => x.trim()).filter(Boolean);
+      const num = (k: string) => (q.get(k) == null || q.get(k) === "" ? undefined : Number(q.get(k)));
+      const f = { categories: list("categories"), minRatings: num("minRatings"), maxRatings: num("maxRatings"), minShare: num("minSharePct") == null ? undefined : num("minSharePct")! / 100, window: num("windowDays"), stars: list("stars")?.map(Number) };
+      const p = url.pathname.slice(8);
+      if (p === "status") return send(res, 200, api.status());
+      if (p === "niches") return send(res, 200, api.niches({ ...f, limit: num("limit") }));
+      if (p === "new") return send(res, 200, api.newApps({ limit: num("limit"), sort: (q.get("sort") || undefined) as any, stars: f.stars }));
+      if (p === "neglected") return send(res, 200, api.neglectedApps({ limit: num("limit"), sort: (q.get("sort") || undefined) as any, stars: f.stars }));
+      if (p === "niche") return send(res, 200, api.nicheOverview(q.get("name") || "", f));
+      if (p === "analysis") return send(res, 200, api.analysis(q.get("niche") || "", q.get("run") || undefined));
+      if (p === "reviews") return send(res, 200, await api.reviews({ appId: q.get("appId") || undefined, niche: q.get("niche") || undefined, stars: f.stars, days: num("days"), contains: q.get("contains") || undefined, limit: num("limit") }));
+      return send(res, 404, { error: "Unknown endpoint. Try /api/v1/status, niches, new, neglected, niche?name=, analysis?niche=, reviews?niche=" });
+    }
     if (req.method === "GET" && url.pathname === "/api/job") return send(res, 200, job);
     if (req.method === "GET" && url.pathname === "/api/evidence") {
       try { return send(res, 200, evidence(url.searchParams.get("kind") || "", url.searchParams.get("key") || "", url.searchParams.get("run"))); }
@@ -187,13 +214,14 @@ http.createServer(async (req, res) => {
       return send(res, 200, landingPage(kit), "text/html; charset=utf-8");
     }
     if (req.method === "GET" && url.pathname === "/brief") {
-      try { return send(res, 200, renderBrief(readRun(url.searchParams.get("run") || ""), read<App[]>(path.join(dataDir(), "apps.json")) || []), "text/html; charset=utf-8"); }
+      try { return send(res, 200, renderBrief(readRun(url.searchParams.get("run") || ""), read<App[]>("apps.json") || []), "text/html; charset=utf-8"); }
       catch (e) { return send(res, 404, (e as Error).message, "text/plain; charset=utf-8"); }
     }
     if (req.method === "GET" && url.pathname === "/report") {
       return send(res, 200, pipeline.report(() => {}), "text/html; charset=utf-8");
     }
     if (req.method === "POST") {
+      if (!isAdmin(req)) return send(res, 403, { error: "This is a read-only copy." });
       const b = await body(req);
       const jobs: Record<string, [string, (log: Log) => Promise<unknown>]> = {
         "/api/collect": ["Collecting apps", async (log) => { await pipeline.collect(log); if (b.recent) await pipeline.recent({}, log); }],
@@ -201,7 +229,7 @@ http.createServer(async (req, res) => {
         "/api/search": [`Searching "${String(b.term || "").slice(0, 40)}"`, (log) => pipeline.searchTerm(String(b.term || ""), log)],
         "/api/ai": [b.recheck ? "Re-checking AI apps" : "Finding AI apps", (log) => pipeline.findAI(log, { recheck: !!b.recheck })],
         "/api/watch": ["Re-checking watched niches", (log) => watchCheck(log)],
-        "/api/test/generate": ["Writing the test kit", async (log) => { await generateKit(String(b.job || ""), runGroup(b.runId), read<App[]>(path.join(dataDir(), "apps.json")) || [], log); }],
+        "/api/test/generate": ["Writing the test kit", async (log) => { await generateKit(String(b.job || ""), runGroup(b.runId), read<App[]>("apps.json") || [], log); }],
         "/api/grossing": ["Checking top-grossing charts", (log) => pipeline.grossing(log)],
         "/api/recent": ["Checking recent reviews", (log) => pipeline.recent(Array.isArray(b.ids) ? { force: true, ids: b.ids.map(String) } : { force: !!b.force }, log)],
         "/api/classify": ["Sorting apps into jobs", (log) => pipeline.classifyTop(b, log)],
@@ -242,6 +270,16 @@ http.createServer(async (req, res) => {
     }
     send(res, 404, { error: "not found" });
   } catch (e) {
-    send(res, 500, { error: (e as Error).message });
+    if (!res.headersSent) send(res, 500, { error: (e as Error).message });
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`\n  Starwedge → http://localhost:${PORT}\n  (Ctrl+C to stop)\n`));
+}
+
+// Run as a local server (npm run ui) or on a VPS; hosted on Vercel, api/index imports handler instead.
+if (!process.env.VERCEL && !process.env.STARWEDGE_NO_LISTEN) {
+  await store.init();
+  if (!PUBLIC) migrateCurrent();
+  const host = process.env.HOST || "127.0.0.1";
+  http.createServer(handler).listen(PORT, host, () => console.log(`\n  Starwedge → http://localhost:${PORT}${PUBLIC ? " (read-only)" : ""}\n  (Ctrl+C to stop)\n`));
+  // Keep the database up to date when stopping.
+  for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => { void store.flush().finally(() => process.exit(0)); });
+}

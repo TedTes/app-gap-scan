@@ -4,6 +4,7 @@ import * as pipeline from "./pipeline.ts";
 import { watchCheck } from "./watch.ts";
 import { ask, current, isReady } from "./llm.ts";
 import { getJSON, sleep } from "./util.ts";
+import { store } from "./store.ts";
 
 const log = (m: string) => console.log("  " + m);
 const starsArg = () => arg("stars")?.split(",").map(Number).filter((n) => n >= 1 && n <= 5);
@@ -75,4 +76,4 @@ if (!name || !steps[name]) {
   console.log(`Usage: npm run <step>\nSteps: ${Object.keys(steps).join(", ")}, ui`);
   process.exit(1);
 }
-steps[name]().catch((e) => { console.error(`\nError: ${e.message}`); process.exit(1); });
+store.init().then(() => steps[name]()).then(() => store.flush()).catch(async (e) => { await store.flush().catch(() => {}); console.error(`\nError: ${e.message}`); process.exit(1); });

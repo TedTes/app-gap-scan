@@ -1,11 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
+import { store, DATA_ROOT } from "./store.ts";
 
 // Data lives in data/ for the US store and data/<country>/ for others (e.g. data/ca/).
 // The chosen country is remembered in data/country.json; COUNTRY=xx in the environment wins.
-export const ROOT = path.resolve("data");
+export const ROOT = DATA_ROOT;
 const COUNTRY_FILE = path.join(ROOT, "country.json");
 let country = (process.env.COUNTRY || (() => { try { return JSON.parse(fs.readFileSync(COUNTRY_FILE, "utf8")).country; } catch { return ""; } })() || "us").toLowerCase();
+/** The store key for a data file of the current country ("apps.json" → "apps.json" or "ca/apps.json"). */
+export const dkey = (name: string) => (country === "us" ? name : `${country}/${name}`);
 export const getCountry = () => country;
 export const dataDir = () => (country === "us" ? ROOT : path.join(ROOT, country));
 export function setCountry(c: string): void {
@@ -15,18 +18,20 @@ export function setCountry(c: string): void {
   fs.writeFileSync(COUNTRY_FILE, JSON.stringify({ country: c }));
 }
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-export const has = (name: string) => fs.existsSync(path.join(dataDir(), name));
+// Data files go through the store: files in data/ by default, Postgres when DATABASE_URL is set.
+export const has = (name: string) => store.has(dkey(name));
 
 export function save(name: string, obj: unknown): void {
-  fs.mkdirSync(dataDir(), { recursive: true });
-  fs.writeFileSync(path.join(dataDir(), name), JSON.stringify(obj, null, 2));
+  store.set(dkey(name), obj);
 }
 
 export function load<T>(name: string): T {
-  const p = path.join(dataDir(), name);
-  if (!fs.existsSync(p)) throw new Error(`data/${name} not found. Run the earlier step first.`);
-  return JSON.parse(fs.readFileSync(p, "utf8")) as T;
+  const v = store.get<T>(dkey(name));
+  if (v === undefined) throw new Error(`data/${name} not found. Run the earlier step first.`);
+  return v;
 }
+/** load() that returns a fallback instead of throwing when the file doesn't exist yet. */
+export const loadOr = <T>(name: string, fallback: T): T => store.get<T>(dkey(name)) ?? fallback;
 
 export type JSONResult = { ok: true; status: number; json: any } | { ok: false; status: number; error?: string };
 

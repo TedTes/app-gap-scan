@@ -8,7 +8,7 @@ main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
 :root{--sbw:264px}
 #sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sbw);z-index:40;display:flex;flex-direction:column;
   background:linear-gradient(180deg,#fffaf6 0%,#fff 38%);border-right:1px solid var(--line)}
-.sbhead{display:flex;align-items:center;gap:10px;padding:18px 14px 12px}
+.sbhead{display:flex;align-items:center;gap:10px;padding:28px 14px 14px}
 .sblogo{width:32px;height:32px;flex:none;display:block}.sblogo svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(24,24,27,.18))}
 .sbtitle{flex:1;min-width:0}.sbtitle b{display:block;font-size:15px;letter-spacing:-.01em;white-space:nowrap}.sbtitle em{font-style:normal;color:var(--accent)}
 .sblabel{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 18px 6px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.06em}
@@ -40,7 +40,7 @@ body.sbdrag{cursor:col-resize;user-select:none}
 /* collapsed rail */
 body.sbmini{--sbw:64px}
 body.sbmini .sbtitle,body.sbmini .sblabel,body.sbmini .hnname,body.sbmini .hncount,body.sbmini .hruns,body.sbmini #histList .empty,body.sbmini .sbgrip{display:none}
-body.sbmini .sbhead{flex-direction:column;padding:16px 0 10px}
+body.sbmini .sbhead{flex-direction:column;padding:26px 0 10px}
 body.sbmini #histList{padding:4px 8px}
 body.sbmini .hnrow{justify-content:center;padding:6px 0}
 .sbclose,.sbopen{display:none}
@@ -539,7 +539,10 @@ body:has(.actionbar:not([hidden])) .ronote{bottom:84px}
   .phead{gap:8px}
   .phead .ponly{display:flex}
   .phead .pt{flex:1 1 0}
-  .phead .pr{flex-basis:100%;justify-content:flex-end}
+  .phead .pr{flex-basis:auto}
+  .phead .pc{flex-basis:100%;order:4;margin-left:0}
+  .phead{align-items:flex-start}
+  .phead .pt{padding-top:7px}
   .nhead{position:relative}
   .nhead>.sbopen{position:absolute;left:0;top:0}
   .nhead .ntitle{padding-left:44px}
@@ -552,3 +555,5 @@ body:has(.actionbar:not([hidden])) .ronote{bottom:84px}
 .ntitle h2{font-size:18px;display:flex;align-items:center;gap:6px}
 .mono.big{width:36px;height:36px;font-size:13px}
 @media (min-width:641px){main{padding-top:14px}}
+.ovapps th.n{text-align:right}
+.phead .pc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:6px}

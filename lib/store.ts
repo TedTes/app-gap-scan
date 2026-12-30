@@ -9,10 +9,9 @@
 // and read with getAsync.
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-// data/ next to the project (not the working folder), so `npm run mcp` started from anywhere finds it.
-export const DATA_ROOT = process.env.STARWEDGE_DATA || path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data");
+// data/ in the project folder. The MCP script sets STARWEDGE_DATA, so it finds it when started from anywhere.
+export const DATA_ROOT = process.env.STARWEDGE_DATA || path.join(/*turbopackIgnore: true*/ process.cwd(), "data");
 const COLD = /(^|\/)reviews\//;
 
 export interface Store {
@@ -30,7 +29,7 @@ export interface Store {
 class FileStore implements Store {
   readonly kind = "files" as const;
   async init() {}
-  private p(key: string) { return path.join(DATA_ROOT, key); }
+  private p(key: string) { return path.join(/*turbopackIgnore: true*/ DATA_ROOT, key); }
   has(key: string) { return fs.existsSync(this.p(key)); }
   get<T>(key: string): T | undefined {
     const p = this.p(key);

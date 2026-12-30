@@ -5,10 +5,10 @@
 //   - every run: recent reviews for apps not checked in 7 days, until the time budget runs out
 //     (CRON_MINUTES, default 300); the rest carry over to the next run
 //   - watched niches
-import { store } from "./store.ts";
-import * as pipeline from "./pipeline.ts";
-import { watchCheck, loadWatch } from "./watch.ts";
-import { stopFlag, StopError, loadOr } from "./util.ts";
+import { store } from "../lib/store.ts";
+import * as pipeline from "../lib/pipeline.ts";
+import { watchCheck, loadWatch } from "../lib/watch.ts";
+import { stopFlag, StopError, loadOr } from "../lib/util.ts";
 
 const log = (m: string) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 const minutes = Number(process.env.CRON_MINUTES || 300);

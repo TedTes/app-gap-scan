@@ -1,10 +1,10 @@
-import { CHART_FEEDS, ALL_CATEGORIES } from "./config.ts";
-import * as apple from "./apple.ts";
-import * as pipeline from "./pipeline.ts";
-import { watchCheck } from "./watch.ts";
-import { ask, current, isReady } from "./llm.ts";
-import { getJSON, sleep } from "./util.ts";
-import { store } from "./store.ts";
+import { CHART_FEEDS, ALL_CATEGORIES } from "../lib/config.ts";
+import * as apple from "../lib/apple.ts";
+import * as pipeline from "../lib/pipeline.ts";
+import { watchCheck } from "../lib/watch.ts";
+import { ask, current, isReady } from "../lib/llm.ts";
+import { getJSON, sleep } from "../lib/util.ts";
+import { store } from "../lib/store.ts";
 
 const log = (m: string) => console.log("  " + m);
 const starsArg = () => arg("stars")?.split(",").map(Number).filter((n) => n >= 1 && n <= 5);

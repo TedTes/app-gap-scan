@@ -7,27 +7,31 @@
     "node": ">=18"
   },
   "scripts": {
-    "doctor": "tsx src/cli.ts doctor",
-    "ui": "tsx src/server.ts",
-    "collect": "tsx src/cli.ts collect",
-    "recent": "tsx src/cli.ts recent",
-    "grossing": "tsx src/cli.ts grossing",
-    "watch": "tsx src/cli.ts watch",
-    "score": "tsx src/cli.ts score",
-    "classify": "tsx src/cli.ts classify",
-    "analyze": "tsx src/cli.ts analyze",
-    "report": "tsx src/cli.ts report",
-    "all": "tsx src/cli.ts all",
+    "doctor": "tsx scripts/cli.ts doctor",
+    "ui": "next dev --port 4321 --hostname 127.0.0.1",
+    "collect": "tsx scripts/cli.ts collect",
+    "recent": "tsx scripts/cli.ts recent",
+    "grossing": "tsx scripts/cli.ts grossing",
+    "watch": "tsx scripts/cli.ts watch",
+    "score": "tsx scripts/cli.ts score",
+    "classify": "tsx scripts/cli.ts classify",
+    "analyze": "tsx scripts/cli.ts analyze",
+    "report": "tsx scripts/cli.ts report",
+    "all": "tsx scripts/cli.ts all",
     "typecheck": "tsc -p .",
-    "categories": "tsx src/cli.ts categories",
-    "ai": "tsx src/cli.ts ai",
-    "mcp": "tsx src/mcp-stdio.ts",
-    "build:vercel": "node scripts/build-vercel.mjs",
-    "cron": "tsx src/cron.ts",
-    "db:push": "tsx src/db-push.ts"
+    "categories": "tsx scripts/cli.ts categories",
+    "ai": "tsx scripts/cli.ts ai",
+    "mcp": "tsx scripts/mcp-stdio.ts",
+    "cron": "tsx scripts/cron.ts",
+    "db:push": "tsx scripts/db-push.ts",
+    "dev": "next dev --port 4321 --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --port 4321"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
@@ -35,7 +39,10 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "google-play-scraper": "^10.1.4",
+    "next": "^16.5.3",
     "postgres": "^4.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   }
 }

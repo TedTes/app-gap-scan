@@ -1,6 +1,7 @@
 // Read queries over the data, using the same engine as the page. The HTTP read API (/api/v1/…) and
 // the MCP tools both call these, so a browser, a script and an agent all get the same answers.
-import "./engine.js";
+import * as Engine from "./engine.ts";
+const E: any = Engine; // engine.ts is loosely typed by design
 import { appViews, marketsState, type AppView } from "./view.ts";
 import { listRuns, readRun } from "./runs.ts";
 import { countThemes, extras } from "./report.ts";
@@ -10,7 +11,6 @@ import { store } from "./store.ts";
 import { MIN_RATINGS, MIN_LOW_SHARE } from "./config.ts";
 import type { App } from "./types.ts";
 
-const E = (globalThis as any).StarEngine;
 
 export interface Filters {
   /** App Store categories to include (default: the ones you collect). */

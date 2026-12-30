@@ -3,3 +3,6 @@ data/
 report.html
 .env
 .vercel/
+.next/
+next-env.d.ts
+*.tsbuildinfo

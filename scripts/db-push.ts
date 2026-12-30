@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
-import { DATA_ROOT } from "./store.ts";
+import { DATA_ROOT } from "../lib/store.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) { console.error("Set DATABASE_URL first (e.g. your Neon connection string)."); process.exit(1); }

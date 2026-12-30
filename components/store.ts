@@ -51,7 +51,7 @@ export const st = {
   tab: "discover" as Tab,
   nicheJob: null as string | null, nicheSec: "overview", viewRun: null as any, viewRunId: null as string | null,
   // filters
-  signal: null as null | "recent" | "stars", bandLo: 3, bandHi: 6, minLow: 0.6, maxStars: 4.2, stars: [1, 2] as number[], win: 0, query: "",
+  signal: null as null | "recent" | "stars", bandLo: 3, bandHi: 6, minLow: 0.6, maxStars: 4.2, stars: [1, 2] as number[], win: 0, query: "", newQ: "", abQ: "",
   cats: new Set<string>(), onlyFlags: new Set<string>(), sortBy: "rate", groupSort: "open", showAllGroups: false,
   // niche page
   chosen: null as string | null, picked: new Set<string>(), actFilter: "all",

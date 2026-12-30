@@ -143,7 +143,7 @@ export function PageHead({ title, phoneTitle, lead, info, children }: { title?: 
 // ---------- Filters ----------
 export function FilterBar() {
   const s = useStore(), S = s.S;
-  const [pop, setPop] = useState<string | null>(null), [catMenu, setCatMenu] = useState(false), [searching, setSearching] = useState(false);
+  const [pop, setPop] = useState<string | null>(null), [catMenu, setCatMenu] = useState(false);
   const [tight, setTight] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -172,7 +172,7 @@ export function FilterBar() {
   };
   const others = S.allCategories.filter((c: string) => !s.cats.has(c));
   return (
-    <div className={"criteria" + (searching ? " searching" : "")} ref={ref}>
+    <div className="criteria" ref={ref}>
       <span className="crlabel" title="These filters decide which apps count, so they change the niches, their scores and what Analyze reads.">Filters</span>
       <div className="sentence" id="sentence">
         {q ? <span className="allcats" title="Search covers every category">All categories</span> : (
@@ -211,13 +211,24 @@ export function FilterBar() {
               : "Lifetime App Store average. Inflated: the median popular app has ~4.75★."}</p>
           </div></span>
       </div>
-      <button className={"qicon keep" + (q ? " active" : "")} aria-label="Search apps" onClick={() => { setSearching(true); setTimeout(() => document.getElementById("q")?.focus(), 0); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></button>
-      <div className="searchbox"><input id="q" type="search" placeholder={tight ? "Search apps" : "Search all apps: ai, notes, vpn, budget…"} autoComplete="off" aria-label="Search apps" value={s.query}
-        onChange={(e) => { s.query = e.target.value; changed(); }} onBlur={() => setTimeout(() => { if (!st.query.trim() && document.activeElement?.id !== "q") setSearching(false); }, 150)} />
-        <button className="ghost small" id="storeSearch" hidden={!q} title={`Searches the App Store for “${q}”. Adds matching apps that aren't in your data yet, then checks their recent reviews. Free, about a minute.`} onClick={() => run("/api/search", { term: q }, { step: "filter" })}>+<span className="lg"> App Store</span></button>
-        <button className="qclose keep" aria-label="Close search" onClick={() => { s.query = ""; setSearching(false); changed(); }}>×</button></div>
     </div>
   );
+}
+
+// Search box for the filters (Discover, All apps): searches every category, and can add apps from the App Store.
+export function SearchBox() {
+  const s = useStore(), q = s.query.trim();
+  return (
+    <div className="hsearch">
+      <input id="q" type="search" placeholder="Search apps: ai, notes, vpn…" autoComplete="off" aria-label="Search apps" value={s.query} onChange={(e) => { s.query = e.target.value; changed(); }} />
+      <button className="ghost small" id="storeSearch" hidden={!q} title={`Searches the App Store for “${q}”. Adds matching apps that aren't in your data yet, then checks their recent reviews. Free, about a minute.`} onClick={() => run("/api/search", { term: q }, { step: "filter" })}>+<span className="lg"> App Store</span></button>
+    </div>
+  );
+}
+// Search within one page's list (New, Neglected): name, developer, niche or category.
+export const listMatch = (a: any, q: string) => { const ws = q.trim().toLowerCase().split(/\s+/).filter(Boolean); const hay = `${a.name} ${a.dev || ""} ${a.job || ""} ${a.category || ""}`.toLowerCase(); return ws.every((w) => hay.includes(w)); };
+export function ListSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return <div className="hsearch"><input type="search" placeholder="Search name, developer, niche…" autoComplete="off" aria-label="Search this list" value={value} onChange={(e) => onChange(e.target.value)} /></div>;
 }
 
 // ---------- Bottom bar: Analyze, or a running job ----------

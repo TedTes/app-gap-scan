@@ -8,7 +8,7 @@ import {
   rateText, monthlyShare, reasonLine, FLAGS, E, run, labelNiches, openNiche, show, newApps, winText, spanTip, spanText, setOption,
   COUNTRIES, post, load, nicheApps, inScope, moodOf,
 } from "./store.ts";
-import { PageHead, FilterBar } from "./Shell.tsx";
+import { PageHead, FilterBar, SearchBox, ListSearch, listMatch } from "./Shell.tsx";
 
 // ---------- shared bits ----------
 export function Sparkline({ vals }: { vals: (number | null)[] }) {
@@ -55,6 +55,7 @@ export function Discover() {
       <PageHead title={m === "loved" ? "What do users love?" : m === "mixed" ? "What do users say?" : "Where are many users unhappy?"}
         info="Niches ranked by how promising they look, built from the apps that pass your filters. Click one to see everything about it and analyze it.">
         <span className="gsort">Sort <select className="keep" value={s.groupSort} onChange={(e) => setOption("groupSort", e.target.value)}><option value="open">Best openings</option><option value="unhappy">Most unhappy users</option></select></span>
+        <SearchBox />
           <button className="ghost small" id="fillAll" hidden={!N.labelled || !unfilled.length || !!s.busy} title={`About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`} onClick={() => run("/api/market/all", { jobs: unfilled.map((g: any) => g.job) }, { step: "discover" })}>{unfilled.length === 1 ? "Find all apps for the top niche" : `Find all apps for the top ${unfilled.length} niches`}</button>
       </PageHead>
       <FilterBar />
@@ -124,6 +125,7 @@ export function AllApps() {
     <section className="panel" data-panel="filter">
       <PageHead phoneTitle="All apps" lead={`${d.pass.length} of ${fmt(d.inRange.length)} apps pass your filters`}
         info="Every app that passes your filters: each dot is an app, the list ranks them by unhappy reviews a month. Discover groups the same apps into niches.">
+        <SearchBox />
         <button className="small" disabled={!!s.busy} onClick={() => (S.niches.labelled ? show("discover") : S.llm.ready ? labelNiches() : show("settings"))}>{!S.niches.labelled ? "Label niches →" : `See ${d.groups.length} niche${d.groups.length === 1 ? "" : "s"} →`}</button>
       </PageHead>
       <FilterBar />
@@ -168,9 +170,10 @@ export function NewApps() {
       <PageHead phoneTitle="New apps"
         info="Apps released in the last 12 months, ranked by ratings gained per month since launch. A new app growing fast means someone just proved the demand; if its users are unhappy too, you can come in right behind it.">
         <span className="gsort">Sort <select className="keep" value={s.newSort} onChange={(e) => { s.newSort = e.target.value; bump(); }}><option value="pace">Fastest growing</option><option value="newest">Newest</option><option value="unhappy">Most unhappy</option><option value="ratings">Most ratings</option></select></span>
+        <ListSearch value={s.newQ} onChange={(v) => { s.newQ = v; bump(); }} />
       </PageHead>
       <div className="tablewrap"><table className="ovapps abl"><thead><tr><th></th><th className="n">Released</th><th className="n" title="Ratings since launch ÷ months since launch">Ratings / mo</th><th className="n hide-sm">Ratings</th><th className="n hide-sm">{starLabel()}, 90 d</th><th /></tr></thead>
-        <tbody>{list.length ? list.map((a: any) => (
+        <tbody>{s.newQ.trim() && !list.some((a: any) => listMatch(a, s.newQ)) ? <tr><td colSpan={6} className="muted">No app here matches “{s.newQ.trim()}”.</td></tr> : null}{list.length ? list.filter((a: any) => !s.newQ.trim() || listMatch(a, s.newQ)).map((a: any) => (
           <tr key={a.id}><AppCell a={a} early={a.rel < 91} /><td className="n" data-l="Released">{rel(a.rel)}</td><td className="n" data-l="Ratings / mo">{fmt(Math.round(a.pace))}</td><td className="n hide-sm" data-l="Ratings">{fmtK(a.ratingCount)}</td><td className="n hide-sm" data-l={`${starLabel()}, 90 d`}>{pct(a.sh)}</td>
             <td className="n acts" style={{ whiteSpace: "nowrap" }}><button className="ghost small" disabled={!a.job} title={a.job ? undefined : "No niche yet: label niches in Settings"} onClick={() => a.job && openNiche(a.job)}>Niche</button> <AppStoreLink id={a.id} /></td></tr>))
           : <tr><td colSpan={6} className="muted">None in your data. Release dates come with each app's details; add categories or refresh the data in Settings.</td></tr>}</tbody></table></div>
@@ -191,9 +194,10 @@ export function Neglected() {
       <PageHead phoneTitle="Neglected apps" lead={`${fmt(list.length)} app${list.length === 1 ? "" : "s"} not updated for a year that people still review`}
         info="Apps nobody has updated for a year, that people still review. Their users are still there and the developer isn't: replace the app, or ask to buy it.">
         <span className="gsort">Sort <select className="keep" value={s.abSort} onChange={(e) => { s.abSort = e.target.value; bump(); }}><option value="recent">Most reviews lately</option><option value="unhappy">Most unhappy</option><option value="old">Longest without update</option><option value="ratings">Most ratings</option></select></span>
+        <ListSearch value={s.abQ} onChange={(v) => { s.abQ = v; bump(); }} />
       </PageHead>
       <div className="tablewrap"><table className="ovapps abl"><thead><tr><th></th><th className="n">Last update</th><th className="n" title="Reviews in the last 90 days: people still use it">Reviews, 90 d</th><th className="n hide-sm">{starLabel()}, 90 d</th><th className="n hide-sm">Ratings</th><th /></tr></thead>
-        <tbody>{list.length ? list.map((a: any) => (
+        <tbody>{s.abQ.trim() && !list.some((a: any) => listMatch(a, s.abQ)) ? <tr><td colSpan={6} className="muted">No app here matches “{s.abQ.trim()}”.</td></tr> : null}{list.length ? list.filter((a: any) => !s.abQ.trim() || listMatch(a, s.abQ)).map((a: any) => (
           <tr key={a.id}><AppCell a={a} /><td className="n" data-l="Last update">{a.ab.months >= 24 ? (a.ab.months / 12).toFixed(1) + " yr" : a.ab.months + " mo"} ago</td><td className="n" data-l="Reviews, 90 d">{fmt(a.ab.n)}</td>
             <td className="n hide-sm" data-l={`${starLabel()}, 90 d`}>{pct(a.sh)}</td><td className="n hide-sm" data-l="Ratings">{fmtK(a.ratingCount)}</td>
             <td className="n acts" style={{ whiteSpace: "nowrap" }}><button className="ghost small" data-replace={a.id} disabled={!a.job} title={a.job ? "Open its niche with this app ticked for Analyze" : "No niche yet: label niches in Settings"} onClick={() => replace(a)}>Replace</button> <AppStoreLink id={a.id} title="App Store page: the developer's contact and website are there" /></td></tr>))

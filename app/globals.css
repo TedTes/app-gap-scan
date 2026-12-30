@@ -567,3 +567,19 @@ body:has(.actionbar:not([hidden])) .ronote{bottom:84px}
   .abl td.n[data-l]:before{content:attr(data-l);font-size:10.5px;color:var(--sub);margin-bottom:1px}
   .abl td.acts{text-align:left;display:flex;gap:6px}
 }
+/* Search beside Sort in the page header */
+.hsearch{display:flex;align-items:center;gap:6px;flex:0 1 260px;min-width:150px}
+.hsearch input{flex:1 1 auto;min-width:0;width:100%;font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.hsearch input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #e8743b22}
+.phead .pc{flex:1 1 auto}
+@media (max-width:640px){.hsearch{flex:1 1 140px}}
+/* Header wrapping: data status stays top-right; the sort + search group moves to its own line as one piece when it doesn't fit */
+@media (min-width:641px){
+  .phead{align-items:flex-start}
+  .phead .pt{flex:1 1 0;min-width:0;min-height:32px}
+  .phead .pt>h1,.phead .pt>.plead{min-height:32px}
+  .phead .pc{flex:0 1 auto;flex-wrap:nowrap;margin-left:0}
+  .phead .pc .gsort{flex:none}
+  .phead .pc>button{flex:none}
+  .hsearch{flex:0 1 240px;min-width:140px}
+}

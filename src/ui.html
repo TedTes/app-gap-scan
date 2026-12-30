@@ -238,6 +238,10 @@ a.btnlink{display:inline-flex;align-items:center;text-decoration:none;color:var(
 .sbnav a:hover{background:rgba(0,0,0,.04)}.sbnav a.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line);font-weight:600}
 .sbnav svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sbnav a.on svg{color:var(--accent)}.sbnav span{flex:1}
+.sbfoot{border-top:1px solid var(--line);padding-top:8px;padding-bottom:12px}
+.hnrow .heye{width:15px;height:15px;flex:none;fill:none;stroke:var(--sub);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hnrow .halert{font-size:10.5px;font-weight:700;color:#fff;background:#dc2626;border-radius:999px;padding:0 6px;flex:none}
+body.sbmini .hnrow .heye,body.sbmini .hnrow .halert{display:none}
 .navcnt{font-style:normal;font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:0 6px;background:#fff}
 .navwarn{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:999px;width:16px;height:16px;display:grid;place-items:center}
 body.sbmini .sbnav span,body.sbmini .navcnt{display:none}body.sbmini .sbnav{padding:2px 8px}body.sbmini .sbnav a{justify-content:center;padding:8px 0}
@@ -512,15 +516,14 @@ section.panel{margin-top:12px}
     <button class="sbbtn keep" id="sbMini" title="Collapse">«</button><button class="sbbtn sbclose keep" id="sbClose" aria-label="Close">×</button></div>
   <nav class="sbnav" id="sbNav" aria-label="Main">
     <a href="#discover" data-nav="discover"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6M11 8v6"/></svg><span>Discover</span></a>
-    <a href="#abandoned" data-nav="abandoned"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg><span>Abandoned</span><em class="navcnt" id="navAband" hidden></em></a>
-    <a href="#apps" data-nav="filter"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span>Apps</span></a>
+    <a href="#new" data-nav="new"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5v4M16.5 17.5h4"/></svg><span>New</span><em class="navcnt" id="navNew" hidden></em></a>
+    <a href="#neglected" data-nav="abandoned"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Neglected</span><em class="navcnt" id="navAband" hidden></em></a>
+    <a href="#apps" data-nav="filter"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span>All apps</span></a>
     <a href="#watch" data-nav="watch"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Watchlist</span><em class="navcnt" id="navWatch" hidden></em></a>
-    <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span><em class="navwarn" id="navSettings" hidden>!</em></a>
   </nav>
-  <div class="sblabel" id="watchLabel">Watching<button id="watchBtn" class="keep" hidden></button></div>
-  <div id="watchBox"></div>
-  <div class="sblabel">Analyzed niches<small id="sbCount"></small></div>
+  <div class="sblabel">My niches<small id="sbCount"></small></div>
   <div id="histList"></div>
+  <nav class="sbnav sbfoot" aria-label="Settings"><a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span><em class="navwarn" id="navSettings" hidden>!</em></a></nav>
   <div class="sbgrip" id="sbGrip" title="Drag to resize · double-click to reset"></div>
 </aside>
 <div class="sbshade" id="sbShade" hidden></div>
@@ -634,12 +637,20 @@ section.panel{margin-top:12px}
   </div>
 </section>
 
+<section class="panel" data-panel="new">
+  <div class="head"><div><h2>New apps</h2><p class="sub" id="newSub"></p></div>
+    <div class="hbtns"><span class="gsort">Sort <select id="newSort" class="keep"><option value="pace">Fastest growing</option><option value="newest">Newest</option><option value="unhappy">Most unhappy</option><option value="ratings">Most ratings</option></select></span></div></div>
+  <p class="howto" data-howto="new" hidden><span>Apps released in the last 12 months, ranked by ratings gained per month since launch. A new app growing fast means someone just proved the demand; if its users are unhappy too, you can come in right behind it.</span><button class="keep" aria-label="Hide this tip">×</button></p>
+  <div class="tablewrap"><table class="ovapps abl"><thead><tr><th>App</th><th class="n">Released</th><th class="n" title="Ratings since launch ÷ months since launch">Ratings / mo</th><th class="n hide-sm">Ratings</th><th class="n hide-sm" id="newShareHead"></th><th></th></tr></thead><tbody id="newList"></tbody></table></div>
+  <p class="note">New = first released in the last 12 months. Shows every app in your data, whatever the filters, so only new apps that already reached the charts or search results Starwedge reads. Under 3 months old is marked early: too soon for a steady pace. An old app relaunched under a new App Store listing counts as new.</p>
+</section>
+
 <section class="panel" data-panel="abandoned">
-  <div class="head"><div><h2>Abandoned apps</h2><p class="sub" id="abSub"></p></div>
+  <div class="head"><div><h2>Neglected apps</h2><p class="sub" id="abSub"></p></div>
     <div class="hbtns"><span class="gsort">Sort <select id="abSort" class="keep"><option value="recent">Most reviews lately</option><option value="unhappy">Most unhappy</option><option value="old">Longest without update</option><option value="ratings">Most ratings</option></select></span></div></div>
   <p class="howto" data-howto="abandoned" hidden><span>Apps nobody has updated for a year, that people still review. Their users are still there and the developer isn't: replace the app, or ask to buy it.</span><button class="keep" aria-label="Hide this tip">×</button></p>
   <div class="tablewrap"><table class="ovapps abl"><thead><tr><th>App</th><th class="n">Last update</th><th class="n" title="Reviews in the last 90 days: people still use it">Reviews, 90 d</th><th class="n hide-sm" id="abShareHead"></th><th class="n hide-sm">Ratings</th><th></th></tr></thead><tbody id="abList"></tbody></table></div>
-  <p class="note">Abandoned = no update for 12+ months and 5+ reviews in the last 90 days. Shows every app in your data, whatever the filters. Apps checked before review dates were kept need a re-check (Settings → Recent reviews) to show up.</p>
+  <p class="note">Neglected = no update for 12+ months and 5+ reviews in the last 90 days. Shows every app in your data, whatever the filters. Apps checked before review dates were kept need a re-check (Settings → Recent reviews) to show up.</p>
 </section>
 
 <section class="panel" data-panel="watch">
@@ -709,7 +720,7 @@ function parseHash() {
     return { tab: "niche", job, sec: ["overview", "analysis", "test", "history"].includes(sec) ? sec : "overview", runId: runId || null };
   }
   // Older links: #filter, #jobs, #results.
-  return { tab: { abandoned: "abandoned", discover: "discover", apps: "filter", filter: "filter", jobs: "discover", reviews: "discover", results: "results", watch: "watch", settings: "settings" }[h] || "discover" };
+  return { tab: { new: "new", neglected: "abandoned", abandoned: "abandoned", discover: "discover", apps: "filter", filter: "filter", jobs: "discover", reviews: "discover", results: "results", watch: "watch", settings: "settings" }[h] || "discover" };
 }
 const nicheHash = () => `niche/${encodeURIComponent(nicheJob)}/${nicheSec}${nicheSec === "analysis" && viewRunId ? "/" + encodeURIComponent(viewRunId) : ""}`;
 const closePops = () => document.querySelectorAll(".pop").forEach((p) => (p.hidden = true));
@@ -724,7 +735,7 @@ function show(name, o = {}) {
     nicheSec = o.sec || nicheSec || "overview";
     if (o.runId !== undefined) viewRunId = o.runId;
   }
-  const hash = tab === "niche" ? nicheHash() : tab === "filter" ? "apps" : tab;
+  const hash = tab === "niche" ? nicheHash() : tab === "filter" ? "apps" : tab === "abandoned" ? "neglected" : tab;
   if (!o.fromHash && location.hash.slice(1) !== hash) history.pushState(null, "", "#" + hash);
   document.body.dataset.tab = tab;
   document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.dataset.panel !== tab));
@@ -737,6 +748,7 @@ function show(name, o = {}) {
   else if (tab === "watch") renderWatchPage();
   else if (tab === "settings") renderSettings();
   else if (tab === "abandoned") renderAbandoned();
+  else if (tab === "new") renderNew();
   renderHistory();
   tabStatus();
 }
@@ -838,14 +850,14 @@ function abandoned(a) {
 }
 const FLAGS = [
   { id: "spike", label: "Spiking", test: (a) => !!spike(a), tip: "Share of the chosen stars jumped 20+ points in the last 30 days" },
-  { id: "aband", label: "Abandoned", test: (a) => !!abandoned(a), tip: "No update in 12+ months, still reviewed" },
+  { id: "aband", label: "Neglected", test: (a) => !!abandoned(a), tip: "No update in 12+ months, still reviewed" },
   { id: "gross", label: "Top-grossing", test: (a) => a.gross > 0, tip: "On Apple's top-grossing chart for its category" },
 ];
 let onlyFlags = new Set(), sortBy = "rate";
 function flagTags(a) {
   const out = [], sp = spike(a), ab = abandoned(a);
   if (sp) out.push(`<span class="tag spike" title="${starLabel()}: ${pct(sp.now)} in the last 30 days vs ${pct(sp.before)} before">↑ spiking</span>`);
-  if (ab) out.push(`<span class="tag aband" title="No update in ${ab.months} months, still ${ab.n} reviews in the last 90 days">abandoned</span>`);
+  if (ab) out.push(`<span class="tag aband" title="No update in ${ab.months} months, still ${ab.n} reviews in the last 90 days">neglected</span>`);
   if (a.gross > 0) out.push(`<span class="tag gross" title="#${a.gross} on the top-grossing chart in its category">$ #${a.gross}</span>`);
   return out.join("");
 }
@@ -922,6 +934,7 @@ function tabStatus() {
   $("briefBtn").hidden = !curRun()?.runId;
   $("navWatch").hidden = !S.watch.niches.length; $("navWatch").textContent = S.watch.niches.length;
   const nAb = S.apps.filter((a) => a.kind !== "companion" && abandoned(a)).length; $("navAband").hidden = !nAb; $("navAband").textContent = nAb;
+  const nNew = newApps().length; $("navNew").hidden = !nNew; $("navNew").textContent = nNew;
   $("navSettings").hidden = S.llm.ready && S.apps.length > 0; $("navSettings").title = !S.apps.length ? "No data yet" : "No model set up";
   const btn = $("nextBtn"), next = nextAction();
   $("nextText").textContent = busy ? prog : next.label;
@@ -1013,6 +1026,7 @@ async function load() {
   renderControls(); filter(); renderGroups(); renderHistory(); tabStatus();
   attachRunning().then(autoMaintain);
   if (tab === "niche") enterNiche(); else if (tab === "watch") renderWatchPage(); else if (tab === "settings") renderSettings();
+  else if (tab === "abandoned") renderAbandoned(); else if (tab === "new") renderNew();
 }
 
 function renderControls() {
@@ -1369,7 +1383,26 @@ async function autoMaintain() {
   run("/api/grossing", {}, { step: tab });
 }
 
-// ---------- Abandoned apps ----------
+// ---------- New apps ----------
+let newSort = "pace";
+const newApps = () => S.apps.filter((a) => a.kind !== "companion" && a.rel != null && a.rel <= 365);
+function renderNew() {
+  const list = newApps().map((a) => ({ ...a, pace: a.ratingCount / Math.max(1, a.rel / 30.4), sh: share90(a) }));
+  const key = { pace: (a) => a.pace, newest: (a) => -a.rel, unhappy: (a) => a.sh ?? -1, ratings: (a) => a.ratingCount }[newSort];
+  list.sort((a, b) => key(b) - key(a));
+  $("newSub").textContent = `${fmt(list.length)} app${list.length === 1 ? "" : "s"} released in the last 12 months.`;
+  $("newShareHead").textContent = `${starLabel()}, 90 d`;
+  const rel = (d) => d < 61 ? `${d} d ago` : `${Math.round(d / 30.4)} mo ago`;
+  $("newList").innerHTML = list.map((a) => `<tr><td><div class="nm1" title="${esc(a.name)}">${esc(a.name)}</div><div class="cat"><span class="dev">${esc(a.dev || "")}</span>${a.job ? `<span class="tag">${esc(a.job)}</span>` : ""}${a.gross > 0 ? `<span class="tag gross">$ #${a.gross}</span>` : ""}${a.rel < 91 ? '<span class="tag weak" title="Under 3 months old: too soon for a steady pace">early</span>' : ""}</div></td>
+      <td class="n">${rel(a.rel)}</td><td class="n">${fmt(Math.round(a.pace))}</td><td class="n hide-sm">${fmtK(a.ratingCount)}</td><td class="n hide-sm">${pct(a.sh)}</td>
+      <td class="n" style="white-space:nowrap"><button class="ghost small" data-niche-open="${esc(a.job || "")}" ${a.job ? "" : 'disabled title="No niche yet: label niches in Settings"'}>Niche</button>
+        <a class="ghost small btnlink" href="https://apps.apple.com/app/id${a.id}" target="_blank" rel="noopener">App Store ↗</a></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">None in your data. Release dates come with each app's details; add categories or refresh the data in Settings.</td></tr>`;
+}
+$("newSort").onchange = (e) => { newSort = e.target.value; renderNew(); };
+$("newList").onclick = (e) => { const b = e.target.closest("[data-niche-open]"); if (b && b.dataset.nicheOpen) openNiche(b.dataset.nicheOpen); };
+
+// ---------- Neglected apps (internally "abandoned") ----------
 // 1–2★ share over the last 90 days, the same reviews the abandoned rule counts.
 function share90(a) { if (!a.rv) return null; const r = within(a, 90); return r.length < 5 ? null : r.filter((v) => stars.includes(v % 10)).length / r.length; }
 let abSort = "recent";
@@ -1396,7 +1429,7 @@ function renderWatchPage() {
     : `<div class="wlist">${W.items.map((it) => { const L = it.last, P = it.prev, st = nicheStyle(it.job), d = L && P && P.rate ? (L.rate - P.rate) / P.rate : null;
       return `<div class="witem" data-wjob="${esc(it.job)}"><span class="mono" style="${st.css}">${esc(st.mark)}</span>
         <div><div class="wn">${esc(it.job.charAt(0).toUpperCase() + it.job.slice(1))} ${it.newSpikes ? `<span class="alert">${it.newSpikes} new spike${it.newSpikes === 1 ? "" : "s"}</span>` : ""}</div>
-          <div class="ws">${L ? `${L.apps} apps · ${L.spiking.length} spiking · ${L.abandoned.length} abandoned · checked ${ago(L.at)}` : "Not checked yet"}</div></div>
+          <div class="ws">${L ? `${L.apps} apps · ${L.spiking.length} spiking · ${L.abandoned.length} neglected · checked ${ago(L.at)}` : "Not checked yet"}</div></div>
         <div class="wr">${L ? `≈ <b>${fmt(L.rate)}</b> ${unhappyWord()}/mo${d != null && Math.abs(d) >= 0.05 ? ` <b class="${d > 0 ? "up" : "down"}">${d > 0 ? "↑" : "↓"}${Math.round(Math.abs(d) * 100)}%</b>` : ""}` : ""}</div></div>`; }).join("")}</div>`;
 }
 
@@ -1423,15 +1456,20 @@ const whenShort = (iso) => {
   const days = Math.floor((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
   return days === 0 ? `Today, ${t}` : days === 1 ? `Yesterday, ${t}` : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + `, ${t}`;
 };
+// My niches: every niche you analyzed or watch, once each (most recent analysis first, then watched-only).
 function renderHistory() {
   const runs = S.runs || [], byNiche = new Map();
   for (const x of runs) { if (!byNiche.has(x.job)) byNiche.set(x.job, []); byNiche.get(x.job).push(x); }
+  for (const j of S.watch.niches) if (!byNiche.has(j)) byNiche.set(j, []);
   $("sbCount").textContent = byNiche.size ? `${byNiche.size}` : "";
-  if (!runs.length) { $("histList").innerHTML = `<p class="empty">Analyzed niches show up here.</p>`; return; }
+  if (!byNiche.size) { $("histList").innerHTML = `<p class="empty">Niches you analyze or watch show up here.</p>`; return; }
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const EYE = '<svg class="heye" viewBox="0 0 24 24" aria-label="Watched"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
   $("histList").innerHTML = [...byNiche].map(([job, list]) => {
     const st = nicheStyle(job), on = tab === "niche" && nicheJob === job;
-    return `<button class="hnrow ${on ? "on" : ""}" data-niche="${esc(job)}" title="${esc(cap(job))} · ${list.length} analys${list.length === 1 ? "is" : "es"}, last ${whenShort(list[0].at)}"><span class="mono" style="${st.css}">${esc(st.mark)}</span><span class="hnname">${esc(cap(job))}</span><span class="hncount">${list.length}</span></button>`;
+    const w = S.watch.niches.includes(job), it = S.watch.items.find((x) => x.job === job);
+    const tip = [cap(job), list.length ? `${list.length} analys${list.length === 1 ? "is" : "es"}, last ${whenShort(list[0].at)}` : "not analyzed yet", w ? (it?.last ? `watched · checked ${ago(it.last.at)}` : "watched · not checked yet") : ""].filter(Boolean).join(" · ");
+    return `<button class="hnrow ${on ? "on" : ""}" data-niche="${esc(job)}" data-sec="${list.length ? "analysis" : "overview"}" title="${esc(tip)}"><span class="mono" style="${st.css}">${esc(st.mark)}</span><span class="hnname">${esc(cap(job))}</span>${it?.newSpikes ? `<span class="halert" title="New spiking apps since the last check">${it.newSpikes} new</span>` : ""}${w ? EYE : ""}</button>`;
   }).join("");
 }// What a newcomer can do about a problem (set by the model when it names the themes).
 const ACTIONS = {
@@ -1561,6 +1599,8 @@ async function toggleWatch(job) {
   renderWatch(); renderGroups(); if (tab === "watch") renderWatchPage();
 }
 function renderWatch() {
+  renderHistory();
+  if (!$("watchBox")) return;
   const W = S.watch, due = !W.lastAt || Date.now() - new Date(W.lastAt) > 7 * 864e5;
   $("watchBtn").hidden = !W.niches.length;
   $("watchBtn").disabled = !!busy;
@@ -1571,7 +1611,7 @@ function renderWatch() {
       const L = it.last, P = it.prev, st = nicheStyle(it.job);
       const d = L && P && P.rate ? (L.rate - P.rate) / P.rate : null;
       const val = L ? `≈ ${fmt(L.rate)}/mo${d != null && Math.abs(d) >= 0.05 ? ` <b class="${d > 0 ? "up" : "down"}">${d > 0 ? "↑" : "↓"}${Math.round(Math.abs(d) * 100)}%</b>` : ""}` : "not checked";
-      const tip = L ? `${L.apps} apps · ≈ ${fmt(L.rate)} 1–2★ reviews/mo · ${L.spiking.length} spiking · ${L.abandoned.length} abandoned · checked ${ago(L.at)}${P ? `\nPrevious check: ≈ ${fmt(P.rate)}/mo, ${ago(P.at)}` : ""}` : "Click Check now above";
+      const tip = L ? `${L.apps} apps · ≈ ${fmt(L.rate)} 1–2★ reviews/mo · ${L.spiking.length} spiking · ${L.abandoned.length} neglected · checked ${ago(L.at)}${P ? `\nPrevious check: ≈ ${fmt(P.rate)}/mo, ${ago(P.at)}` : ""}` : "Click Check now above";
       return `<button class="wrow" data-wjob="${esc(it.job)}" title="${esc(tip)}"><span class="mono" style="${st.css}">${esc(st.mark)}</span><span class="wtext"><span class="wname">${esc(it.job.charAt(0).toUpperCase() + it.job.slice(1))}</span><span class="wval">${val}</span></span>${it.newSpikes ? `<span class="alert" title="New spiking apps since the last check">${it.newSpikes} new</span>` : ""}</button>`;
     }).join("");
 }
@@ -1711,8 +1751,8 @@ const ABROAD = ["us", "gb", "ca", "au"];
 const abroad = () => ($("withAbroad").checked ? ABROAD.filter((c) => c !== S.country) : []);
 const srcName = (k) => (k === "play" ? "Google Play" : k === "store" ? "App Store" : k === "gb" ? "UK" : k.toUpperCase());
 $("withPlay").onchange = (e) => { try { localStorage.setItem("gapscan.play", e.target.checked ? "1" : "0"); } catch {} };
-$("watchBtn").onclick = () => run("/api/watch", {}, { step: tab });
-$("watchBox").onclick = (e) => {
+if ($("watchBtn")) $("watchBtn").onclick = () => run("/api/watch", {}, { step: tab });
+if ($("watchBox")) $("watchBox").onclick = (e) => {
   const b = e.target.closest("[data-wjob]"); if (!b) return;
   sb(false); openNiche(b.dataset.wjob);
 };
@@ -1881,7 +1921,7 @@ $("sbOpen").onclick = () => sb(true);
 $("sbClose").onclick = $("sbShade").onclick = () => { sb(false); closeMid(); };
 $("histList").onclick = (e) => {
   const n = e.target.closest("[data-niche]"); if (!n) return;
-  sb(false); closeMid(); openNiche(n.dataset.niche, "analysis", null);
+  sb(false); closeMid(); openNiche(n.dataset.niche, n.dataset.sec || "analysis", null);
 };
 document.querySelectorAll("a.back").forEach((a) => (a.onclick = () => show(a.dataset.go)));
 $("starPick").onclick = (e) => {

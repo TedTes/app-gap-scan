@@ -55,8 +55,10 @@ Every line should say `OK`. The Apple feeds are public but unofficial, so this c
 ```bash
 npm install       # once
 npm run collect   # ~1,000 apps from the App Store charts (free, ~3 min)
-npm run ui        # opens http://localhost:4321
+npm run ui        # opens http://localhost:4321 (Next.js; the first page load compiles for a few seconds)
 ```
+
+For a faster, production-like local server: `npm run build && npm run start`.
 
 Start `npm run ui` in the same terminal where you set the key. The app is built around **niches**, with a sidebar to move around:
 
@@ -98,7 +100,7 @@ Under **My niches** the sidebar lists every niche you've analyzed or watched, on
 
 `npm run analyze -- --job="ai chat assistant"` picks a specific job. Add `-- --ai` to `score` or `classify` for AI apps only.
 
-Search terms and AI categories are in `src/config.ts` (`AI_SEARCH_TERMS`, `AI_CATEGORIES`).
+Search terms and AI categories are in `lib/config.ts` (`AI_SEARCH_TERMS`, `AI_CATEGORIES`).
 
 The list is sorted by **unhappy reviews per month** (see below); click Ratings or the share to sort by those instead. (`npm run score` in the terminal still ranks by ratings × unhappy share.)
 
@@ -177,18 +179,18 @@ Starwedge is also an MCP server, so Claude Desktop, Claude Code, Cursor and othe
 
 **Tools:** `data_status`, `find_niches`, `new_apps`, `neglected_apps`, `niche_overview`, `latest_analysis`, `get_reviews`. Running locally adds `start_job` (re-check reviews, top-grossing, watched niches, charts), `analyze_niche` and `job_status`, which run on your `npm run ui` like the buttons in the page.
 
-The agent reads the same numbers as the page (both use `src/engine.js`) and can read the reviews behind them with its own model, so the read tools need no API key.
+The agent reads the same numbers as the page (both use `lib/engine.ts`) and can read the reviews behind them with its own model, so the read tools need no API key.
 
 **Claude Code:** (replace `/path/to/starwedge` with your folder; run `npm install` there first)
 
 ```bash
-claude mcp add starwedge -- /path/to/starwedge/node_modules/.bin/tsx /path/to/starwedge/src/mcp-stdio.ts
+claude mcp add starwedge -- /path/to/starwedge/node_modules/.bin/tsx /path/to/starwedge/scripts/mcp-stdio.ts
 ```
 
 **Claude Desktop** (Settings → Developer → Edit config):
 
 ```json
-{ "mcpServers": { "starwedge": { "command": "/path/to/starwedge/node_modules/.bin/tsx", "args": ["/path/to/starwedge/src/mcp-stdio.ts"] } } }
+{ "mcpServers": { "starwedge": { "command": "/path/to/starwedge/node_modules/.bin/tsx", "args": ["/path/to/starwedge/scripts/mcp-stdio.ts"] } } }
 ```
 
 **A hosted copy** (see below) serves the read tools at `https://your-domain/mcp` (Streamable HTTP): add it as a custom connector.
@@ -206,17 +208,24 @@ By default in `data/` (JSON files), as always. Set `DATABASE_URL` to a Postgres 
 A public copy anyone can browse (Discover, New, Neglected, niches, saved analyses and their reviews), plus the MCP endpoint. Visitors can't change anything or start jobs, so there are no accounts and no model costs.
 
 1. **Database:** create a Neon Postgres database and copy its connection string. Then copy your data in once: `DATABASE_URL="postgres://…" npm run db:push`.
-2. **Vercel:** import the GitHub repo as a new project (no framework). Environment variables: `DATABASE_URL` (the same string) and `PUBLIC=1`. Optional: `COUNTRY` (default `us`), `ADMIN_TOKEN` (allows changes with `Authorization: Bearer <token>`; without it, nothing can change). The build command comes from `vercel.json`.
+2. **Vercel:** import the GitHub repo as a new project (no framework). Environment variables: `DATABASE_URL` (the same string) and `PUBLIC=1`. Optional: `COUNTRY` (default `us`), `ADMIN_TOKEN` (allows changes with `Authorization: Bearer <token>`; without it, nothing can change). Vercel detects Next.js (see `vercel.json`); no build settings needed.
 3. **Nightly check:** in GitHub, Settings → Secrets and variables → Actions → add `DATABASE_URL`. The workflow in `.github/workflows/nightly.yml` then runs every night: recent reviews for apps not checked in 7 days (up to 5 hours, the rest carry over), top-grossing weekly, the top charts on Sundays, and watched niches. Run it by hand from the Actions tab. (GitHub pauses scheduled workflows after 60 days without commits; re-enable it there.)
 4. **Domain:** add yours in Vercel → Domains.
 
 The hosted page caches data for 5 minutes, and the read API and `/mcp` allow 60 requests a minute per visitor.
 
-To host on a single machine instead (a VPS): `PUBLIC=1 HOST=0.0.0.0 npm run ui` behind HTTPS, and `npm run -s cron` from cron every night. With no `DATABASE_URL` it uses `data/` on that machine.
+To host on a single machine instead (a VPS): `npm run build && PUBLIC=1 npx next start -p 4321` behind HTTPS, and `npm run -s cron` from cron every night. With no `DATABASE_URL` it uses `data/` on that machine.
+
+## How the code is organised
+
+- `app/`: the Next.js app. Pages (`/discover`, `/new`, `/neglected`, `/apps`, `/watch`, `/settings`, `/niche/<niche>/<tab>`), the API (`app/api/[...path]`), `/mcp`, `/brief`, `/test-page`, `/report`. Old `/#…` links still work.
+- `components/`: the React UI. `store.ts` holds the page's state and actions; `Shell.tsx` the sidebar, filters, job bar and review drawer; `Pages.tsx` and `Niche.tsx` the pages.
+- `lib/`: everything else, shared by the app, the scripts and MCP: `engine.ts` (scoring), `api.ts` (read queries), `mcp.ts` (tools), `server-core.ts` (state, jobs, changes), `store.ts` (files or Postgres), and the data pipeline (`apple.ts`, `pipeline.ts`, `label.ts`, …).
+- `scripts/`: command-line steps (`cli.ts`), the nightly check (`cron.ts`), `db-push.ts`, the local MCP server (`mcp-stdio.ts`).
 
 ## Settings
 
-Edit `src/config.ts`: categories, how many apps get their reviews read, scoring weights, model. Pick the store country in Settings, or `COUNTRY=ca npm run all` in the terminal.
+Edit `lib/config.ts`: categories, how many apps get their reviews read, scoring weights, model. Pick the store country in Settings, or `COUNTRY=ca npm run all` in the terminal.
 
 ## Cost and time
 

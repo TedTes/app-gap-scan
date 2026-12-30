@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "chart.js": "^4.6.4",
     "google-play-scraper": "^10.1.4",
     "next": "^16.5.3",
     "postgres": "^4.4.0",

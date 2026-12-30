@@ -191,8 +191,7 @@ export function Neglected() {
   const replace = (a: any) => { if (!a.job) return; openNiche(a.job); setTimeout(() => { st.picked.add(a.id); bump(); }, 0); };
   return (
     <section className="panel" data-panel="abandoned">
-      <PageHead phoneTitle="Neglected apps" lead={`${fmt(list.length)} app${list.length === 1 ? "" : "s"} not updated for a year that people still review`}
-        info="Apps nobody has updated for a year, that people still review. Their users are still there and the developer isn't: replace the app, or ask to buy it.">
+      <PageHead phoneTitle="Neglected apps">
         <span className="gsort">Sort <select className="keep" value={s.abSort} onChange={(e) => { s.abSort = e.target.value; bump(); }}><option value="recent">Most reviews lately</option><option value="unhappy">Most unhappy</option><option value="old">Longest without update</option><option value="ratings">Most ratings</option></select></span>
         <ListSearch value={s.abQ} onChange={(v) => { s.abQ = v; bump(); }} />
       </PageHead>

@@ -133,7 +133,7 @@ export function PageHead({ title, phoneTitle, lead, info, children }: { title?: 
       <div className="pt">
         {title ? <h1>{title}{tip}</h1> : phoneTitle ? <h1 className="ponly">{phoneTitle}</h1> : null}
         {lead ? <span className="plead">{lead}{title ? null : tip}</span> : null}
-        {children ? <div className="pc">{children}</div> : null}
+        {children ? <div className="pc">{children}{title || lead ? null : tip}</div> : title || lead ? null : tip}
       </div>
       <div className="pr"><DataPill /></div>
     </div>

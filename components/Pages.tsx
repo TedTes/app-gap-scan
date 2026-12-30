@@ -165,14 +165,14 @@ export function NewApps() {
   const rel = (d: number) => (d < 61 ? `${d} d ago` : `${Math.round(d / 30.4)} mo ago`);
   return (
     <section className="panel" data-panel="new">
-      <PageHead phoneTitle="New apps" lead={`${fmt(list.length)} app${list.length === 1 ? "" : "s"} released in the last 12 months`}
+      <PageHead phoneTitle="New apps"
         info="Apps released in the last 12 months, ranked by ratings gained per month since launch. A new app growing fast means someone just proved the demand; if its users are unhappy too, you can come in right behind it.">
         <span className="gsort">Sort <select className="keep" value={s.newSort} onChange={(e) => { s.newSort = e.target.value; bump(); }}><option value="pace">Fastest growing</option><option value="newest">Newest</option><option value="unhappy">Most unhappy</option><option value="ratings">Most ratings</option></select></span>
       </PageHead>
       <div className="tablewrap"><table className="ovapps abl"><thead><tr><th></th><th className="n">Released</th><th className="n" title="Ratings since launch ÷ months since launch">Ratings / mo</th><th className="n hide-sm">Ratings</th><th className="n hide-sm">{starLabel()}, 90 d</th><th /></tr></thead>
         <tbody>{list.length ? list.map((a: any) => (
-          <tr key={a.id}><AppCell a={a} early={a.rel < 91} /><td className="n">{rel(a.rel)}</td><td className="n">{fmt(Math.round(a.pace))}</td><td className="n hide-sm">{fmtK(a.ratingCount)}</td><td className="n hide-sm">{pct(a.sh)}</td>
-            <td className="n" style={{ whiteSpace: "nowrap" }}><button className="ghost small" disabled={!a.job} title={a.job ? undefined : "No niche yet: label niches in Settings"} onClick={() => a.job && openNiche(a.job)}>Niche</button> <AppStoreLink id={a.id} /></td></tr>))
+          <tr key={a.id}><AppCell a={a} early={a.rel < 91} /><td className="n" data-l="Released">{rel(a.rel)}</td><td className="n" data-l="Ratings / mo">{fmt(Math.round(a.pace))}</td><td className="n hide-sm" data-l="Ratings">{fmtK(a.ratingCount)}</td><td className="n hide-sm" data-l={`${starLabel()}, 90 d`}>{pct(a.sh)}</td>
+            <td className="n acts" style={{ whiteSpace: "nowrap" }}><button className="ghost small" disabled={!a.job} title={a.job ? undefined : "No niche yet: label niches in Settings"} onClick={() => a.job && openNiche(a.job)}>Niche</button> <AppStoreLink id={a.id} /></td></tr>))
           : <tr><td colSpan={6} className="muted">None in your data. Release dates come with each app's details; add categories or refresh the data in Settings.</td></tr>}</tbody></table></div>
       <p className="note">New = first released in the last 12 months. Shows every app in your data, whatever the filters, so only new apps that already reached the charts or search results Starwedge reads. Under 3 months old is marked early: too soon for a steady pace. An old app relaunched under a new App Store listing counts as new.</p>
     </section>
@@ -194,9 +194,9 @@ export function Neglected() {
       </PageHead>
       <div className="tablewrap"><table className="ovapps abl"><thead><tr><th></th><th className="n">Last update</th><th className="n" title="Reviews in the last 90 days: people still use it">Reviews, 90 d</th><th className="n hide-sm">{starLabel()}, 90 d</th><th className="n hide-sm">Ratings</th><th /></tr></thead>
         <tbody>{list.length ? list.map((a: any) => (
-          <tr key={a.id}><AppCell a={a} /><td className="n">{a.ab.months >= 24 ? (a.ab.months / 12).toFixed(1) + " yr" : a.ab.months + " mo"} ago</td><td className="n">{fmt(a.ab.n)}</td>
-            <td className="n hide-sm">{pct(a.sh)}</td><td className="n hide-sm">{fmtK(a.ratingCount)}</td>
-            <td className="n" style={{ whiteSpace: "nowrap" }}><button className="ghost small" data-replace={a.id} disabled={!a.job} title={a.job ? "Open its niche with this app ticked for Analyze" : "No niche yet: label niches in Settings"} onClick={() => replace(a)}>Replace</button> <AppStoreLink id={a.id} title="App Store page: the developer's contact and website are there" /></td></tr>))
+          <tr key={a.id}><AppCell a={a} /><td className="n" data-l="Last update">{a.ab.months >= 24 ? (a.ab.months / 12).toFixed(1) + " yr" : a.ab.months + " mo"} ago</td><td className="n" data-l="Reviews, 90 d">{fmt(a.ab.n)}</td>
+            <td className="n hide-sm" data-l={`${starLabel()}, 90 d`}>{pct(a.sh)}</td><td className="n hide-sm" data-l="Ratings">{fmtK(a.ratingCount)}</td>
+            <td className="n acts" style={{ whiteSpace: "nowrap" }}><button className="ghost small" data-replace={a.id} disabled={!a.job} title={a.job ? "Open its niche with this app ticked for Analyze" : "No niche yet: label niches in Settings"} onClick={() => replace(a)}>Replace</button> <AppStoreLink id={a.id} title="App Store page: the developer's contact and website are there" /></td></tr>))
           : <tr><td colSpan={6} className="muted">None right now. {S.apps.some((a: any) => a.low != null && !a.rv) ? "Many apps were checked before review dates were kept: re-check recent reviews in Settings." : "Add categories or re-check later."}</td></tr>}</tbody></table></div>
       <p className="note">Neglected = no update for 12+ months and 5+ reviews in the last 90 days. Shows every app in your data, whatever the filters. Apps checked before review dates were kept need a re-check (Settings → Recent reviews) to show up.</p>
     </section>

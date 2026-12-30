@@ -557,3 +557,13 @@ body:has(.actionbar:not([hidden])) .ronote{bottom:84px}
 @media (min-width:641px){main{padding-top:14px}}
 .ovapps th.n{text-align:right}
 .phead .pc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:6px}
+/* Phones: New and Neglected rows become cards, every number with its label, no sideways scrolling */
+@media (max-width:640px){
+  .abl thead{display:none}
+  .abl tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .abl tbody td{padding:0;border:0;width:auto!important}
+  .abl tbody td:first-child,.abl tbody td.acts,.abl tbody td[colspan]{grid-column:1/-1}
+  .abl td.n[data-l]{display:flex!important;flex-direction:column;text-align:left;font-size:13px;white-space:normal}
+  .abl td.n[data-l]:before{content:attr(data-l);font-size:10.5px;color:var(--sub);margin-bottom:1px}
+  .abl td.acts{text-align:left;display:flex;gap:6px}
+}

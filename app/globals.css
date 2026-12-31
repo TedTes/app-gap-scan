@@ -610,3 +610,32 @@ body.sbmini .sbst{display:none}
 .listcap{display:none;margin:0 0 6px;font-size:12px;color:var(--sub)}
 .listcap button.linkbtn{border:0;background:none;padding:0;color:var(--accent);font-weight:600;text-decoration:underline;font-size:12px}
 @media (max-width:640px){.listcap{display:block}.nlist th.cnt .cntd{display:none}}
+/* Responsive filter row: search + sort drop to their own line inside the box when they don't fit */
+.criteria{flex-wrap:wrap!important}
+.criteria .sentence{flex:0 1 auto;min-width:0}
+.criteria .crright{flex:1 1 360px}
+.nlist th.cnt{white-space:normal}
+@media (max-width:640px){
+  .criteria .crright{flex:1 1 100%;gap:8px}
+  .criteria .crright .hsearch{flex:1 1 0!important;min-width:0}
+  .criteria .crright .gsort{flex:0 1 auto;min-width:0}
+  .criteria .crright select{max-width:150px;min-width:0}
+}
+@media (max-width:400px){
+  .criteria .crright .gsort>:not(select){display:none}
+  .criteria .crright .gsort{font-size:0}
+  .criteria .crright select{max-width:130px;font-size:12px}
+  .criteria .sentence{white-space:normal;display:flex;flex-wrap:wrap;gap:4px}
+}
+.criteria .crright .hsearch{max-width:none}
+@media (max-width:640px){
+  .phead .pc{flex-wrap:nowrap!important;gap:8px}
+  .phead .pc .hsearch{flex:1 1 0!important;min-width:0}
+  .phead .pc .gsort{flex:0 1 auto;min-width:0}
+  .phead .pc select{max-width:150px;min-width:0}
+}
+@media (max-width:400px){
+  .phead .pc .gsort{font-size:0}
+  .phead .pc select{max-width:130px;font-size:12px}
+}
+@media (max-width:640px){.phead .pc{margin-left:-42px!important;width:calc(100% + 42px)}}

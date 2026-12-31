@@ -59,7 +59,7 @@ export function Discover() {
           <div className="empty-state"><p>Niches appear once each app's niche is labelled. {S.llm.ready ? "The model does this once (one call per 80 apps); after that the list follows your filters live." : "Set up a model in Settings first."}</p>
             <button className="keep" onClick={() => (S.llm.ready ? labelNiches() : show("settings"))}>{S.llm.ready ? `Label niches (${fmt(N.missing)} apps)` : "Open Settings"}</button></div>
         ) : gs.length ? (<>
-          <div className="tablewrap"><p className="listcap">{countLine}</p><table className="nlist"><thead><tr><th className="cnt"><span className="cntd">{countLine}</span></th>{recent ? <><th title="How promising the niche looks, 0–100">Opening</th><th className="n">{unhappyWord()}/mo</th><th className="hide-sm">Trend, 12 mo</th></> : <><th /><th /><th className="hide-sm" /></>}<th className="hide-md">Last analysis</th></tr></thead>
+          <div className="tablewrap"><p className="listcap">{countLine}</p><table className="nlist"><thead><tr><th className="cnt"><span className="cntd">{countLine}</span></th>{recent ? <><th title="How promising the niche looks, 0–100">Opening</th><th className="n hide-xs">{unhappyWord()}/mo</th><th className="hide-sm">Trend, 12 mo</th></> : <><th /><th className="hide-xs" /><th className="hide-sm" /></>}<th className="hide-md">Last analysis</th></tr></thead>
             <tbody>{top.map((g: any) => {
               const ns = nicheStyle(g.job), rate = g.apps.reduce((n: number, a: any) => n + (perMonth(a)?.v ?? 0), 0), vals = monthlyShare(g.apps), pts = vals.filter((v: any) => v != null).length;
               const lr = lastRun(g.job), watched = S.watch.niches.includes(g.job);
@@ -68,8 +68,8 @@ export function Discover() {
                   <td><div className="nn"><span className="mono" style={ns.style}>{ns.mark}</span><div style={{ minWidth: 0 }}><b>{cap(g.job)}</b>{watched ? <> <span className="st" title="Watching">★</span></> : null}
                     {recent ? <div className="why">{reasonLine(g)}</div> : null}
                     <div className="nsub">{g.apps.length} app{g.apps.length === 1 ? "" : "s"}{g.weak ? <span className="tag weak" title="Fewer than 3 apps: too little evidence to compare with the others, so it's ranked below them">weak evidence</span> : null}<CountTags apps={g.apps} /></div></div></div></td>
-                  {recent ? <><td><Opp score={g.open.score} tip={g.open.tip} /></td><td className="n"><b>{rateText({ v: rate })}</b></td>
-                    <td className="tr hide-sm">{pts >= 3 ? <><Sparkline vals={vals} /><span><TrendWord vals={vals} /></span></> : <span className="muted">–</span>}</td></> : <><td /><td /><td className="hide-sm" /></>}
+                  {recent ? <><td><Opp score={g.open.score} tip={g.open.tip} /></td><td className="n hide-xs"><b>{rateText({ v: rate })}</b></td>
+                    <td className="tr hide-sm">{pts >= 3 ? <><Sparkline vals={vals} /><span><TrendWord vals={vals} /></span></> : <span className="muted">–</span>}</td></> : <><td /><td className="hide-xs" /><td className="hide-sm" /></>}
                   <td className="an hide-md">{lr ? `analyzed ${whenShort(lr.at)}` : "–"}</td></tr>);
             })}</tbody></table></div>
           {gs.length > 40 ? <button className="ghost small" id="allGroups" style={{ marginTop: 10 }} onClick={() => { s.showAllGroups = !s.showAllGroups; bump(); }}>{s.showAllGroups ? "Show the top 40" : `Show all ${gs.length} niches`}</button> : null}

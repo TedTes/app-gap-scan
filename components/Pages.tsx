@@ -49,17 +49,18 @@ export function Discover() {
   const lastRun = (job: string) => (S.runs || []).find((r: any) => r.job === job);
   const unfilled = gs.slice(0, 10).filter((g: any) => !S.markets?.[g.job]).slice(0, 10);
   const recent = s.signal === "recent";
-  const countLine = <>{gs.length} niche{gs.length === 1 ? "" : "s"} from the {fmt(d.pass.length)} apps that pass your filters{d.unlabelled ? <> · {d.unlabelled} have no niche yet: <Link href="/settings">label them</Link></> : null}{N.labelled && unfilled.length && !s.busy && !S.readOnly ? <> · <button className="linkbtn" id="fillAll" hidden={!N.labelled || !unfilled.length || !!s.busy} title={`About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`} onClick={() => run("/api/market/all", { jobs: unfilled.map((g: any) => g.job) }, { step: "discover" })}>{unfilled.length === 1 ? "Find all apps for the top niche" : `Find all apps for the top ${unfilled.length} niches`}</button></> : null}</>;
+  const showFill = !S.readOnly && N.labelled && unfilled.length > 0 && !s.busy;
+  const countLine = showFill ? <button className="linkbtn" id="fillAll" hidden={!N.labelled || !unfilled.length || !!s.busy} title={`About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`} onClick={() => run("/api/market/all", { jobs: unfilled.map((g: any) => g.job) }, { step: "discover" })}>{unfilled.length === 1 ? "Find all apps for the top niche" : `Find all apps for the top ${unfilled.length} niches`}</button> : null;
   return (
     <section className="panel" data-panel="discover">
-      <PageHead phoneTitle="Discover" />
+      <PageHead phoneTitle={<>Discover {gs.length ? <small className="pcount">{gs.length}</small> : null}</>} />
       <FilterBar><SearchBox /><span className="gsort">Sort <select className="keep" value={s.groupSort} onChange={(e) => setOption("groupSort", e.target.value)}><option value="open">Best openings</option><option value="unhappy">Most unhappy users</option></select></span></FilterBar>
       <div id="groups">
         {!N.labelled ? (
           <div className="empty-state"><p>Niches appear once each app's niche is labelled. {S.llm.ready ? "The model does this once (one call per 80 apps); after that the list follows your filters live." : "Set up a model in Settings first."}</p>
             <button className="keep" onClick={() => (S.llm.ready ? labelNiches() : show("settings"))}>{S.llm.ready ? `Label niches (${fmt(N.missing)} apps)` : "Open Settings"}</button></div>
         ) : gs.length ? (<>
-          <div className="tablewrap"><p className="listcap">{countLine}</p><table className="nlist"><thead><tr><th className="cnt"><span className="cntd">{countLine}</span></th>{recent ? <><th title="How promising the niche looks, 0–100">Opening</th><th className="n hide-xs">{unhappyWord()}/mo</th><th className="hide-sm">Trend, 12 mo</th></> : <><th /><th className="hide-xs" /><th className="hide-sm" /></>}<th className="hide-md">Last analysis</th></tr></thead>
+          <div className="tablewrap">{showFill ? <p className="listcap">{countLine}</p> : null}<table className="nlist"><thead><tr><th className="cnt"><span className="cntd">{countLine}</span></th>{recent ? <><th title="How promising the niche looks, 0–100">Opening</th><th className="n hide-xs">{unhappyWord()}/mo</th><th className="hide-sm">Trend, 12 mo</th></> : <><th /><th className="hide-xs" /><th className="hide-sm" /></>}<th className="hide-md">Last analysis</th></tr></thead>
             <tbody>{top.map((g: any) => {
               const ns = nicheStyle(g.job), rate = g.apps.reduce((n: number, a: any) => n + (perMonth(a)?.v ?? 0), 0), vals = monthlyShare(g.apps), pts = vals.filter((v: any) => v != null).length;
               const lr = lastRun(g.job), watched = S.watch.niches.includes(g.job);

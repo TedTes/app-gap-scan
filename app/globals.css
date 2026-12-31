@@ -648,3 +648,4 @@ body.sbmini .sbst{display:none}
   .nlist .why{font-size:12px;line-height:1.4}
   .nlist th:nth-child(2),.nlist td:nth-child(2){text-align:right;padding-right:0}
 }
+.pcount{font-size:12px;font-weight:500;color:var(--sub);background:#f4f4f5;border-radius:999px;padding:1px 7px;margin-left:4px}

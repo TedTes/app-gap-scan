@@ -54,6 +54,7 @@ function Sidebar() {
   // My niches: every niche analyzed or watched, once each (most recent analysis first, then watched-only).
   const byNiche = new Map<string, any[]>();
   if (S) { for (const x of S.runs || []) { if (!byNiche.has(x.job)) byNiche.set(x.job, []); byNiche.get(x.job)!.push(x); } for (const j of S.watch.niches) if (!byNiche.has(j)) byNiche.set(j, []); }
+  let nNiches = 0; try { if (S && s.signal) nNiches = derive().groups.length; } catch { /* not ready */ }
   const link = (k: string, href: string, label: string, extra: React.ReactNode = null) => (
     <Link href={href} className={tabNav(k)} data-nav={k} onClick={close}><NavIcon k={k} /><span>{label}</span>{extra}</Link>
   );
@@ -64,7 +65,7 @@ function Sidebar() {
           <button className="sbbtn keep" id="sbMini" title={mini ? "Expand" : "Collapse"} onClick={() => (mid ? setMidOpen(!midOpen) : save({ ...prefs, mini: !prefs.mini }))}>{mini ? "»" : "«"}</button>
           <button className="sbbtn sbclose keep" aria-label="Close" onClick={close}>×</button></div>
         <nav className="sbnav" id="sbNav" aria-label="Main">
-          {link("discover", "/discover", "Discover")}
+          {link("discover", "/discover", "Discover", nNiches ? <em className="navcnt" title={`${nNiches} niches from the apps that pass your filters`}>{nNiches}</em> : null)}
           {link("new", "/new", "New", nNew ? <em className="navcnt">{nNew}</em> : null)}
           {link("abandoned", "/neglected", "Neglected", nAb ? <em className="navcnt">{nAb}</em> : null)}
           {link("filter", "/apps", "All apps")}
@@ -121,7 +122,7 @@ function ReadOnlyNote() {
 }
 // One row at the top of each page. Discover has a headline (title); the other pages lead with their count
 // line, since the sidebar already names the page; on phones (sidebar hidden) phoneTitle names it.
-export function PageHead({ title, phoneTitle, lead, info, children }: { title?: React.ReactNode; phoneTitle?: string; lead?: React.ReactNode; info?: string; children?: React.ReactNode }) {
+export function PageHead({ title, phoneTitle, lead, info, children }: { title?: React.ReactNode; phoneTitle?: React.ReactNode; lead?: React.ReactNode; info?: string; children?: React.ReactNode }) {
   const tip = null;
   return (
     <div className={"phead" + (title || lead || children ? "" : " bare")}>

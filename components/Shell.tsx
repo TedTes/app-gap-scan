@@ -122,8 +122,20 @@ function ReadOnlyNote() {
 // One row at the top of each page. Discover has a headline (title); the other pages lead with their count
 // line, since the sidebar already names the page; on phones (sidebar hidden) phoneTitle names it.
 export function PageHead({ title, phoneTitle, lead, children, search, searching }: { title?: React.ReactNode; phoneTitle?: React.ReactNode; lead?: React.ReactNode; info?: string; children?: React.ReactNode; search?: React.ReactNode; searching?: boolean }) {
-  // Phones: the search is an icon in this bar that opens a full-width field (desktop keeps its own search box).
-  const [open, setOpen] = useState(!!searching);
+  // Phones: the search is an icon in this bar; it slides open to a full-width field, and slides away again
+  // when you scroll or tap elsewhere (what you typed stays applied; the icon is marked while a search is on).
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const y0 = window.scrollY;
+    const onScroll = () => { if (Math.abs(window.scrollY - y0) > 30) setOpen(false); };
+    const onDown = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node) && !(e.target as HTMLElement)?.closest?.(".msico")) setOpen(false); };
+    const onSwipe = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const t = setTimeout(() => { window.addEventListener("scroll", onScroll, { passive: true }); window.addEventListener("wheel", onSwipe, { passive: true }); window.addEventListener("touchmove", onSwipe, { passive: true }); document.addEventListener("pointerdown", onDown); }, 350);
+    return () => { clearTimeout(t); window.removeEventListener("scroll", onScroll); window.removeEventListener("wheel", onSwipe); window.removeEventListener("touchmove", onSwipe); document.removeEventListener("pointerdown", onDown); };
+  }, [open]);
+  useEffect(() => { if (!open) (box.current?.querySelector("input") as HTMLInputElement | null)?.blur(); }, [open]);
   return (
     <div className={"phead" + (title || lead || children ? "" : " bare") + (open ? " sopen" : "")}>
       <MenuBtn />
@@ -133,8 +145,8 @@ export function PageHead({ title, phoneTitle, lead, children, search, searching 
         {children ? <div className="pc">{children}</div> : null}
       </div>
       {search ? <>
-        <button className="msico keep" aria-label="Search" onClick={() => { setOpen(true); setTimeout(() => (document.querySelector(".msearch input") as HTMLInputElement | null)?.focus(), 0); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></button>
-        <div className="msearch">{search}<button className="msx keep" aria-label="Close search" onClick={() => setOpen(false)}>×</button></div>
+        <button className={"msico keep" + (searching ? " active" : "")} aria-label="Search" aria-expanded={open} onClick={() => { setOpen(true); (box.current?.querySelector("input") as HTMLInputElement | null)?.focus({ preventScroll: true }); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></button>
+        <div className="msearch" ref={box} aria-hidden={!open} onKeyDown={(e) => { if (e.key === "Escape" || e.key === "Enter") setOpen(false); }}>{search}</div>
       </> : null}
     </div>
   );

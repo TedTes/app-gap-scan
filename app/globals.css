@@ -625,7 +625,6 @@ body.sbmini .sbst{display:none}
   .criteria .crright .gsort>:not(select){display:none}
   .criteria .crright .gsort{font-size:0}
   .criteria .crright select{max-width:130px;font-size:12px}
-  .criteria .sentence{white-space:normal;display:flex;flex-wrap:wrap;gap:4px}
 }
 .criteria .crright .hsearch{max-width:none}
 @media (max-width:640px){
@@ -649,3 +648,31 @@ body.sbmini .sbst{display:none}
   .nlist th:nth-child(2),.nlist td:nth-child(2){text-align:right;padding-right:0}
 }
 .pcount{font-size:12px;font-weight:500;color:var(--sub);background:#f4f4f5;border-radius:999px;padding:1px 7px;margin-left:4px}
+/* ---------- Phones: layout A (app bar with search icon, one sideways chip row) ---------- */
+.msico,.msearch{display:none}
+.psub{font-weight:400;color:var(--sub);font-size:13px}
+@media (max-width:640px){
+  .phead{position:relative;align-items:center}
+  .msico{display:grid;place-items:center;flex:none;width:34px;height:34px;margin-left:auto;padding:0;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:9px}
+  .phead.sopen .msico{display:none}
+  .phead.sopen .pt>h1{visibility:hidden}
+  .phead.sopen .msearch{display:flex;align-items:center;gap:6px;position:absolute;left:42px;right:0;top:0;height:34px;background:var(--bg,#fff)}
+  .msearch .hsearch{flex:1 1 auto!important;min-width:0}
+  .msearch .hsearch input{font-size:15px;padding:7px 10px}
+  .msx{flex:none;width:34px;height:34px;padding:0;font-size:20px;background:#fff;color:var(--sub);border:1px solid var(--line);border-radius:9px}
+  .criteria .crright,.phead .pc .hsearch{display:none!important}
+  .criteria{background:none;border:0;padding:0 0 10px;border-radius:0;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .criteria .sentence{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;scrollbar-width:none;width:100%;margin-right:-12px;padding-right:12px}
+  .criteria .sentence::-webkit-scrollbar{display:none}
+  .criteria .sentence .fw{display:none}
+  .criteria .tok{border-radius:999px;padding:4px 10px!important;font-size:13px;flex:none}
+  .nlist thead{display:none}
+  .phead .pc{margin-top:4px}
+}
+body.ro [data-store]{display:none!important}
+@media (max-width:640px){
+  .phead{align-items:flex-start}
+  .phead .pt{padding-top:0;min-height:34px;display:flex;align-items:center;flex-wrap:wrap}
+  .phead .pt>h1{min-height:34px;display:flex;align-items:center}
+  [data-store]{padding:5px 9px;flex:none}[data-store] .lg{display:none}
+}

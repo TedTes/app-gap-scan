@@ -54,7 +54,6 @@ function Sidebar() {
   // My niches: every niche analyzed or watched, once each (most recent analysis first, then watched-only).
   const byNiche = new Map<string, any[]>();
   if (S) { for (const x of S.runs || []) { if (!byNiche.has(x.job)) byNiche.set(x.job, []); byNiche.get(x.job)!.push(x); } for (const j of S.watch.niches) if (!byNiche.has(j)) byNiche.set(j, []); }
-  let nNiches = 0; try { if (S && s.signal) nNiches = derive().groups.length; } catch { /* not ready */ }
   const link = (k: string, href: string, label: string, extra: React.ReactNode = null) => (
     <Link href={href} className={tabNav(k)} data-nav={k} onClick={close}><NavIcon k={k} /><span>{label}</span>{extra}</Link>
   );
@@ -65,7 +64,7 @@ function Sidebar() {
           <button className="sbbtn keep" id="sbMini" title={mini ? "Expand" : "Collapse"} onClick={() => (mid ? setMidOpen(!midOpen) : save({ ...prefs, mini: !prefs.mini }))}>{mini ? "»" : "«"}</button>
           <button className="sbbtn sbclose keep" aria-label="Close" onClick={close}>×</button></div>
         <nav className="sbnav" id="sbNav" aria-label="Main">
-          {link("discover", "/discover", "Discover", nNiches ? <em className="navcnt" title={`${nNiches} niches from the apps that pass your filters`}>{nNiches}</em> : null)}
+          {link("discover", "/discover", "Discover")}
           {link("new", "/new", "New", nNew ? <em className="navcnt">{nNew}</em> : null)}
           {link("abandoned", "/neglected", "Neglected", nAb ? <em className="navcnt">{nAb}</em> : null)}
           {link("filter", "/apps", "All apps")}
@@ -122,16 +121,21 @@ function ReadOnlyNote() {
 }
 // One row at the top of each page. Discover has a headline (title); the other pages lead with their count
 // line, since the sidebar already names the page; on phones (sidebar hidden) phoneTitle names it.
-export function PageHead({ title, phoneTitle, lead, info, children }: { title?: React.ReactNode; phoneTitle?: React.ReactNode; lead?: React.ReactNode; info?: string; children?: React.ReactNode }) {
-  const tip = null;
+export function PageHead({ title, phoneTitle, lead, children, search, searching }: { title?: React.ReactNode; phoneTitle?: React.ReactNode; lead?: React.ReactNode; info?: string; children?: React.ReactNode; search?: React.ReactNode; searching?: boolean }) {
+  // Phones: the search is an icon in this bar that opens a full-width field (desktop keeps its own search box).
+  const [open, setOpen] = useState(!!searching);
   return (
-    <div className={"phead" + (title || lead || children ? "" : " bare")}>
+    <div className={"phead" + (title || lead || children ? "" : " bare") + (open ? " sopen" : "")}>
       <MenuBtn />
       <div className="pt">
-        {title ? <h1>{title}{tip}</h1> : phoneTitle ? <h1 className="ponly">{phoneTitle}</h1> : null}
-        {lead ? <span className="plead">{lead}{title ? null : tip}</span> : null}
-        {children ? <div className="pc">{children}{title || lead ? null : tip}</div> : title || lead ? null : tip}
+        {title ? <h1>{title}</h1> : phoneTitle ? <h1 className="ponly">{phoneTitle}</h1> : null}
+        {lead ? <span className="plead">{lead}</span> : null}
+        {children ? <div className="pc">{children}</div> : null}
       </div>
+      {search ? <>
+        <button className="msico keep" aria-label="Search" onClick={() => { setOpen(true); setTimeout(() => (document.querySelector(".msearch input") as HTMLInputElement | null)?.focus(), 0); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></button>
+        <div className="msearch">{search}<button className="msx keep" aria-label="Close search" onClick={() => setOpen(false)}>×</button></div>
+      </> : null}
     </div>
   );
 }
@@ -213,12 +217,12 @@ export function FilterBar({ children }: { children?: React.ReactNode }) {
 }
 
 // Search box for the filters (Discover, All apps): searches every category, and can add apps from the App Store.
-export function SearchBox() {
+export function SearchBox({ mobile }: { mobile?: boolean }) {
   const s = useStore(), q = s.query.trim();
   return (
     <div className="hsearch">
-      <input id="q" type="search" placeholder="Search apps: ai, notes, vpn…" autoComplete="off" aria-label="Search apps" value={s.query} onChange={(e) => { s.query = e.target.value; changed(); }} />
-      <button className="ghost small" id="storeSearch" hidden={!q} title={`Searches the App Store for “${q}”. Adds matching apps that aren't in your data yet, then checks their recent reviews. Free, about a minute.`} onClick={() => run("/api/search", { term: q }, { step: "filter" })}>+<span className="lg"> App Store</span></button>
+      <input id={mobile ? undefined : "q"} type="search" placeholder="Search apps: ai, notes, vpn…" autoComplete="off" aria-label="Search apps" value={s.query} onChange={(e) => { s.query = e.target.value; changed(); }} />
+      <button className="ghost small" id={mobile ? undefined : "storeSearch"} data-store="1" hidden={!q} title={`Searches the App Store for “${q}”. Adds matching apps that aren't in your data yet, then checks their recent reviews. Free, about a minute.`} onClick={() => run("/api/search", { term: q }, { step: "filter" })}>+<span className="lg"> App Store</span></button>
     </div>
   );
 }

@@ -228,7 +228,7 @@ export async function load() {
         if (WINDOWS.includes(saved.win)) st.win = saved.win;
       }
     } catch { /* ignore */ }
-    st.groupSort = ls.get("gapscan.groupSort") || "open";
+    st.groupSort = "open"; // Discover always ranks by the Opening score
     st.withPlay = ls.get("gapscan.play") === "1"; st.withAbroad = ls.get("gapscan.abroad") === "1";
     try { st.howSeen = JSON.parse(ls.get("gapscan.howto") || "{}"); } catch { /* ignore */ }
   }

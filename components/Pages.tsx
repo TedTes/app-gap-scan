@@ -53,14 +53,14 @@ export function Discover() {
   const countLine = showFill ? <button className="linkbtn" id="fillAll" hidden={!N.labelled || !unfilled.length || !!s.busy} title={`About ${unfilled.length} min. Searches the App Store for each niche and checks the competitors' reviews.`} onClick={() => run("/api/market/all", { jobs: unfilled.map((g: any) => g.job) }, { step: "discover" })}>{unfilled.length === 1 ? "Find all apps for the top niche" : `Find all apps for the top ${unfilled.length} niches`}</button> : null;
   return (
     <section className="panel" data-panel="discover">
-      <PageHead phoneTitle={<>Discover {gs.length ? <small className="pcount">{gs.length}</small> : null}</>} />
-      <FilterBar><SearchBox /><span className="gsort">Sort <select className="keep" value={s.groupSort} onChange={(e) => setOption("groupSort", e.target.value)}><option value="open">Best openings</option><option value="unhappy">Most unhappy users</option></select></span></FilterBar>
+      <PageHead phoneTitle={<>Discover{gs.length ? <span className="psub"> · {gs.length} niche{gs.length === 1 ? "" : "s"}</span> : null}</>} search={<SearchBox mobile />} searching={!!s.query.trim()} />
+      <FilterBar><SearchBox /></FilterBar>
       <div id="groups">
         {!N.labelled ? (
           <div className="empty-state"><p>Niches appear once each app's niche is labelled. {S.llm.ready ? "The model does this once (one call per 80 apps); after that the list follows your filters live." : "Set up a model in Settings first."}</p>
             <button className="keep" onClick={() => (S.llm.ready ? labelNiches() : show("settings"))}>{S.llm.ready ? `Label niches (${fmt(N.missing)} apps)` : "Open Settings"}</button></div>
         ) : gs.length ? (<>
-          <div className="tablewrap">{showFill ? <p className="listcap">{countLine}</p> : null}<table className="nlist"><thead><tr><th className="cnt"><span className="cntd">{countLine}</span></th>{recent ? <><th title="How promising the niche looks, 0–100">Opening</th><th className="n hide-xs">{unhappyWord()}/mo</th><th className="hide-sm">Trend, 12 mo</th></> : <><th /><th className="hide-xs" /><th className="hide-sm" /></>}<th className="hide-md">Last analysis</th></tr></thead>
+          <div className="tablewrap">{showFill ? <p className="listcap">{countLine}</p> : null}<table className="nlist"><thead><tr><th className="cnt"><span className="cntd">{gs.length} niche{gs.length === 1 ? "" : "s"}{countLine ? <> · {countLine}</> : null}</span></th>{recent ? <><th title="How promising the niche looks, 0–100">Opening</th><th className="n hide-xs">{unhappyWord()}/mo</th><th className="hide-sm">Trend, 12 mo</th></> : <><th /><th className="hide-xs" /><th className="hide-sm" /></>}<th className="hide-md">Last analysis</th></tr></thead>
             <tbody>{top.map((g: any) => {
               const ns = nicheStyle(g.job), rate = g.apps.reduce((n: number, a: any) => n + (perMonth(a)?.v ?? 0), 0), vals = monthlyShare(g.apps), pts = vals.filter((v: any) => v != null).length;
               const lr = lastRun(g.job), watched = S.watch.niches.includes(g.job);
@@ -119,7 +119,7 @@ export function AllApps() {
   const words = ws.toLowerCase().split(/\s+/).filter(Boolean);
   return (
     <section className="panel" data-panel="filter">
-      <PageHead phoneTitle="All apps" />
+      <PageHead phoneTitle="All apps" search={<SearchBox mobile />} searching={!!s.query.trim()} />
       <FilterBar><SearchBox /></FilterBar>
       <div className="split">
         <div className={"chartcol" + (open ? " open" : "")}><button className="ghost small charttoggle keep" onClick={() => setOpen(!open)}>{open ? "Hide chart" : "Show chart"}</button>
@@ -159,7 +159,7 @@ export function NewApps() {
   const rel = (d: number) => (d < 61 ? `${d} d ago` : `${Math.round(d / 30.4)} mo ago`);
   return (
     <section className="panel" data-panel="new">
-      <PageHead phoneTitle="New apps">
+      <PageHead phoneTitle="New apps" search={<ListSearch value={s.newQ} onChange={(v) => { s.newQ = v; bump(); }} />} searching={!!s.newQ.trim()}>
         <span className="gsort">Sort <select className="keep" value={s.newSort} onChange={(e) => { s.newSort = e.target.value; bump(); }}><option value="pace">Fastest growing</option><option value="newest">Newest</option><option value="unhappy">Most unhappy</option><option value="ratings">Most ratings</option></select></span>
         <ListSearch value={s.newQ} onChange={(v) => { s.newQ = v; bump(); }} />
       </PageHead>
@@ -182,8 +182,7 @@ export function Neglected() {
   const replace = (a: any) => { if (!a.job) return; openNiche(a.job); setTimeout(() => { st.picked.add(a.id); bump(); }, 0); };
   return (
     <section className="panel" data-panel="abandoned">
-      <PageHead phoneTitle="Neglected apps">
-        <span className="gsort">Sort <select className="keep" value={s.abSort} onChange={(e) => { s.abSort = e.target.value; bump(); }}><option value="recent">Most reviews lately</option><option value="unhappy">Most unhappy</option><option value="old">Longest without update</option><option value="ratings">Most ratings</option></select></span>
+      <PageHead phoneTitle="Neglected apps" search={<ListSearch value={s.abQ} onChange={(v) => { s.abQ = v; bump(); }} />} searching={!!s.abQ.trim()}>
         <ListSearch value={s.abQ} onChange={(v) => { s.abQ = v; bump(); }} />
       </PageHead>
       <div className="tablewrap"><table className="ovapps abl"><thead><tr><th></th><th className="n">Last update</th><th className="n" title="Reviews in the last 90 days: people still use it">Reviews, 90 d</th><th className="n hide-sm">{starLabel()}, 90 d</th><th className="n hide-sm">Ratings</th><th /></tr></thead>
